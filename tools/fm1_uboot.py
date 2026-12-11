@@ -19,7 +19,7 @@ lectura: reads the whole 1 MiB twice, compares, saves fm1_backup_<fecha>.bin (+ 
   sectors a write would change. Nothing is erased or written in the flash.
 escribir: only the firmware area 0x4000..0x92FFF, as rescue/firmware/src/jieli_uboot.c (the boot head below 0x4000
   and the data from 0x93000 up are never written, whatever the files say). Before: the package must be a FM-1_9xx
-  one with a complete flash.bin and Felucca's loader; the backup must match its .sha256; the typed word ESCRIBIR;
+  one with a flash.bin of exactly 0x93000, Felucca's loader in the package and a firmware area not blank; the backup must match its .sha256; the typed word ESCRIBIR;
   the FM-1's firmware area read now must equal the backup's (the same unit, as it was). Then only the sectors that
   differ, each erased, written, read back and compared (a command up to 6 tries, a sector up to 10), the first one (0x4000) last; then
   the whole area read again and compared with the package.
@@ -513,7 +513,8 @@ def main():
         raise Fail(f"{a.loader} no es el wl82loader esperado (24064 bytes, sha256 {LOADER_SHA256[:16]}...)")
     pkg = None
     if a.paquete:
-        ident, flash = parse_fwsc(open(a.paquete, "rb").read())
+        raw = open(a.paquete, "rb").read()
+        ident, flash = parse_fwsc(raw)
         pkg = (ident, flash)
         say(f"Paquete: {a.paquete}: identidad {ident or '?'}, flash.bin {len(flash)} bytes")
 
@@ -529,8 +530,12 @@ def main():
     ident, flash = pkg
     if len(ident) != 8 or not ident.startswith("FM-1_9") or not ident[6:].isdigit():
         raise Fail(f"el paquete no es de la familia Felucca / JIANT / FACTORY (identidad {ident or '?'})")
-    if len(flash) != FW_END or LOADER_MARK not in flash:
-        raise Fail("el paquete no tiene la forma esperada (flash.bin de 0x93000 con el cargador de Felucca)")
+    if len(flash) != FW_END:                        # (the checks of rescue/builder.js checkPackage)
+        raise Fail("el paquete no tiene la forma esperada (flash.bin de 0x93000)")
+    if LOADER_MARK not in raw:
+        raise Fail("el paquete no lleva el cargador de Felucca: no lo hicieron las herramientas de JIANT / FACTORY")
+    if all(b in (0, 0xFF) for b in flash[FW_START:FW_END]):
+        raise Fail("la zona del programa del paquete está vacía")
     do_write(a, blob, flash[FW_START:FW_END], f"{a.paquete} ({ident})", bk[FW_START:FW_END])
 
 
