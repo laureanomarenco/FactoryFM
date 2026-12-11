@@ -4,21 +4,26 @@
 # The UBOOT1.00 / LoaderV2 protocol as rescue/firmware/src/jieli_uboot.c has it (a fork of Leo Kuroshita's FM-1
 # Transporter, MIT), itself ported from kagaimiq's jl-uboot-tool (MIT); the .fwsc parsing as rescue/builder.js
 # (after Quixotic7's MvaveFM1Unbricker, MIT).
-"""FM-1 in the chip's boot mode (WL80UBOOT), from a Windows computer over plain USB: READ-ONLY.
+"""FM-1 in the chip's boot mode (WL80UBOOT), from a Windows computer over plain USB.
 
-  py fm1_uboot.py lectura [--paquete felucca.fwsc] [--loader wl82loader.bin] [--salida CARPETA]
+  py fm1_uboot.py lectura   [--paquete X.fwsc]                     READ-ONLY: chip, a full backup, a comparison
+  py fm1_uboot.py escribir  --paquete X.fwsc --backup fm1_backup_...bin
+  py fm1_uboot.py restaurar --backup fm1_backup_...bin             the backup's firmware area back
 
-What it does, in order (run it in a PowerShell opened as administrator; the FM-1 in boot mode first: OCT- + OCT+
-held 5 s on a running FM-1, the screen goes black):
-  1. finds the FM-1 among the computer's USB disks (a standard INQUIRY to each, nothing else; only one whose
-     product starts with "UBOOT" is used);
-  2. uploads JieLi's wl82loader (24064 B, checked by its SHA-256) into the chip's RAM and starts it: RAM only;
-  3. reads the chip key and the flash chip's id (0x856014: the older FM-1s, 0xB36014: the ones with the logo);
-  4. reads the whole 1 MiB flash twice, compares the two reads and saves it (fm1_backup_<fecha>.bin + .sha256);
-  5. with --paquete: says how many 4 KiB sectors of the firmware area (0x4000..0x92FFF) a write would change;
-  6. RUN_APP: the FM-1 leaves boot mode and starts its firmware again.
+Run it in a PowerShell opened as administrator; the FM-1 in boot mode: OCT- + OCT+ held 5 s on a running FM-1 (the
+screen goes black). Every action: finds the FM-1 among the computer's USB disks (only INQUIRY to the others; only one
+whose product starts with "UBOOT" is used), uploads JieLi's wl82loader (24064 B, checked by its SHA-256) into the
+chip's RAM, checks the chip key (0x980F) and the flash id (0x856014 / 0xB36014), and ends with RUN_APP.
 
-There is NO flash erase or write in this tool: the only write is the loader into RAM (gone at the next reset).
+lectura: reads the whole 1 MiB twice, compares, saves fm1_backup_<fecha>.bin (+ .sha256); with --paquete, how many
+  sectors a write would change. Nothing is erased or written in the flash.
+escribir: only the firmware area 0x4000..0x92FFF, as rescue/firmware/src/jieli_uboot.c (the boot head below 0x4000
+  and the data from 0x93000 up are never written, whatever the files say). Before: the package must be a FM-1_9xx
+  one with a complete flash.bin and Felucca's loader; the backup must match its .sha256; the typed word ESCRIBIR;
+  the FM-1's firmware area read now must equal the backup's (the same unit, as it was). Then only the sectors that
+  differ, each erased, written, read back and compared (a command up to 6 tries, a sector up to 10), the first one (0x4000) last; then
+  the whole area read again and compared with the package.
+restaurar: the same, with the backup's own firmware area as the target (no check of the current contents).
 Windows only (SCSI pass-through to the USB disk); Python 3.8+, standard library only.
 """
 import argparse
@@ -43,8 +48,11 @@ READ_MAX = 4096
 
 # ROM UBOOT1.00
 CMD_WRITE_MEMORY, CMD_JUMP = 0xFB06, 0xFB08
-# LoaderV2 (read-only ones; erase / write deliberately absent)
+# LoaderV2
 CMD_READ_FLASH, CMD_READ_KEY, CMD_GET_ONLINE_DEVICE = 0xFD05, 0xFC09, 0xFC0A
+CMD_ERASE_SECTOR, CMD_WRITE_FLASH = 0xFB01, 0xFB04
+LOADER_MARK = b"FELUCCA-LOADER-1"
+WRITTEN = [False]                                   # (set before the first erase: the messages on a failure)
 CMD_GET_USB_BUFF_SIZE, CMD_RUN_APP = 0xFC14, 0xFC0C
 
 
@@ -280,6 +288,45 @@ class Uboot:
         print(f"\r   {label}: 100 %", flush=True)
         return bytes(out)
 
+    def read_area(self, label, lo=FW_START, hi=FW_END):
+        out = bytearray()
+        for a in range(lo, hi, self.chunk):
+            out += self.read_retry(a, min(self.chunk, hi - a))
+        say(f"   {label}: leída")
+        return bytes(out)
+
+    def cmd_retry(self, cdb_, data_out=None, data_in_len=0, what=""):
+        """an erase or a write of the same bytes can be sent again: on a transport failure, up to 6 times"""
+        last = None
+        for t in range(6):
+            try:
+                return self.d.scsi(cdb_, data_out=data_out, data_in_len=data_in_len, timeout=10)
+            except Fail as e:
+                last = e
+                self.retries += 1
+                print(f"\n   (reintento {t + 1}, {what}: {e})", flush=True)
+                time.sleep(0.3 * (t + 1))
+        raise Fail(f"{what}: falló 6 veces seguidas: {last}")
+
+    def write_sector(self, addr, data):
+        """erase, write 512 B at a time, read back, compare; up to 10 tries. Only inside [FW_START, FW_END)"""
+        if addr < FW_START or addr >= FW_END or addr % SECTOR or len(data) != SECTOR:
+            raise Fail(f"escritura en {addr:06X} rechazada (solo sectores de 0x4000..0x92FFF)")
+        for t in range(10):
+            WRITTEN[0] = True
+            self.cmd_retry(cdb(CMD_ERASE_SECTOR, addr.to_bytes(4, "big")), data_in_len=16, what=f"borrar {addr:06X}")
+            for o in range(0, SECTOR, IO):
+                part = data[o:o + IO]
+                args = (addr + o).to_bytes(4, "big") + IO.to_bytes(2, "big") + b"\x00" + \
+                    crc16(part).to_bytes(2, "little")
+                self.cmd_retry(cdb(CMD_WRITE_FLASH, args), data_out=part, what=f"escribir {addr + o:06X}")
+            if self.read_retry(addr, SECTOR) == data:
+                return t
+            self.retries += 1
+            print(f"\n   (sector {addr:06X}: lo leído no coincide con lo escrito, intento {t + 1}; de nuevo)", flush=True)
+            time.sleep(0.3)
+        raise Fail(f"el sector {addr:06X} no quedó bien después de 10 intentos")
+
     def run_app(self):
         try:
             self.exec(CMD_RUN_APP, (1).to_bytes(4, "big"))
@@ -328,45 +375,42 @@ def parse_fwsc(data):
 
 # -------------------------------------------------------------------- main ---
 
-def main():
-    ap = argparse.ArgumentParser(description="FM-1 en modo boot: prueba de SOLO LECTURA (Windows, administrador)")
-    ap.add_argument("accion", choices=["lectura"])
-    here = os.path.dirname(os.path.abspath(__file__))
-    ap.add_argument("--loader", default=os.path.join(here, "wl82loader.bin"))
-    ap.add_argument("--paquete", default=None, help="un .fwsc para comparar (no se escribe nada)")
-    ap.add_argument("--salida", default=here)
-    ap.add_argument("--bloque", type=int, default=READ_MAX, choices=[512, 1024, 2048, 4096],
-                    help="bytes por lectura (más chico: más lento, más tolerante)")
-    ap.add_argument("--esperar", type=int, default=60, help="segundos esperando el FM-1 en modo boot")
-    a = ap.parse_args()
-    if sys.platform != "win32":
-        raise Fail("esta herramienta corre en Windows (WSL no ve el USB del FM-1)")
+def load_backup(path):
+    img = open(path, "rb").read()
+    if len(img) != FLASH_SIZE:
+        raise Fail(f"{path} no mide 1 MiB: no es una copia de fm1_uboot.py")
+    try:
+        want = open(path + ".sha256").read().split()[0]
+    except OSError:
+        raise Fail(f"falta {path}.sha256 junto a la copia")
+    if hashlib.sha256(img).hexdigest() != want:
+        raise Fail(f"{path} no coincide con su .sha256: la copia está dañada")
+    return img
 
-    blob = open(a.loader, "rb").read()
-    if len(blob) != LOADER_LEN or hashlib.sha256(blob).hexdigest() != LOADER_SHA256:
-        raise Fail(f"{a.loader} no es el wl82loader esperado (24064 bytes, sha256 {LOADER_SHA256[:16]}...)")
-    pkg = None
-    if a.paquete:
-        ident, flash = parse_fwsc(open(a.paquete, "rb").read())
-        pkg = (ident, flash)
-        say(f"Paquete: {a.paquete}: identidad {ident or '?'}, flash.bin {len(flash)} bytes")
 
+def connect(a, blob):
     say("1) Buscando el FM-1 en modo boot (WL80UBOOT)...")
     path, q = find_fm1(a.esperar)
     say(f"   FM-1 encontrado: {path} ({q[0]} {q[1]} {q[2]})")
     d = Disk(path)
+    u = Uboot(d)
+    u.max_chunk = a.bloque
+    say("2) Cargando el programa del chip en su RAM...")
+    u.start_loader(blob)
+    say(f"   listo (lee de a {u.chunk} bytes)")
+    say("3) Datos del chip:")
+    key, dev, fid = u.info()
+    say(f"   clave del chip: 0x{key:04X} " + ("(la del FM-1: bien)" if key == CHIP_KEY else "(¡NO es la del FM-1!)"))
+    say(f"   chip de memoria: 0x{fid:06X} " + (f"({FLASH_IDS[fid]})" if fid in FLASH_IDS else "(desconocido)"))
+    if key != CHIP_KEY or fid not in FLASH_IDS:
+        d.close()
+        raise Fail("el chip no es el esperado: no sigo")
+    return d, u
+
+
+def do_read(a, blob, pkg):
+    d, u = connect(a, blob)
     try:
-        u = Uboot(d)
-        u.max_chunk = a.bloque
-        say("2) Cargando el programa de lectura en la RAM del chip (no toca la memoria flash)...")
-        u.start_loader(blob)
-        say(f"   listo (lee de a {u.chunk} bytes)")
-        say("3) Datos del chip:")
-        key, dev, fid = u.info()
-        say(f"   clave del chip: 0x{key:04X} " + ("(la del FM-1: bien)" if key == CHIP_KEY else "(¡NO es la del FM-1!)"))
-        say(f"   chip de memoria: 0x{fid:06X} " + (f"({FLASH_IDS[fid]})" if fid in FLASH_IDS else "(desconocido)"))
-        if key != CHIP_KEY or fid not in FLASH_IDS:
-            raise Fail("el chip no es el esperado: no sigo")
         say("4) Leyendo toda la memoria (1 MiB) dos veces...")
         t = time.time()
         r1 = u.dump("lectura 1")
@@ -398,13 +442,107 @@ def main():
     say("Si la pantalla sigue negra, apagalo y prendelo.")
 
 
+def do_write(a, blob, target, label, current):
+    """target: the firmware area to leave (FW_END - FW_START bytes); current: what it must be now, or None"""
+    diff = [x for x in range(FW_START, FW_END, SECTOR)
+            if current is None or current[x - FW_START:x - FW_START + SECTOR] != target[x - FW_START:x - FW_START + SECTOR]]
+    say(f"\nSe va a escribir: {label}")
+    say(f"Sectores a escribir: {len(diff)} de {(FW_END - FW_START) // SECTOR} (zona del programa 0x4000..0x92FFF).")
+    say("No se tocan la cabecera de arranque (0x0000..0x3FFF) ni tus datos (0x93000 en adelante).")
+    say("Durante la escritura: NO desconectes el cable, NO apagues el FM-1, NO cierres esta ventana.")
+    if not diff:
+        say("No hay nada que escribir.")
+        return
+    if input('Para seguir escribí ESCRIBIR (en mayúsculas) y Enter: ').strip() != "ESCRIBIR":
+        raise Fail("cancelado por vos")
+    d, u = connect(a, blob)
+    try:
+        if current is not None:
+            say("4) Comprobando que el FM-1 tenga lo mismo que la copia...")
+            now = u.read_area("zona del programa")
+            if now != current:
+                bad = sum(now[i:i + SECTOR] != current[i:i + SECTOR] for i in range(0, len(now), SECTOR))
+                raise Fail(f"el FM-1 no tiene lo mismo que la copia ({bad} sectores distintos): hacé una 'lectura' "
+                           "nueva y usá esa copia")
+            say("   igual a la copia: sigo")
+        order = [x for x in diff if x != FW_START] + ([FW_START] if FW_START in diff else [])
+        say(f"5) Escribiendo {len(order)} sectores (cada uno se verifica)...")
+        t = time.time()
+        for n, x in enumerate(order, 1):
+            u.write_sector(x, target[x - FW_START:x - FW_START + SECTOR])
+            print(f"\r   {n}/{len(order)} sectores", end="", flush=True)
+        say(f"\r   {len(order)}/{len(order)} sectores escritos y verificados ({time.time() - t:.0f} s, "
+            f"{u.retries} reintentos)")
+        say("6) Verificación final: leyendo toda la zona del programa...")
+        for rnd in range(3):
+            now = u.read_area("zona del programa")
+            bad = [x for x in range(FW_START, FW_END, SECTOR)
+                   if now[x - FW_START:x - FW_START + SECTOR] != target[x - FW_START:x - FW_START + SECTOR]]
+            if not bad:
+                break
+            say(f"   {len(bad)} sectores no coinciden: los escribo de nuevo")
+            for x in bad:
+                u.write_sector(x, target[x - FW_START:x - FW_START + SECTOR])
+        else:
+            raise Fail("la verificación final no dio igual después de 3 rondas")
+        say("   toda la zona del programa es igual a lo que se quería escribir")
+        say("7) Saliendo del modo boot: el FM-1 arranca su firmware nuevo...")
+        u.run_app()
+    finally:
+        d.close()
+    say("\nESCRITURA TERMINADA Y VERIFICADA. Si la pantalla sigue negra, apagalo y prendelo.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="FM-1 en modo boot (Windows, PowerShell como administrador)")
+    ap.add_argument("accion", choices=["lectura", "escribir", "restaurar"])
+    here = os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--loader", default=os.path.join(here, "wl82loader.bin"))
+    ap.add_argument("--paquete", default=None, help="el .fwsc (lectura: para comparar; escribir: el que se escribe)")
+    ap.add_argument("--backup", default=None, help="una copia hecha con 'lectura' (escribir, restaurar)")
+    ap.add_argument("--salida", default=here)
+    ap.add_argument("--bloque", type=int, default=READ_MAX, choices=[512, 1024, 2048, 4096],
+                    help="bytes por lectura (más chico: más lento, más tolerante)")
+    ap.add_argument("--esperar", type=int, default=60, help="segundos esperando el FM-1 en modo boot")
+    a = ap.parse_args()
+    if sys.platform != "win32":
+        raise Fail("esta herramienta corre en Windows (WSL no ve el USB del FM-1)")
+
+    blob = open(a.loader, "rb").read()
+    if len(blob) != LOADER_LEN or hashlib.sha256(blob).hexdigest() != LOADER_SHA256:
+        raise Fail(f"{a.loader} no es el wl82loader esperado (24064 bytes, sha256 {LOADER_SHA256[:16]}...)")
+    pkg = None
+    if a.paquete:
+        ident, flash = parse_fwsc(open(a.paquete, "rb").read())
+        pkg = (ident, flash)
+        say(f"Paquete: {a.paquete}: identidad {ident or '?'}, flash.bin {len(flash)} bytes")
+
+    if a.accion == "lectura":
+        return do_read(a, blob, pkg)
+    if not a.backup:
+        raise Fail("falta --backup: la copia hecha con 'lectura'")
+    bk = load_backup(a.backup)
+    if a.accion == "restaurar":
+        return do_write(a, blob, bk[FW_START:FW_END], f"la zona del programa de la copia {a.backup}", None)
+    if not pkg:
+        raise Fail("falta --paquete: el .fwsc a escribir")
+    ident, flash = pkg
+    if len(ident) != 8 or not ident.startswith("FM-1_9") or not ident[6:].isdigit():
+        raise Fail(f"el paquete no es de la familia Felucca / JIANT / FACTORY (identidad {ident or '?'})")
+    if len(flash) != FW_END or LOADER_MARK not in flash:
+        raise Fail("el paquete no tiene la forma esperada (flash.bin de 0x93000 con el cargador de Felucca)")
+    do_write(a, blob, flash[FW_START:FW_END], f"{a.paquete} ({ident})", bk[FW_START:FW_END])
+
+
 if __name__ == "__main__":
     try:
         main()
-    except Fail as e:
-        say(f"\nERROR: {e}")
-        say("No se escribió nada en la memoria del FM-1. Si la pantalla quedó negra, apagalo y prendelo.")
-        sys.exit(1)
-    except KeyboardInterrupt:
-        say("\nCancelado. No se escribió nada. Si la pantalla quedó negra, apagalo y prendelo.")
+    except (Fail, KeyboardInterrupt) as e:
+        say(f"\nERROR: {e}" if isinstance(e, Fail) else "\nCancelado.")
+        if WRITTEN[0]:
+            say("ATENCIÓN: la escritura había empezado y no terminó. NO apagues el FM-1 ni lo desconectes:")
+            say("copiá todo este texto y pasáselo a Claude. Si el FM-1 se apagó o reinició, su firmware puede no")
+            say("arrancar; en ese caso se recupera con la copia (restaurar) o con la placa RP2040.")
+        else:
+            say("No se escribió nada en la memoria del FM-1. Si la pantalla quedó negra, apagalo y prendelo.")
         sys.exit(1)
