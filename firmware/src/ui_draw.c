@@ -1778,18 +1778,23 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5; FACTORY: the label's mark in place of the
- * maker's signature): the mark (tools/gen_factory_logo.py: its wave in four strokes, then the factory's outline, then a
- * hatching that fills it) written stroke by stroke as a hand would, the wave in the mark's red, the factory in the text's
- * colour, the pen's tip a glowing point while it writes; under it FACTORY, small the version and where it comes from.
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5; FACTORY: its own mark in place of the
+ * maker's signature): the mark (tools/gen_scream_logo.py: a face looking up, its outline, then a hatching that fills
+ * it, then red lines bursting from its mouth, a scream) written stroke by stroke as a hand would, the face in the
+ * text's colour, the scream in red, the pen's tip a glowing point while it writes; under it FACTORY, small the version and where it comes from.
  * Written over SPL_WRITE ms (splash_write, main.c's splash loop; MENU > ANIM OFF: whole at once). Lines only, the canvas
  * redrawn a step. In the saved palette (settings_init before it) */
 #include "ui_signature.h"
+#ifdef SIG_RED0                                     /* (FACTORY) gen_scream_logo.py: the red strokes come last (the scream) */
+#define SIG_IS_RED(si) ((si) >= SIG_RED0)
+#else                                               /* gen_factory_logo.py / gen_signature.py: the first SIG_WAVE */
+#define SIG_IS_RED(si) ((si) < SIG_WAVE)
+#endif
 #define SPL_WRITE 800u                              /* ms: the mark written (was 900; 0.6.51: 600 -> 800) */
 #define SPL_HOLD 900u                               /* .. then shown whole, before the UI (was 1100; 0.6.51: 500 -> 900) */
 #define SPL_SY 8                                    /* the mark's canvas on the screen (240 x SIG_H + 12) */
 #define SPL_TY 146                                  /* the three lines under it */
-#define SPL_RED 0xE8E4u                             /* the mark's red (#ED1C24) */
+#define SPL_RED 0xE8E4u                             /* the scream's red (#ED1C24) */
 static const char *const SPLASH_LINES[] = {"FACTORY", FELUCCA_VERSION, "from JIANT, by Juan Jiant"};
 static uint8_t spl_anim;                            /* main.c: 1 = the signature to be written (splash_write) */
 static int32_t sig_seg(uint32_t i)                  /* segment i -> i + 1's length, px (0: a stroke starts at i + 1) */
@@ -1861,7 +1866,7 @@ static void splash_beings(uint32_t ms, int32_t w)
 static void splash_sig(int32_t px, uint32_t ms)
 {
     int32_t tot = sig_len(), acc = 0, x0 = (240 - SIG_W) / 2 * 16, y0 = 6 * 16, tipx = -1, tipy = 0;
-    uint32_t s = 0, e, j, q, si = 0;                    /* (si: the stroke's number: the first SIG_WAVE are the wave) */
+    uint32_t s = 0, e, j, q, si = 0;                    /* (si: the stroke's number: SIG_IS_RED, the scream) */
     int mono = ux.mono || settings.palette == UI_BW_INDEX;
     cv_begin(240, SIG_H + 12, T_BG);
     if (!mono)
@@ -1888,7 +1893,7 @@ static void splash_sig(int32_t px, uint32_t ms)
                 int32_t wd = nq == 1u ? 19 : 6 + (bg_sin((uint32_t)u * 128u) * 13 >> 15);   /* (half width, Q4: thin ends, full middle;
                                                          * a straight stroke of two points: full) */
                 int32_t dx = cxp - lx, dy = cyp - ly, dl = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-                uint16_t c = mono ? (si < SIG_WAVE ? T_MID : T_TEXT) : si < SIG_WAVE ? SPL_RED : T_TEXT;
+                uint16_t c = mono ? (SIG_IS_RED(si) ? T_MID : T_TEXT) : SIG_IS_RED(si) ? SPL_RED : T_TEXT;
                 if (part > px)                          /* (the pen is here) */
                     q = nq;
                 if (dl) {

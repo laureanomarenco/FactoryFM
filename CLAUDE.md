@@ -17,7 +17,8 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 1. **24 presets nuevos** para synth pop, electro punk, post punk e industrial: 4 kits de batería (SYNTH POP, ELECTROPUNK, POST PUNK, EBM FACTORY), 16 de ANALOG, 4 de PHASE y 1 de NOISE (IND CLANG). Van **primero** en cada lista; los originales siguen detrás en su orden.
 2. **Orden de motores:** DRUM-X, ANALOG, PHASE, FM6, LOFI, NOISE, ANIMAL, VOICE, WHEEL (`ENGINE_ORDER` en `engines.c`).
 3. **Arranque** (power-on, INIT SYSTEM, NEW PROJECT): T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 ANALOG PUNK LEAD, T4 ANALOG FACTORY PAD, T5 PHASE DARK GLASS, T6 NOISE IND CLANG. El kit de arranque es POST PUNK con el snare enviado al reverb (34/63).
-4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), logo de inicio y **punks que pogean** en el HOME (panel ECO).
+4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), **logo propio** de inicio (una cara de perfil mirando hacia arriba, rayada, con líneas rojas que salen de la boca: un grito) y **punks que pogean** en el HOME (panel ECO).
+5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM).
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 
@@ -65,7 +66,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Orden de motores, sonidos de arranque | `engines.c`: `ENGINE_ORDER`, `TRK_DEF`, `TRK_OLD`, `TRK_PR_*`, `*_NGEN` |
 | Paleta de la UI | `tools/gen_ui_palettes.py` → `build/gen/ui_palettes.h` |
 | Rampas de color de los gráficos y seres | `ui_graph.c` `heat_col`, `ui_engvis.c` `VK_HC`, `ui_organic.c` `JIANT[]` (RGB565) |
-| Logo de inicio | `tools/gen_factory_logo.py` → `ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
+| Logo de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `HEAD`, `EYE`, `MOUTH`, `RAYS`) → `firmware/src/ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
 | ABOUT y créditos | `ui_menu.c` |
 
@@ -81,6 +82,8 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - El nombre interno de la paleta sigue siendo `UI_JIANT_INDEX` (índice 10, hoy FACTORY): es un nombre de macro, no texto visible.
 - Los punks guardan su fase de salto en `eco_fc.ms[c + ECO_N]` (el arreglo tiene 36 lugares y se usan 6). Si se agrega más estado por ser, usar otro lugar.
 - Los trazos del logo con dos puntos se dibujan rectos y a ancho completo (el suavizado redondea las esquinas).
+- En `ui_signature.h`, `SIG_RED0` marca desde qué trazo va en rojo (el grito, que se dibuja al final). Si no está definido, `ui_draw.c` usa el formato viejo (`SIG_WAVE`: los primeros trazos en rojo), que es lo que genera `gen_factory_logo.py`.
+- En esta máquina no hay compilador de C para la PC (`cc`): `regress`, la suite y `ui_render` necesitan `sudo apt install build-essential`. El firmware sí compila (usa la toolchain de JieLi).
 
 ## Nombres que NO se cambiaron a propósito
 
@@ -93,8 +96,7 @@ No renombrar sin preguntar y probar el instalador, el editor web y el guardado:
 
 ## Pendiente / ideas
 
-- Renombrar la interfaz de FACTORY a **FactoryFM** (el repo ya se llama así). Ojo: la UI usa mayúsculas, así que se vería "FACTORYFM".
-- **Reemplazar el logo por uno propio** antes de publicar el repo: hoy el inicio dibuja la marca de Factory Records (obra de terceros). `tools/gen_factory_logo.py` convierte cualquier PNG negro sobre blanco (con un trazo rojo opcional) al formato de trazos.
+- Mirar el logo nuevo en la pantalla real y ajustarlo (el ojo, el mentón, el largo de las líneas del grito).
 - Convertir en punks la página BEING, ROUTES y los tres seres del inicio (hoy siguen siendo organismos, ya con los colores nuevos).
 - Una paleta clara inspirada en la tapa (fondo crema, tinta negra).
 - Migrar los nombres internos de la lista de arriba, de a uno y con pruebas.
