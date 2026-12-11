@@ -69,7 +69,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Logo de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `HEAD`, `EYE`, `MOUTH`, `RAYS`) → `firmware/src/ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
 | ABOUT y créditos | `ui_menu.c` |
-| Leer el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (solo lectura por ahora; necesita `wl82loader.bin`, ver su ayuda) |
+| Leer / escribir el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (`lectura`, `escribir`, `restaurar`; PowerShell como administrador; necesita `wl82loader.bin`, ver su ayuda). Usado con éxito el 2026-12-11 en el FM-1 del dueño (chip `0xB36014`); su copia y los archivos están en `C:\Users\laure\FactoryFM-rescate` |
 
 ## Trampas que ya aparecieron (leer antes de tocar presets)
 
