@@ -203,6 +203,11 @@ static void phase_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
 
 static const preset_t PHASE_PRESETS[] = {
     /* name, {WAVE, WAVE2, DCW, ENV, DTN, LINE, SUB, -}, {A D S R}, fenv, mono */
+    /* (genres) a cold bass (post punk), a ring-mod buzz (industrial), a new wave lead (synth pop), a dark glass pad */
+    {"COLD BASS", {1, 0, 42, 55, 0, 0, 50, 10}, {0, 58, 60, 24}, 0, 1 | TAG(BASS), FX(8, 20, 0, 10), PAT(2)},
+    {"EBM BUZZ", {0, 2, 75, 70, 7, 1, 30, 40}, {0, 50, 70, 20}, 0, 1 | TAG(BASS), FX(35, 0, 0, 10), PAT(1)},
+    {"NEW WAVE", {0, 4, 55, 60, 8, 0, 10, 0}, {3, 70, 95, 40}, 0, 1 | TAG(LEAD), FX(5, 30, 35, 30), PAT(4)},
+    {"DARK GLASS", {6, 5, 55, 30, 12, 0, 0, 8}, {75, 95, 115, 100}, 0, TAG(PAD), FX(0, 60, 25, 80), PAT(5)},
     {"BRASS", {0, 0, 30, 90, 0, 0, 0, 0}, {8, 70, 90, 40}, 0, TAG(LEAD), FX(0, 20, 20, 40), PAT(6)},
     {"ORGAN", {3, 0, 40, 0, 0, 0, 0, 0}, {0, 127, 127, 30}, 0, TAG(KEYS), FX(0, 40, 0, 30), PAT(6)},
     {"STRING", {0, 4, 50, 40, 12, 0, 0, 0}, {40, 90, 100, 70}, 0, TAG(PAD), FX(0, 50, 20, 60), PAT(5)},

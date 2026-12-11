@@ -242,6 +242,28 @@ static void analog_dispatch(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
 }
 
 static const preset_t ANALOG_PRESETS[] = {
+    /* (SYNTH POP / ELECTRO PUNK / POST PUNK / INDUSTRIAL) four sounds each, first in the list (the factory ones follow: engines.c ANALOG_NGEN):
+     * {WAVE, DETUNE, MIX, NOISE, CUT, RES, DRIVE, INT}. The prefix says the genre (POP, PUNK, POST, IND). */
+    /* synth pop: a saw with its octave below, the Moroder octave pulse, a bright detuned lead, a PWM chord stab */
+    {"POP BASS", {0, 6, 50, 0, 46, 38, 18, -12}, {0, 52, 55, 22}, 34, 1 | TAG(BASS), FX(0, 0, 0, 8), PAT(2)},
+    {"MORODER", {1, 0, 50, 0, 58, 30, 10, 12}, {0, 38, 0, 18}, 40, 1 | TAG(BASS), FX(0, 0, 10, 10), PAT(1)},
+    {"POP LEAD", {7, 8, 64, 0, 92, 24, 8, 0}, {2, 70, 100, 40}, 14, 1 | TAG(LEAD), FX(0, 35, 30, 28), PAT(4)},
+    {"POP STAB", {4, 10, 64, 0, 70, 28, 6, 0}, {0, 46, 0, 22}, 40, TAG(KEYS), FX(0, 35, 25, 30), PAT(6)},
+    /* electro punk: a driven square, a sync buzz, a harsh lead, a square stab: raw, short, not much reverb */
+    {"PUNK BASS", {1, 0, 0, 12, 64, 40, 70, 0}, {0, 40, 90, 12}, 20, 1 | TAG(BASS), FX(30, 0, 0, 6), PAT(2)},
+    {"SYNC BUZZ", {5, 4, 70, 0, 52, 50, 50, 0}, {0, 45, 80, 14}, 36, 1 | TAG(BASS), FX(25, 0, 0, 8), PAT(1)},
+    {"PUNK LEAD", {0, 14, 80, 18, 100, 30, 60, 12}, {0, 60, 110, 20}, 0, 1 | TAG(LEAD), FX(45, 10, 20, 18), PAT(4)},
+    {"PUNK STAB", {1, 7, 64, 0, 88, 20, 45, 0}, {0, 34, 0, 14}, 20, TAG(KEYS), FX(35, 0, 10, 10), PAT(6)},
+    /* post punk: a round saw bass, a chorused octave square (the high, melodic bass), a cold string pad, a thin lead */
+    {"POST BASS", {0, 0, 0, 0, 40, 28, 14, 0}, {0, 70, 80, 25}, 24, 1 | TAG(BASS), FX(8, 20, 0, 10), PAT(2)},
+    {"HOOK BASS", {1, 5, 40, 0, 56, 20, 12, 12}, {0, 56, 70, 28}, 20, 1 | TAG(BASS), FX(10, 40, 0, 12), PAT(2)},
+    {"COLD PAD", {7, 18, 64, 0, 44, 16, 0, 0}, {85, 95, 115, 100}, 10, TAG(PAD), FX(0, 60, 20, 80), PAT(5)},
+    {"ICE LEAD", {4, 6, 40, 0, 96, 20, 0, 12}, {6, 70, 100, 55}, 10, 1 | TAG(LEAD), FX(0, 45, 45, 50), PAT(4)},
+    /* industrial: a resonant EBM saw, a ring-mod grind, a siren lead, a dark noisy pad */
+    {"EBM BASS", {0, 8, 64, 0, 36, 60, 70, -12}, {0, 36, 40, 10}, 44, 1 | TAG(BASS), FX(30, 0, 0, 5), PAT(1)},
+    {"IND GRIND", {6, 9, 100, 25, 38, 55, 95, 0}, {0, 60, 90, 25}, 30, 1 | TAG(BASS), FX(40, 0, 0, 15), PAT(2)},
+    {"IND SIREN", {5, 20, 100, 15, 88, 70, 60, 0}, {4, 70, 110, 35}, 30, 1 | TAG(LEAD), FX(40, 20, 35, 35), PAT(4)},
+    {"FACTORY PAD", {7, 30, 64, 40, 50, 55, 30, -12}, {40, 90, 110, 70}, 20, TAG(PAD), FX(25, 40, 30, 70), PAT(5)},
     {"SAW LEAD", {0, 12, 64, 0, 90, 30, 10, 12}, {4, 70, 100, 50}, 20, 1 | TAG(LEAD), FX(0, 10, 45, 30), PAT(4)},
     {"SOFT PAD", {0, 20, 64, 4, 60, 10, 0, 0}, {80, 90, 110, 95}, 10, TAG(PAD), FX(0, 60, 20, 70), PAT(5)},
     {"SQR BASS", {1, 0, 0, 0, 50, 70, 40, 0}, {0, 60, 40, 30}, 30, 1 | TAG(BASS), FX(5, 0, 10, 10), PAT(2)},

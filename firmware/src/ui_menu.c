@@ -35,6 +35,10 @@ static void draw_about_qr(int32_t x, int32_t y)
 enum { MC_TEXT, MC_TITLE, MC_URL };
 typedef struct { const char *text; uint8_t kind; } menu_credit_t;
 static const menu_credit_t MENU_CREDITS[] = {
+    {"JIANT FM", MC_TITLE},                  /* (FACTORY) the firmware this is a fork of */
+    {"Juan Jiant, Argentina: the firmware FACTORY is a fork of: GPL-3.0-only", MC_TEXT},
+    {"https://github.com/juanjiant-bit/JIANT", MC_URL},
+    {"", MC_TEXT},
     {"FELUCCA", MC_TITLE},                   /* (0.9.12) the base; MIDI LEARN from its 1.5 (midi_learn.c) */
     {"Leo Kuroshita, Hugelton Instruments: the firmware JIANT builds on, MIDI LEARN: GPL-3.0", MC_TEXT},
     {"https://github.com/hugelton/Felucca", MC_URL},
@@ -231,11 +235,11 @@ static int32_t menu_document(int32_t y, int draw)
     if (ui.menu == 3)
         return prof_document(y, draw);
     if (draw) {
-        cv_text(6, y + 2, &AF_L, "JIANT FM", T_THEME);
+        cv_text(6, y + 2, &AF_L, "FACTORY", T_THEME);
         cv_text(6, y + 38, &AF_S, "Firmware for the MVAVE FM-1", T_TEXT);
         cv_text(6, y + 58, &AF_M, FELUCCA_VERSION, T_THEME);
         cv_text_r(232, y + 61, &AF_S, __DATE__, T_MID, T_BG);
-        cv_text(6, y + 82, &AF_S, "by Juan Jiant, Argentina", T_TEXT);   /* (0.6.96: the project's own) */
+        cv_text(6, y + 82, &AF_S, "from JIANT FM, by Juan Jiant", T_TEXT);   /* (FACTORY: where it comes from) */
         cv_text(6, y + 100, &AF_S, "Free, GPL-3.0-only, no warranty", T_TEXT);
         cv_text(6, y + 118, &AF_S, "Made in Argentina", T_TEXT);
         cv_text(6, y + 138, &AF_S, "github.com", T_MID);

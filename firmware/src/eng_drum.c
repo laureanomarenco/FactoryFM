@@ -321,7 +321,7 @@ static int32_t drum_amp(track_t *t, voice_t *v, int32_t adsr)
  * of this runs */
 #define DXS_BUS(s) ((uint32_t)(s) >> 6)                  /* 0 none, 1 CHORUS, 2 DELAY, 3 REVERB */
 #define DXS_AMT(s) ((int32_t)(s) & 63)                   /* 0..63 */
-static uint8_t dx_snd[DV_NLANE];
+static uint8_t dx_snd[DV_NLANE] = DX_SND_INIT;      /* (genres) the start kit's SENDs: the snare into the reverb */
 /* (JIANT 0.7.8) a core's own (mod.c's mod_c the same way): the two cores render two parts at once (fx.c mix_block), and
  * with one set the other core's part cleared dx_xon and the sides mid-render: the image on and off block by block (a
  * grit at the block rate, like a downsampling) and clicks on the side a sound leaned to. A core renders its parts one
@@ -584,6 +584,10 @@ static int32_t drum_keys(const track_t *t, uint32_t k)
 
 /* {MRPH, TUNE, TONE, DECY, NOIS, FM, FOLD, DRV}; the kit suggests the BEAT pattern (GM notes) */
 static const preset_t DRUM_PRESETS[] = {                /* (0.7.2) one a factory kit: drumx_voice.c DX_KITS, this order */
+    {"SYNTH POP", {56, 64, 72, 62, 62, 0, 0, 8}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(0, 0, 0, 22), PAT(12)},
+    {"ELECTROPUNK", {70, 64, 84, 56, 76, 6, 0, 36}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(14, 0, 0, 10), PAT(12)},
+    {"POST PUNK", {54, 62, 62, 58, 66, 0, 0, 12}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(0, 0, 14, 30), PAT(12)},
+    {"EBM FACTORY", {74, 66, 90, 64, 78, 16, 0, 44}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(18, 0, 8, 20), PAT(12)},
     {"DRUM-X", DRUM_KIT_E, {0, 100, 127, 100}, 0, TAG(DRUM), FX(0, 0, 0, 20), PAT(12)},   /* (core.h: SAMPLE PERC's too) */
     {"909 CLUB", {60, 64, 76, 64, 64, 0, 0, 10}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(0, 0, 0, 16), PAT(12)},
     {"808 BOOM", {58, 60, 56, 76, 60, 0, 0, 0}, {0, 100, 127, 100}, 0, TAG(DRUM), FX(0, 0, 0, 24), PAT(12)},

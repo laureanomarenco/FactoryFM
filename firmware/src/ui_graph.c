@@ -939,11 +939,12 @@ static void page_title(char *ti)
     }
 }
 /* the strip's title: L centred (M when L lacks a glyph or is too wide) */
-/* the thermal ramp (JIANT): a value 0..256 as heat, as a thermal camera sees it: cyan (cold) .. blue .. violet .. red
- * .. orange .. yellow .. white (other palettes: their surface toward their accent and text) */
+/* the heat ramp (FACTORY, was JIANT's thermal one): a value 0..256 as a colour of the Factory book's cover: indigo (cold)
+ * .. sky .. green .. yellow .. orange .. magenta .. cream (other palettes: their surface toward their accent and text) */
 static uint16_t heat_col(int32_t v)
 {
-    static const uint16_t H[7] = {0x3955u, 0x82DFu, 0xFA09u, 0xFBA3u, 0xFDEBu, 0xFF99u, 0xFFFFu};   /* (0.8.9, the skins' mock-up: the 0.6's
+    static const uint16_t H[7] = {0x42B3u, 0x5D1Bu, 0x7DAAu, 0xF742u, 0xEC63u, 0xE2B2u, 0xFFBDu};   /* (FACTORY: the cover's indigo sky green
+                                                         * yellow orange magenta, cream) */   /* (0.8.9, the skins' mock-up: the 0.6's
                                                          * ramp, indigo violet red orange amber cream white; was cyan blue violet
                                                          * red orange yellow white) */
     int32_t k;

@@ -2439,7 +2439,7 @@ static void ui_input_frame(void)
                     if (drum_track(TSEL) && !drum_elsewhere(TSEL)) {   /* (0.8.3: not another track's kit) */
                         memcpy(dx_kit, DX_KIT_DEF, sizeof dx_kit);
                         memset(dx_mot, 0, sizeof dx_mot);   /* (0.5.1: X-MOD off) */
-                        memset(dx_snd, 0, sizeof dx_snd);   /* (0.6.48: no SEND) */
+                        memcpy(dx_snd, DX_SND_DEF, sizeof dx_snd);   /* (0.6.48; genres: the start kit's SENDs, the snare in the reverb) */
                         memcpy(dx_lay, DX_LAY_DEF, sizeof dx_lay);   /* (0.6.49: the factory LAYERs) */
                     }
                     ui_message(drum_track(TSEL) && drum_elsewhere(TSEL) ? "INIT, KIT KEPT" : "SOUND INIT");

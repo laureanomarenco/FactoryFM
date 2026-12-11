@@ -1,0 +1,101 @@
+# FactoryFM
+
+Firmware propio para el **M-VAVE FM-1**. Es un fork de **JIANT FM** (juanjiant-bit/JIANT, GPL-3.0-only), que a su vez parte de **Felucca** (Leo Kuroshita, Hügelton Instruments). La base es el commit `fb95ab4` del original. Este repo **no se sincroniza** con el original: es una versión propia.
+
+El dueño del proyecto es músico y artista visual, no programador. Respondé en español, explicá simple y avisá antes de tocar algo delicado. Este archivo resume lo aprendido hasta ahora.
+
+## Reglas de trabajo
+
+- **No podés escuchar el audio.** Todo valor de sonido (presets, kits) es una propuesta que hay que confirmar de oído en el equipo. No digas "suena bien".
+- **Nunca flashees nada.** Compilar es seguro, instalar no: recordá siempre hacer backup del flash y tener a mano el firmware original y M-UPGRADE.
+- Cambios mínimos y localizados. Los comentarios del código van en inglés y los cambios propios se marcan así: `(FACTORY)` o `(genres)`.
+- Conservá todos los avisos de copyright y la pantalla de créditos (GPL-3.0). Al agregar archivos propios, poné la licencia `GPL-3.0-only`.
+- Commits chicos y con mensaje claro. Preguntá antes de hacer `push` o de borrar ramas.
+
+## Estado actual de lo que se cambió (sobre `fb95ab4`)
+
+1. **24 presets nuevos** para synth pop, electro punk, post punk e industrial: 4 kits de batería (SYNTH POP, ELECTROPUNK, POST PUNK, EBM FACTORY), 16 de ANALOG, 4 de PHASE y 1 de NOISE (IND CLANG). Van **primero** en cada lista; los originales siguen detrás en su orden.
+2. **Orden de motores:** DRUM-X, ANALOG, PHASE, FM6, LOFI, NOISE, ANIMAL, VOICE, WHEEL (`ENGINE_ORDER` en `engines.c`).
+3. **Arranque** (power-on, INIT SYSTEM, NEW PROJECT): T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 ANALOG PUNK LEAD, T4 ANALOG FACTORY PAD, T5 PHASE DARK GLASS, T6 NOISE IND CLANG. El kit de arranque es POST PUNK con el snare enviado al reverb (34/63).
+4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), logo de inicio y **punks que pogean** en el HOME (panel ECO).
+
+## Comandos (Linux x86-64 / WSL 2, sin Docker)
+
+Dependencias: `sudo apt install -y build-essential git python3 python3-pil python3-fonttools python3-numpy`.
+
+```sh
+# 1) cabeceras generadas (build/gen). Repetir si cambian tools/gen_*.py
+python3 -c "import sys; sys.path.insert(0,'tools'); import build; build.generate()"
+
+# 2) regresión de audio de TODOS los presets (clipping, DC, nivel, voces que terminan)
+mkdir -p build/host
+cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/regress tests/regress.c -lm
+build/host/regress tests/golden.txt tests/cpu_baseline.txt
+#    un preset editado cambia de hash a propósito: aceptarlo con
+GOLDEN_UPDATE=1 build/host/regress tests/golden.txt tests/cpu_baseline.txt
+
+# 3) suite completa (~4 min). Esperado: 0 líneas FAIL y ~750 " ok".
+#    El mensaje final "run ./build.sh first" es normal si no se compiló el firmware.
+sh tests/run_tests.sh > /tmp/tests.txt 2>&1; grep -c FAIL /tmp/tests.txt
+
+# 4) pantallas dibujadas con el código real de la UI (para MIRARLAS)
+FV=$(sed -n 's/^#define FELUCCA_VERSION "\([^"]*\)".*/\1/p' firmware/src/felucca.c)
+cc -O1 -w "-DFELUCCA_VERSION=\"$FV\"" -Ibuild/gen -Ifirmware/src -Itests -o build/host/ui_render tests/ui_render.c -lm
+mkdir -p /tmp/ui_x/ppm /tmp/ui_x_slot && build/host/ui_render /tmp/ui_x /tmp/ui_x_slot
+#    esperado: "0 lint findings". Imágenes: /tmp/ui_x/ppm/<PALETA>_<pantalla>.ppm (240x240)
+#    ⚠ cada corrida ocupa más de 1 GB: usar una carpeta fuera del repo y BORRARLA al terminar.
+#    Para verlas: convertir con Pillow (PPM -> PNG) y abrir la imagen.
+
+# 5) compilar el firmware (primera vez: bajar toolchain y SDK, ver BUILDING.md)
+tools/get_toolchain.sh
+git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK
+./build.sh        # -> build/felucca.bin, build/loader/ota.bin, build/felucca.fwsc
+```
+
+Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web del proyecto (después de hacer backup del flash).
+
+**Después de cualquier cambio:** regresión sin fallas de salud, suite completa sin FAIL, `ui_render` con 0 hallazgos, y mirar las imágenes si se tocó la interfaz.
+
+## Dónde está cada cosa (`firmware/src/`)
+
+| Qué | Dónde |
+|---|---|
+| Presets de ANALOG / PHASE / NOISE / DRUM | `eng_analog.c`, `eng_phase.c`, `eng_noise.c`, `eng_drum.c` (`*_PRESETS`) |
+| Sonidos de cada kit de batería | `drumx_voice.c`, `DX_KITS` |
+| Orden de motores, sonidos de arranque | `engines.c`: `ENGINE_ORDER`, `TRK_DEF`, `TRK_OLD`, `TRK_PR_*`, `*_NGEN` |
+| Paleta de la UI | `tools/gen_ui_palettes.py` → `build/gen/ui_palettes.h` |
+| Rampas de color de los gráficos y seres | `ui_graph.c` `heat_col`, `ui_engvis.c` `VK_HC`, `ui_organic.c` `JIANT[]` (RGB565) |
+| Logo de inicio | `tools/gen_factory_logo.py` → `ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
+| Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
+| ABOUT y créditos | `ui_menu.c` |
+
+## Trampas que ya aparecieron (leer antes de tocar presets)
+
+- Los presets se identifican por **número de posición**. Dependen de eso: favoritos, proyectos guardados, Program Change MIDI y las constantes `TRK_PR_*`. Si se agregan, mueven o borran presets **al principio** de una lista, actualizar esas constantes (no se verifican solas). `TRK_OLD` y las migraciones de `project.c` (`DRUM_DEF_KIT`) están desplazados por `DRUM_NGEN`/`ANALOG_NGEN`/`PHASE_NGEN`: mantenerlos al día.
+- `DRUM_PRESETS` y `DX_KITS` tienen que tener el **mismo orden y cantidad** (lo verifica el compilador con `_Static_assert`).
+- El kit **POST PUNK está duplicado** a propósito: en `DX_KITS` y en las macros `DX_KIT_INIT` / `DX_LAY_INIT` / `DX_SND_INIT` (es el kit de arranque). Cambiarlo en los dos lugares.
+- DRUM-X tiene **un solo kit por sección**: si hay dos pistas DRUM-X, el firmware bloquea cambiar de kit desde la lista de presets ("KIT OF Tn KEPT").
+- El generador de canciones solo mira los **primeros 32 presets** de cada motor y elige por palabras del nombre.
+- Los números de Program Change siguen el orden de `ENGINE_ORDER`.
+- Para comprobar que un cambio no alteró sonidos existentes: comparar los hashes de `tests/golden.txt` por nombre de preset antes y después, y hacer un experimento de control restaurando lo original.
+- El nombre interno de la paleta sigue siendo `UI_JIANT_INDEX` (índice 10, hoy FACTORY): es un nombre de macro, no texto visible.
+- Los punks guardan su fase de salto en `eco_fc.ms[c + ECO_N]` (el arreglo tiene 36 lugares y se usan 6). Si se agrega más estado por ser, usar otro lugar.
+- Los trazos del logo con dos puntos se dibujan rectos y a ancho completo (el suavizado redondea las esquinas).
+
+## Nombres que NO se cambiaron a propósito
+
+No renombrar sin preguntar y probar el instalador, el editor web y el guardado:
+
+- `storage.c`: `ST_DATA_FAMILY "JIANT"` (identidad de los datos en el flash).
+- `editor.c`: `"JIANT " FELUCCA_VERSION` (los editores web reconocen el firmware por ese texto).
+- `usb.c` (nombres USB) y `console.c` (banner).
+- Enlaces y QR de ABOUT (apuntan al proyecto original, de donde viene el código).
+
+## Pendiente / ideas
+
+- Renombrar la interfaz de FACTORY a **FactoryFM** (el repo ya se llama así). Ojo: la UI usa mayúsculas, así que se vería "FACTORYFM".
+- **Reemplazar el logo por uno propio** antes de publicar el repo: hoy el inicio dibuja la marca de Factory Records (obra de terceros). `tools/gen_factory_logo.py` convierte cualquier PNG negro sobre blanco (con un trazo rojo opcional) al formato de trazos.
+- Convertir en punks la página BEING, ROUTES y los tres seres del inicio (hoy siguen siendo organismos, ya con los colores nuevos).
+- Una paleta clara inspirada en la tapa (fondo crema, tinta negra).
+- Migrar los nombres internos de la lista de arriba, de a uno y con pruebas.
+- No medido en el equipo real: fluidez del inicio y del HOME, ritmo del pogo, colores en la pantalla física.

@@ -1778,18 +1778,19 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the maker's signature ("Jiant FM1",
- * tools/gen_signature.py: 24 strokes, 214 points) written in the thermal colours, stroke by stroke as the hand went:
- * the line cold (cyan) where the pen started, hotter along its way (violet, red, orange) to yellow white where it
- * ended, the pen's tip a white point while it writes; under it, small, the version and "by Juan Jiant". Written over
- * SPL_WRITE ms (splash_write, main.c's splash loop; MENU > ANIM OFF: whole at once). Lines only, the canvas
- * redrawn a step (~700 short lines). In the saved palette (settings_init before it) */
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5; FACTORY: the label's mark in place of the
+ * maker's signature): the mark (tools/gen_factory_logo.py: its wave in four strokes, then the factory's outline, then a
+ * hatching that fills it) written stroke by stroke as a hand would, the wave in the mark's red, the factory in the text's
+ * colour, the pen's tip a glowing point while it writes; under it FACTORY, small the version and where it comes from.
+ * Written over SPL_WRITE ms (splash_write, main.c's splash loop; MENU > ANIM OFF: whole at once). Lines only, the canvas
+ * redrawn a step. In the saved palette (settings_init before it) */
 #include "ui_signature.h"
-#define SPL_WRITE 800u                              /* ms: the signature written (was 900; 0.6.51: 600 -> 800) */
+#define SPL_WRITE 800u                              /* ms: the mark written (was 900; 0.6.51: 600 -> 800) */
 #define SPL_HOLD 900u                               /* .. then shown whole, before the UI (was 1100; 0.6.51: 500 -> 900) */
-#define SPL_SY 40                                   /* the signature's canvas on the screen (240 x SIG_H + 12) */
-#define SPL_TY 186                                  /* the two lines under it */
-static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "by Juan Jiant"};
+#define SPL_SY 8                                    /* the mark's canvas on the screen (240 x SIG_H + 12) */
+#define SPL_TY 146                                  /* the three lines under it */
+#define SPL_RED 0xE8E4u                             /* the mark's red (#ED1C24) */
+static const char *const SPLASH_LINES[] = {"FACTORY", FELUCCA_VERSION, "from JIANT, by Juan Jiant"};
 static uint8_t spl_anim;                            /* main.c: 1 = the signature to be written (splash_write) */
 static int32_t sig_seg(uint32_t i)                  /* segment i -> i + 1's length, px (0: a stroke starts at i + 1) */
 {
@@ -1860,7 +1861,7 @@ static void splash_beings(uint32_t ms, int32_t w)
 static void splash_sig(int32_t px, uint32_t ms)
 {
     int32_t tot = sig_len(), acc = 0, x0 = (240 - SIG_W) / 2 * 16, y0 = 6 * 16, tipx = -1, tipy = 0;
-    uint32_t s = 0, e, j, q;
+    uint32_t s = 0, e, j, q, si = 0;                    /* (si: the stroke's number: the first SIG_WAVE are the wave) */
     int mono = ux.mono || settings.palette == UI_BW_INDEX;
     cv_begin(240, SIG_H + 12, T_BG);
     if (!mono)
@@ -1868,6 +1869,7 @@ static void splash_sig(int32_t px, uint32_t ms)
     while (s < SIG_N && acc < px) {
         for (e = s + 1u; e < SIG_N && !(SIG_PTS[2u * e + 1u] & 128u); e++) {}
         e--;                                            /* the stroke: points s .. e */
+        {   uint32_t nq = e - s > 1u ? 4u : 1u;              /* (a straight stroke of two points: one step) */
         for (j = s; j < e && acc < px; j++) {
             int32_t L = sig_seg(j), p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y, lx, ly;
             sig_pt(j > s ? j - 1u : j, s, e, &p0x, &p0y);
@@ -1876,18 +1878,19 @@ static void splash_sig(int32_t px, uint32_t ms)
             sig_pt(j + 2u <= e ? j + 2u : e, s, e, &p3x, &p3y);
             lx = p1x;
             ly = p1y;
-            for (q = 1; q <= 4u; q++) {                  /* Catmull-Rom, t = q / 4 (Q8) */
-                int32_t t = (int32_t)q * 64, t2 = t * t >> 8, t3 = t2 * t >> 8, part = acc + L * (int32_t)q / 4;
+            for (q = 1; q <= nq; q++) {                  /* Catmull-Rom, t = q / nq (Q8) */
+                int32_t t = (int32_t)q * (256 / (int32_t)nq), t2 = t * t >> 8, t3 = t2 * t >> 8, part = acc + L * (int32_t)q / 4;
                 int32_t cxp = (2 * p1x * 256 + (p2x - p0x) * t + (2 * p0x - 5 * p1x + 4 * p2x - p3x) * t2 +
                                (3 * p1x - p0x - 3 * p2x + p3x) * t3) >> 9;
                 int32_t cyp = (2 * p1y * 256 + (p2y - p0y) * t + (2 * p0y - 5 * p1y + 4 * p2y - p3y) * t2 +
                                (3 * p1y - p0y - 3 * p2y + p3y) * t3) >> 9;
-                int32_t u = (int32_t)(j - s) * 256 / (int32_t)(e - s ? e - s : 1u) + (int32_t)q * 64 / (int32_t)(e - s ? e - s : 1u);
-                int32_t wd = 6 + (bg_sin((uint32_t)u * 128u) * 13 >> 15);   /* (half width, Q4: thin ends, full middle) */
+                int32_t u = (int32_t)(j - s) * 256 / (int32_t)(e - s ? e - s : 1u) + (int32_t)q * (256 / (int32_t)nq) / (int32_t)(e - s ? e - s : 1u);
+                int32_t wd = nq == 1u ? 19 : 6 + (bg_sin((uint32_t)u * 128u) * 13 >> 15);   /* (half width, Q4: thin ends, full middle;
+                                                         * a straight stroke of two points: full) */
                 int32_t dx = cxp - lx, dy = cyp - ly, dl = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-                uint16_t c = mono ? T_TEXT : heat_col(24 + (part < px ? part : px) * 220 / (tot ? tot : 1));
+                uint16_t c = mono ? (si < SIG_WAVE ? T_MID : T_TEXT) : si < SIG_WAVE ? SPL_RED : T_TEXT;
                 if (part > px)                          /* (the pen is here) */
-                    q = 4u;
+                    q = nq;
                 if (dl) {
                     int32_t nx = -dy * wd / dl, ny = dx * wd / dl;
                     og_line(x0 + lx, y0 + ly, x0 + cxp, y0 + cyp, c);
@@ -1905,7 +1908,9 @@ static void splash_sig(int32_t px, uint32_t ms)
                 tipy = y0 + ly;
             }
         }
+        }
         s = e + 1u;
+        si++;
     }
     if (tipx >= 0 && !mono) {                           /* the pen's tip: a nucleus, glowing */
         bg_ring(tipx, tipy, 48, heat_col(200));
@@ -1919,9 +1924,10 @@ static void draw_splash(void)
 {
     uint32_t k;
     lcd_fill(0, 0, 240, 240, T_BG);
-    cv_begin(240, 36, T_BG);
-    for (k = 0; k < 2u; k++)
-        cv_text_in(0, (int32_t)k * 16, 240, &AF_S, SPLASH_LINES[k], k ? T_DIM : T_MID, T_BG);
+    cv_begin(240, 70, T_BG);
+    cv_text_in(0, 0, 240, &AF_L, SPLASH_LINES[0], T_TEXT, T_BG);
+    for (k = 1; k < 3u; k++)
+        cv_text_in(0, 36 + (int32_t)(k - 1u) * 16, 240, &AF_S, SPLASH_LINES[k], k == 1u ? T_MID : T_DIM, T_BG);
     cv_blit(0, SPL_TY);
     splash_sig(spl_anim && !(ui_prefs & PREF_ANIM_OFF) ? 0 : 0x7FFFFFFF, SPL_WRITE);
     lcd_sync();

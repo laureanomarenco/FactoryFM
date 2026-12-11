@@ -136,7 +136,9 @@ static dx_lane_t dx_kit[8];                              /* (defined below with 
  * nibble LAYER, a second oscillator (a triangle) at sqrt 2 of the pitch (the most out of tune with it there is) frequency-modulated
  * by the first, more as it goes up (1..15: a metal edge .. a clang with no note: the sound melts into the rhythm and
  * stays out of the harmony); high nibble FEEDBK, the sound's own oscillator fed back (on top of TONE's, the kit's) */
-#define DX_LAY_INIT {0, 6, 0, 9, 9, 0, 0, 11}            /* (the factory kit's: DX_LAY_DEF) */
+#define DX_LAY_INIT {0, 6, 0, 8, 8, 0, 0, 9}             /* (the start kit's, POST PUNK: DX_LAY_DEF) */
+#define DX_SND_INIT {0, 3 << 6 | 34, 0, 0, 0, 0, 0, 0}   /* (the start kit's SENDs, bus << 6 | amount: the snare 34 of 63 into the REVERB bus (3), as the
+                                                  * POST PUNK kit has it; the rest dry: DX_SND_DEF, a new project's) */
 static uint8_t dx_lay[8] = DX_LAY_INIT;
 #define DX_LAY_L(x) ((uint32_t)(x) & 15u)
 #define DX_LAY_FB(x) ((uint32_t)(x) >> 4)
@@ -372,28 +374,81 @@ static __attribute__((noinline)) void dx_run(const dx_lane_t *L, dx_voice_t *v, 
     }
 }
 
-/* the factory kit (DRUM's): {mode, A, B}, A and B {PITCH PMOD DECAY NOISE COLOR}. dx_kit is the music's
+/* (genres) the start kit, POST PUNK (DRUM's kit 2; the factory DRUM-X is kit 4): {mode, A, B}, A and B {PITCH PMOD DECAY NOISE COLOR}. dx_kit is the music's
  * kit: a section's (project.c keeps it in the project, the song stages it with the section), edited on EDIT >
  * SOUND (ui_input.c); DX_KIT_DEF what a project without one gets */
-#define DX_KIT_INIT {                                                                                                     \
-    {DX_MODE(DXW_SINE, DXF_LP, 1), {9, 70, 72, 4, 20}, {14, 100, 88, 10, 60}},        /* KICK */                    \
-    {DX_MODE(DXW_FM, DXF_BP, 0), {40, 30, 52, 80, 90}, {46, 18, 64, 104, 70}},       /* SNARE */                    \
-    {DX_MODE(DXW_SINE, DXF_BP, 0), {60, 0, 46, 127, 84}, {54, 0, 58, 127, 76}},      /* CLAP */                     \
-    {DX_MODE(DXW_METAL, DXF_HP, 0), {100, 0, 22, 96, 116}, {108, 0, 14, 112, 122}},  /* HAT CL */                   \
-    {DX_MODE(DXW_METAL, DXF_HP, 0), {100, 0, 62, 96, 112}, {108, 0, 74, 112, 118}},  /* HAT OP */                   \
-    {DX_MODE(DXW_SINE, DXF_LP, 1), {30, 40, 66, 10, 30}, {36, 60, 76, 20, 50}},      /* TOM */                      \
-    {DX_MODE(DXW_BELL, DXF_HP, 1), {63, 10, 14, 16, 46}, {70, 24, 20, 30, 60}},     /* RIM */                       \
-    {DX_MODE(DXW_METAL, DXF_BP, 1), {64, 0, 44, 34, 50}, {68, 0, 54, 46, 62}},       /* BELL (0.6.49: shorter, noisier) */\
+#define DX_KIT_INIT {   \
+    {DX_MODE(DXW_SINE, DXF_LP, 1), {11, 62, 54, 12, 14}, {15, 84, 66, 18, 40}},                         /* KICK */        \
+    {DX_MODE(DXW_FM, DXF_BP, 0), {44, 26, 50, 96, 100}, {50, 16, 62, 118, 84}},                         /* SNARE */       \
+    {DX_MODE(DXW_SINE, DXF_BP, 0), {58, 0, 40, 127, 70}, {52, 0, 52, 127, 62}},                         /* CLAP */        \
+    {DX_MODE(DXW_METAL, DXF_HP, 0), {98, 0, 14, 96, 98}, {106, 0, 6, 112, 104}},                        /* HAT CL */      \
+    {DX_MODE(DXW_METAL, DXF_HP, 0), {98, 0, 58, 96, 94}, {106, 0, 70, 112, 100}},                       /* HAT OP */      \
+    {DX_MODE(DXW_SINE, DXF_LP, 1), {26, 36, 70, 18, 10}, {32, 54, 80, 28, 30}},                         /* TOM */         \
+    {DX_MODE(DXW_BELL, DXF_HP, 1), {61, 10, 14, 16, 34}, {68, 24, 20, 30, 48}},                         /* RIM */         \
+    {DX_MODE(DXW_METAL, DXF_BP, 1), {62, 0, 48, 34, 36}, {66, 0, 58, 46, 48}},                          /* BELL */        \
 }
 static const dx_lane_t DX_KIT_DEF[8] = DX_KIT_INIT;
 /* (0.6.49) the factory kit's LAYERs (FEEDBK 0): the snare, the hats and the bell (no note to them); the rest clean (CPU) */
 static const uint8_t DX_LAY_DEF[8] = DX_LAY_INIT;
+static const uint8_t DX_SND_DEF[8] = DX_SND_INIT;
 static dx_lane_t dx_kit[8] = DX_KIT_INIT;
 /* (0.7.2) the factory kits: DRUM's presets (eng_drum.c DRUM_PRESETS, one a kit, in this order), each the eight sounds,
- * their LAYERs and their SENDs (bus << 6 | amount). The first is the kit above. Loaded whole by a preset (ui.c
- * apply_preset_to: dx_kit_load) into the section's kit; INIT SOUND and a new project take the first */
+ * their LAYERs and their SENDs (bus << 6 | amount). The factory DRUM-X is kit 4; the start kit above is POST PUNK (kit 2). Loaded whole by a preset (ui.c
+ * apply_preset_to: dx_kit_load) into the section's kit; INIT SOUND and a new project take the start kit (DX_KIT_INIT) */
 typedef struct { dx_lane_t lane[8]; uint8_t lay[8]; uint8_t snd[8]; } dx_kit_t;
 static const dx_kit_t DX_KITS[] = {
+    {   /* SYNTH POP: a Linn / DMX kind: a short punchy kick, a bright gated snare, a Simmons tom that falls, clean hats */
+        {
+            {DX_MODE(DXW_SINE, DXF_LP, 1), {10, 80, 62, 6, 24}, {14, 104, 76, 12, 56}},   /* KICK */
+            {DX_MODE(DXW_FM, DXF_BP, 0), {41, 34, 58, 92, 100}, {47, 22, 72, 114, 80}},   /* SNARE */
+            {DX_MODE(DXW_SINE, DXF_BP, 0), {60, 0, 52, 127, 92}, {54, 0, 64, 127, 84}},   /* CLAP */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {104, 0, 16, 96, 112}, {112, 0, 8, 112, 118}},   /* HAT CL */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {104, 0, 64, 96, 108}, {112, 0, 76, 112, 114}},   /* HAT OP */
+            {DX_MODE(DXW_SINE, DXF_LP, 1), {34, 78, 70, 24, 24}, {40, 96, 80, 34, 44}},   /* TOM */
+            {DX_MODE(DXW_BELL, DXF_HP, 1), {65, 10, 12, 16, 50}, {72, 24, 18, 30, 64}},   /* RIM */
+            {DX_MODE(DXW_METAL, DXF_BP, 1), {64, 0, 44, 34, 50}, {68, 0, 54, 46, 62}},   /* BELL */
+        },
+        {0, 6, 0, 9, 9, 0, 0, 11}, {0, 212, 210, 0, 0, 200, 0, 0},   /* the layers; the sends (bus << 6 | amount) */
+    },
+    {   /* ELECTROPUNK: raw and dry: a driven kick, a short noisy snare, harsh hats, a driven tom, a gritty rim */
+        {
+            {DX_MODE(DXW_SINE, DXF_LP, 1) | DX_DRIVE, {8, 96, 58, 10, 40}, {13, 118, 70, 18, 80}},   /* KICK */
+            {DX_MODE(DXW_FM, DXF_HP, 0), {42, 44, 44, 108, 112}, {48, 30, 54, 127, 92}},   /* SNARE */
+            {DX_MODE(DXW_SINE, DXF_BP, 0), {60, 0, 44, 127, 100}, {54, 0, 54, 127, 92}},   /* CLAP */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {102, 0, 12, 104, 120}, {110, 0, 6, 118, 127}},   /* HAT CL */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {102, 0, 56, 104, 118}, {110, 0, 68, 118, 124}},   /* HAT OP */
+            {DX_MODE(DXW_SINE, DXF_LP, 1) | DX_DRIVE, {30, 60, 64, 22, 56}, {36, 80, 74, 32, 76}},   /* TOM */
+            {DX_MODE(DXW_BELL, DXF_HP, 1) | DXM_NOISE << 5, {63, 16, 12, 24, 64}, {70, 30, 18, 38, 78}},   /* RIM */
+            {DX_MODE(DXW_METAL, DXF_BP, 1), {64, 0, 40, 44, 58}, {68, 0, 50, 56, 70}},   /* BELL */
+        },
+        {0, 9, 0, 9, 9, 0, 6, 11}, {0, 200, 0, 0, 0, 0, 0, 0},   /* the layers; the sends (bus << 6 | amount) */
+    },
+    {   /* POST PUNK: a dry, tight kick, a crisp snare thrown into the room, a floor tom, thin hats */
+        {
+            {DX_MODE(DXW_SINE, DXF_LP, 1), {11, 62, 54, 12, 14}, {15, 84, 66, 18, 40}},   /* KICK */
+            {DX_MODE(DXW_FM, DXF_BP, 0), {44, 26, 50, 96, 100}, {50, 16, 62, 118, 84}},   /* SNARE */
+            {DX_MODE(DXW_SINE, DXF_BP, 0), {58, 0, 40, 127, 70}, {52, 0, 52, 127, 62}},   /* CLAP */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {98, 0, 14, 96, 98}, {106, 0, 6, 112, 104}},   /* HAT CL */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {98, 0, 58, 96, 94}, {106, 0, 70, 112, 100}},   /* HAT OP */
+            {DX_MODE(DXW_SINE, DXF_LP, 1), {26, 36, 70, 18, 10}, {32, 54, 80, 28, 30}},   /* TOM */
+            {DX_MODE(DXW_BELL, DXF_HP, 1), {61, 10, 14, 16, 34}, {68, 24, 20, 30, 48}},   /* RIM */
+            {DX_MODE(DXW_METAL, DXF_BP, 1), {62, 0, 48, 34, 36}, {66, 0, 58, 46, 48}},   /* BELL */
+        },
+        {0, 6, 0, 8, 8, 0, 0, 9}, {0, 226, 214, 0, 0, 204, 0, 0},   /* the layers; the sends (bus << 6 | amount) */
+    },
+    {   /* EBM FACTORY: a hard driven kick, a metal snare, anvil and clang percussion (the industrial kit, tighter) */
+        {
+            {DX_MODE(DXW_FM, DXF_LP, 1) | DX_DRIVE, {6, 110, 60, 14, 70}, {12, 127, 76, 22, 108}},   /* KICK */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {44, 60, 52, 108, 122}, {50, 46, 66, 127, 108}},   /* SNARE */
+            {DX_MODE(DXW_SINE, DXF_BP, 0), {60, 0, 50, 127, 112}, {54, 0, 62, 127, 104}},   /* CLAP */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {100, 0, 26, 110, 127}, {108, 0, 18, 124, 127}},   /* HAT CL */
+            {DX_MODE(DXW_METAL, DXF_HP, 0), {100, 0, 70, 110, 127}, {108, 0, 84, 124, 127}},   /* HAT OP */
+            {DX_MODE(DXW_METAL, DXF_LP, 1) | DX_DRIVE, {28, 70, 70, 24, 70}, {34, 90, 82, 34, 90}},   /* TOM */
+            {DX_MODE(DXW_BELL, DXF_HP, 1) | DXM_NOISE << 5, {64, 26, 16, 30, 74}, {72, 40, 22, 44, 88}},   /* RIM */
+            {DX_MODE(DXW_METAL, DXF_BP, 1) | DXM_NOISE << 5, {52, 0, 60, 50, 70}, {58, 0, 72, 62, 84}},   /* BELL */
+        },
+        {0, 10, 0, 9, 9, 0, 8, 13}, {0, 214, 210, 0, 0, 144, 148, 140},   /* the layers; the sends (bus << 6 | amount) */
+    },
     {   /* DRUM-X */
         {
             {DX_MODE(DXW_SINE, DXF_LP, 1), {9, 70, 72, 4, 20}, {14, 100, 88, 10, 60}},   /* KICK */

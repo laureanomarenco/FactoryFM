@@ -242,6 +242,8 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
 
 /* {MODE, COLR, FREQ, RES, TRK, DENS, DRFT, CRSH / CLK} */
 static const preset_t NOISE_PRESETS[] = {
+    /* (genres) first: METAL's tone with an envelope that falls to nothing (SUS 0), so each note is a struck piece of metal */
+    {"IND CLANG", {NZ_META, 0, 100, 40, 100, 32, 0, 0}, {0, 60, 0, 40}, 10, TAG(FX), FX(0, 15, 25, 40), PAT(7)},
     {"WIND", {NZ_ANLG, 64, 70, 100, 127, 0, 70, 0}, {90, 90, 110, 90}, 0, TAG(FX), FX(0, 30, 20, 80), PAT(5)},
     {"RAIN", {NZ_DUST, 30, 88, 80, 64, 105, 40, 0}, {10, 90, 127, 70}, 0, TAG(FX), FX(0, 0, 20, 70), PAT(5)},
     /* a 7-bit register (127 steps) clocked 84 semitones (7 octaves) above the key: one period per key period,

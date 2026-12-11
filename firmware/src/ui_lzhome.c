@@ -40,7 +40,8 @@ static struct {
     uint8_t fl[EH_N];
     uint8_t init;
 } eco_fc;
-enum { EF_SHUT = 1, EF_SLEEP = 2, EF_UP = 4 };          /* (0.9.7) the face's: eyes shut (a hit), asleep, looking up */
+enum { EF_SHUT = 1, EF_SLEEP = 2, EF_UP = 4 };
+#define ECO_HOP(c) eco_fc.ms[(c) + ECO_N]               /* (FACTORY) the pogo's phase, in the room the 36 slots leave over the 6 used */          /* (0.9.7) the face's: eyes shut (a hit), asleep, looking up */
 static int eco_off(uint32_t c) { return trk[c].p[P_MUTE] || c >= trk_live; }   /* (muted, or asleep: TRACKS 4) */
 static const genome_t *eco_genome(uint32_t c)
 {
@@ -81,7 +82,7 @@ static uint32_t eco_step(void)
     eco.f0 = ui.frame;
     for (c = 0; c < ECO_N; c++) {
         track_t *t = &trk[c];
-        int32_t v = t->peak * 256 / 7000, r = (c == song.sel ? 17 : 12) * 16, rad, sp;
+        int32_t v = t->peak * 256 / 7000, r = (c == song.sel ? 9 : 7) * 16, rad, sp;   /* (FACTORY: the head's radius; the punk's body below) */
         if (v > 256) v = 256;
         eco.pen[c] = eco.en[c];
         if (dt) {                                       /* (once a frame: a redraw in the same frame draws the same) */
@@ -103,7 +104,9 @@ static uint32_t eco_step(void)
                                  ((uint16_t)((uint16_t)fm1_ms - eco_fc.ms[c]) < 100u && eco.en[c] > 77 ? EF_SHUT : 0u));
         if (eco.en[c] > 2) eco.tm[c] += dt * (uint32_t)(200 + eco.en[c] * 5);
         else eco.tm[c] += dt * 60u;                     /* (silent: it still breathes, slowly) */
-        r = r * (256 + eco.en[c] * 5 / 4 + (bg_sin(eco.tm[c] / 3u) >> 11)) / 256;
+        if (eco.en[c] > 2 && !eco_off(c))               /* (FACTORY) the pogo's phase: faster as it is louder (16 bits = a hop) */
+            ECO_HOP(c) = (uint16_t)(ECO_HOP(c) + dt * (uint32_t)(900 + eco.en[c] * 10));
+        r = r * (256 + eco.en[c] * 3 / 10 + (bg_sin(eco.tm[c] / 3u) >> 11)) / 256;   /* (FACTORY: swells to 1.3 x, was 2.2) */
         eco.r[c] = r;
         rad = r >> 4;
         sp = 256 + eco.en[c] * 6;
@@ -114,10 +117,13 @@ static uint32_t eco_step(void)
             eco.vy[c] = clamp(eco.vy[c], -110, 110);
             eco.sx[c] += eco.vx[c] * sp >> 8;
             eco.sy[c] += eco.vy[c] * sp >> 8;
-            if (eco.sx[c] < (rad + 8) << 8) { eco.sx[c] = (rad + 8) << 8; eco.vx[c] = -eco.vx[c]; }
-            if (eco.sx[c] > (232 - rad) << 8) { eco.sx[c] = (232 - rad) << 8; eco.vx[c] = -eco.vx[c]; }
-            if (eco.sy[c] < (rad + 4) << 8) { eco.sy[c] = (rad + 4) << 8; eco.vy[c] = -eco.vy[c]; }
-            if (eco.sy[c] > (bot - rad) << 8) { eco.sy[c] = (bot - rad) << 8; eco.vy[c] = -eco.vy[c]; }
+            {   /* (FACTORY) the punk's room: the arms to the sides, the crest above the hip, the feet under it */
+                int32_t wx = rad * 5 / 2 + 6, up = rad * 6 + 2, dn = rad * 17 / 10 + 2;
+                if (eco.sx[c] < wx << 8) { eco.sx[c] = wx << 8; eco.vx[c] = -eco.vx[c]; }
+                if (eco.sx[c] > (232 - wx) << 8) { eco.sx[c] = (232 - wx) << 8; eco.vx[c] = -eco.vx[c]; }
+                if (eco.sy[c] < up << 8) { eco.sy[c] = up << 8; eco.vy[c] = -eco.vy[c]; }
+                if (eco.sy[c] > (bot - dn) << 8) { eco.sy[c] = (bot - dn) << 8; eco.vy[c] = -eco.vy[c]; }
+            }
         }
     }
     eco_fc.init = 1;
@@ -173,8 +179,8 @@ static void eco_face(int32_t cx, int32_t cy, int32_t r, int32_t k, int32_t e, ui
 /* track c's being at (cx, cy) Q4, radius rq Q4, as HOME draws it (the most excited): (0.9.7, variant A) three isotherms by
  * its own level (outer: its species' spikes), its face; muted: asleep, a dim outline without spikes, its eyes shut. A
  * mutation just landed (mut_flash): it looks up, a ring in the accent opens round it */
-static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq)
-{
+static void eco_head(uint32_t c, int32_t cx, int32_t cy, int32_t rq, int32_t kx)
+{   /* kx: how far its level excites it (ui_being.c bg_excite): 4 the organism, 1 the punk's head */
     static const int16_t SC[3] = {256, 179, 113};
     const genome_t *g = eco_genome(c);
     bfeat_t f;
@@ -190,7 +196,7 @@ static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq)
         return;
     }
     uint16_t col[3] = {eco_fc.c0[c], eco_fc.c1[c], eco_fc.c2[c]};
-    eco_feat(c, &f, 4);
+    eco_feat(c, &f, kx);
     bg_nv_in = 40;                                      /* (the inner two: 40 vertices) */
     for (i = 0; i < 3; i++)                             /* (their colours by its level: eco_step) */
         bg_outline(g, &f, cx, cy, rr * SC[i] >> 8, !i, t, col[i]);
@@ -208,6 +214,82 @@ static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq)
     }
     eco_face(cx, cy, rr, 159, en, eco_fc.fl[c]);
 }
+/* (FACTORY) a thick line (Q4): two a half pixel apart */
+static void pk_limb(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
+{
+    og_line(x0, y0, x1, y1, c);
+    og_line(x0 + 8, y0, x1 + 8, y1, c);
+}
+/* an angle in degrees as the 16 bits og_sin takes */
+#define PK_DEG(d) ((uint32_t)(d) * 65536u / 360u)
+/* (FACTORY) track c as a punk at (cx, cy) Q4, the hip, its head of radius R Q4: the being as it was (eco_head, smaller) on a
+ * body that pogoes: it hops as high as it is loud (ECO_HOP's phase: |sin|, a hop each cycle), the legs bent at the ground and
+ * straight in the air, the arms thrown up as it leaves it (a hit: fists up); a mohawk of five spikes on the head, long as
+ * it is loud, whose tips lag the hop (down as it rises, up as it falls) and the swim; a shadow on the floor. Muted: the
+ * same asleep (dim, still, the crest down). Nothing kept: all from the phase and the level */
+static void eco_punk(uint32_t c, int32_t cx, int32_t cy, int32_t R)
+{
+    int off = eco_off(c);
+    int32_t en = eco.en[c], amp = off ? 0 : R * en / 200, s = og_sin(ECO_HOP(c)), hop, dhn, gy, bend, frac, i, d;
+    int32_t hipy, neck, hy, legL = R * 165 / 100, sy, hx = cx;
+    uint32_t ph = ECO_HOP(c), fl = eco_fc.fl[c];
+    uint16_t c0 = off ? T_DIM : eco_fc.c0[c], c1 = off ? T_DIM : eco_fc.c1[c], c2 = off ? T_DIM : eco_fc.c2[c];
+    if (off && (ux.mono || settings.palette == UI_BW_INDEX))
+        c0 = c1 = c2 = ux_gray(ux_luma(T_DIM) >> 3);
+    hop = (s < 0 ? -s : s) * amp >> 15;
+    dhn = (og_cos(ph) * (s < 0 ? -1 : 1)) >> 4;          /* (-2048 .. 2047: going up +) */
+    frac = amp > 0 ? hop * 256 / amp : 0;                /* (0 at the floor .. 256 at the top of the hop) */
+    bend = amp > 0 ? R * 30 / 100 * (256 - frac) >> 8 : 0;
+    hipy = cy - hop;
+    neck = hipy - R * 15 / 10;
+    hy = neck - R * 105 / 100;
+    gy = cy + legL;                                      /* the floor under the feet */
+    {   /* its shadow on the floor: narrower as it is up */
+        int32_t w = R * 90 / 100 * (256 - frac / 2) >> 8;
+        og_line(cx - w, gy + 16, cx + w, gy + 16, ux_mix(T_BG, c1, 30));
+    }
+    for (d = -1; d <= 1; d += 2) {                       /* the legs: hip, knee, foot, boot */
+        int32_t kx = hx + d * (R * 28 / 100 + bend), ky = hipy + legL / 2 - bend / 3;
+        int32_t fx = hx + d * (R * 34 / 100 + bend / 2), fy = hipy + legL - bend / 3;
+        pk_limb(hx + d * R * 28 / 100, hipy, kx, ky, c1);
+        pk_limb(kx, ky, fx, fy, c1);
+        og_line(fx, fy, fx + d * R * 55 / 100, fy, c0);   /* (the boot) */
+    }
+    {   /* the jacket: shoulders, hips, the zip */
+        int32_t sh = neck + R * 15 / 100, wa = R * 85 / 100, wh = R * 55 / 100;
+        og_line(hx - wa, sh, hx - wh, hipy, c1);
+        og_line(hx + wa, sh, hx + wh, hipy, c1);
+        og_line(hx - wa, sh, hx + wa, sh, c1);
+        og_line(hx - wh, hipy, hx + wh, hipy, c1);
+        og_line(hx, sh, hx, hipy, ux_mix(T_BG, c1, 55));
+        for (d = -1; d <= 1; d += 2) {                   /* the arms: shoulder, elbow, hand; down at the floor, up in the air */
+            int32_t sx = hx + d * wa, ay = sh + R * 10 / 100, a1, a2, ex, ey;
+            int32_t ang = (fl & EF_SHUT) && !off ? 150 : 25 + (95 * frac >> 8) + (off ? 0 : (int32_t)(d * (og_sin(ph) >> 11)));
+            a1 = ang;
+            a2 = ang + 40;
+            ex = sx + d * (R * 80 / 100 * og_sin(PK_DEG(a1)) >> 15);
+            ey = ay + (R * 80 / 100 * og_cos(PK_DEG(a1)) >> 15);
+            pk_limb(sx, ay, ex, ey, c1);
+            pk_limb(ex, ey, ex + d * (R * 80 / 100 * og_sin(PK_DEG(a2)) >> 15), ey + (R * 80 / 100 * og_cos(PK_DEG(a2)) >> 15), c1);
+        }
+    }
+    {   /* the mohawk: five spikes on the head's top, the tips lagging */
+        int32_t len = off ? R * 35 / 100 : R * (65 + en * 85 / 256) / 100, lagy = off ? R / 5 : dhn * amp >> 11, lagx = -(eco.vx[c] * R) >> 9;
+        for (i = -2; i <= 2; i++) {
+            uint32_t a = PK_DEG(i * 22);
+            int32_t bx = hx + (R * og_sin(a) >> 15), by = hy - (R * og_cos(a) >> 15);
+            int32_t l = len * (i == 0 ? 125 : (i == 1 || i == -1) ? 108 : 88) / 100, hw = R * 18 / 100;
+            int32_t tx = bx + (l * og_sin(a) >> 16) + lagx, ty = by - (l * og_cos(a) >> 15) + lagy;
+            og_line(bx - hw, by, tx, ty, c2);
+            og_line(bx + hw, by, tx, ty, c2);
+            og_line(bx, by, tx, ty, c2);
+        }
+    }
+    sy = hy;
+    eco_head(c, hx, sy, R, 1);
+}
+
+static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq) { eco_head(c, cx, cy, rq, 4); }   /* (the organism, as it was: ROUTES) */
 
 /* (0.8.5) a gauge, as the mock-up's: an arc of 270 degrees (from 7:30, clockwise) round (cx, cy) px, radius r, w px
  * thick, the value f (0..1000) in vc over the track tc; antialiased lines (og_line), 24 a turn */
@@ -263,12 +345,12 @@ static void eco_draw(int32_t x0, int32_t y0, int words)
         by[c] = eco.sy[c] >> 4;
     }
     for (c = 0; c < ECO_N; c++) {
-        int32_t rad = eco.r[c] >> 4, px = eco.sx[c] >> 8, py = eco.sy[c] >> 8, ny, reach = (rad >> 4) * 3 + 8;
+        int32_t rad = eco.r[c] >> 4, px = eco.sx[c] >> 8, py = eco.sy[c] >> 8, ny, reach = rad * 6 + 8;
         char num[2] = {(char)('1' + c), 0};
         if (py + reach < y0 || py - reach > y0 + (int32_t)cv_h || px + reach < x0 || px - reach > x0 + (int32_t)cv_w)
             continue;                                   /* (off the strip) */
-        eco_being(c, bx[c] - x0 * 16, by[c], eco.r[c]);
-        ny = clamp(py + rad / 2 + 4, 4, bot);
+        eco_punk(c, bx[c] - x0 * 16, by[c], eco.r[c]);
+        ny = clamp(py + rad * 17 / 10 + 3, 4, bot);
         if (words && (!hud || (ny >= (int32_t)graph_y() + (home_set() ? 12 : 2) && ny + 14 <= (int32_t)(graph_y() + graph_h()))))
             cv_text_in(px - 30 - x0, ny, 60, &AF_S, num, mut_flash[c] ? vk_heat(255) : c == song.sel ? T_THEME : eco_off(c) ? T_DIM :
                        hud ? T_TEXT : T_MID, T_SURF);   /* (0.9.0 HUD: TEXT, over the beings; 0.9.7: a mutation, white) */

@@ -239,7 +239,7 @@ static void og_tip(const og_shape_t *sh, const og_xf_t *f, int32_t m, int32_t *x
  * the plates' colours; on another palette blends of its own; on GREY / MONO greys */
 static uint16_t og_role(uint32_t k)
 {
-    static const uint16_t JIANT[8] = {0, 0, 0x04B1, 0, 0x072B, 0xFF20, 0xFBC0, 0x985F};   /* teal green yellow orange violet */
+    static const uint16_t JIANT[8] = {0, 0, 0x5D1B, 0, 0x7DAA, 0xF742, 0xEC63, 0xE2B2};   /* (FACTORY) sky green yellow orange magenta */
     k &= 7u;
     if (k == 0u)
         return T_TEXT;

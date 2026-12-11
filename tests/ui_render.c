@@ -1908,19 +1908,19 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the signature) */
+        static const char WANT[] = "FACTORY|" FELUCCA_VERSION "|from JIANT, by Juan Jiant";   /* (FACTORY: under the mark) */
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
         in_splash = 0;
-        {   /* the signature written whole (spl_anim 0): its ink in its band (y 40 .. 164), the rest of the band BG */
+        {   /* the mark written whole (spl_anim 0): its ink in its band (y 8 .. 132), the rest of the band BG */
             uint16_t bg = host_screen[0];
             uint32_t x, y, ink = 0;
-            for (y = 40; y < 164u; y++)
+            for (y = 8; y < 132u; y++)
                 for (x = 0; x < 240u; x++)
                     ink += host_screen[y * 240u + x] != bg;
             if (ink < 600u) {
-                if (rep) fprintf(rep, "FIND %-26s the splash's signature has %u pixels of ink (< 600)\n", cur_name, ink);
+                if (rep) fprintf(rep, "FIND %-26s the splash's mark has %u pixels of ink (< 600)\n", cur_name, ink);
                 nfind++;
             }
         }
@@ -2343,7 +2343,7 @@ int main(int argc, char **argv)
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
     char path[600];
     uint32_t p, s;
-    static const char *const SHOW[] = {"GREY", "MONO", "GREEN", "PAPER", "NIGHT", "JIANT"};   /* (NIGHT: #50, to review) */
+    static const char *const SHOW[] = {"GREY", "MONO", "GREEN", "PAPER", "NIGHT", "FACTORY"};   /* (NIGHT: #50, to review) */
     snprintf(path, sizeof path, "%s/report.txt", out);
     rep = fopen(path, "w");
     if (!rep) { fprintf(stderr, "cannot write %s\n", path); return 1; }

@@ -122,18 +122,19 @@ static inline uint32_t eng_idx(uint32_t e) { return e < NENGINES ? e : 0u; }
 
 /* the order the engines are shown in (PRESETS browsing and its ENG knob, the EDIT layer's keys, the editor's list):
  * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it comes last). The indices stay as they are (the
- * stores and the protocol hold them); only this table orders them. (0.9.9) DRUM-X, VOICE, ANIMAL first, as the parts
- * at power-on (TRK_DEF: T1..T6 are its first six), then PHASE WHEEL NOISE; was ANALOG FM6 PHASE LOFI VOICE WHEEL
- * NOISE DRUM ANIMAL. PROGRAM CHANGE numbers the sounds in this order too (ui.c midi_pc_poll) */
+ * stores and the protocol hold them); only this table orders them. (genres) DRUM-X, ANALOG, PHASE, FM6, LOFI, NOISE,
+ * ANIMAL, VOICE, then WHEEL; was (0.9.9) DRUM-X VOICE ANIMAL LOFI ANALOG FM6 PHASE WHEEL NOISE. PROGRAM CHANGE numbers
+ * the sounds in this order too (ui.c midi_pc_poll) */
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     ENGI_DRUM,                   /* DRUM (DRUM-X) */
-    ENGI_VOICE,                  /* VOICE */
-    ENGI_ANIMAL,                 /* ANIMAL */
-    ENGI_LOFI,                   /* LOFI */
     ENGI_ANALOG,                 /* ANALOG */
+    ENGI_PHASE,                  /* PHASE */
     ENGI_FM6,                    /* FM6 */
-    ENGI_PHASE, ENGI_WHEEL,      /* PHASE WHEEL */
+    ENGI_LOFI,                   /* LOFI */
     ENGI_NOISE,                  /* NOISE */
+    ENGI_ANIMAL,                 /* ANIMAL */
+    ENGI_VOICE,                  /* VOICE */
+    ENGI_WHEEL,                  /* WHEEL */
 #if FELUCCA_HOST_POWER
     ENGI_SAMPLE, ENGI_GRAIN,     /* (ports/) SAMPLE GRAIN: after the FM-1's, so PROGRAM CHANGE numbers them as before */
 #endif
@@ -207,18 +208,33 @@ static const struct {
 #undef T_
 #define NPATTERNS (sizeof PATTERNS / sizeof PATTERNS[0])
 
-/* (0.9.9) the parts at power-on, INIT SYSTEM and NEW PROJECT (engine, preset, PATTERNS[n - 1] in the sequencer,
- * 0 = empty: all are), in the display order's first six: T1 DRUM-X's kit, T2 VOICE singing words, T3 ANIMAL's bird,
- * T4 LOFI's bytebeat organism, T5 ANALOG's bass, T6 FM6's electric piano. Each its preset's sound, dry (ui.c
- * power_sound_of: no DIST CHOR DLY REV send, the effects are the player's to add) */
-#define TRK_PR_VOICE 9u          /* SINGER EN (eng_formant.c FORMANT_PRESETS) */
-#define TRK_PR_ANALOG 14u        /* FAT BASS (eng_analog.c) */
-static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRUM, 0, 0}, {ENGI_VOICE, TRK_PR_VOICE, 0}, {ENGI_ANIMAL, 0, 0},
-                                          {ENGI_LOFI, 0, 0}, {ENGI_ANALOG, TRK_PR_ANALOG, 0}, {ENGI_FM6, 0, 0}};
-/* DRUM-X (DRUM's first, the factory kit), SINGER EN, CMOS BIRD, BYTEBEAT, FAT BASS, TINE EP */
+/* (genres) the parts at power-on, INIT SYSTEM and NEW PROJECT (engine, preset, PATTERNS[n - 1] in the sequencer,
+ * 0 = empty: all are): T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 ANALOG PUNK LEAD, T4 ANALOG FACTORY PAD, T5 PHASE
+ * DARK GLASS, T6 NOISE IND CLANG (a struck-metal hit). Each its preset's sound, dry (ui.c power_sound_of: no DIST CHOR DLY REV send, the
+ * effects are the player's to add). The DRUM-X kit is the section's: the start kit is POST PUNK (drumx_voice.c DX_KIT_INIT), its
+ * snare sent into the reverb (DX_SND_INIT); T1 is the only DRUM track, so kits can be browsed from it.
+ * The numbers are the places in the preset lists: the genre presets come first in DRUM, ANALOG and PHASE (the
+ * factory ones follow, after DRUM_NGEN 4, ANALOG_NGEN 16, PHASE_NGEN 4, NOISE_NGEN 1 of them) */
+#define DRUM_NGEN 4u
+#define ANALOG_NGEN 16u
+#define PHASE_NGEN 4u
+#define NOISE_NGEN 1u
+#define DRUM_DEF_KIT 2u          /* POST PUNK (eng_drum.c / drumx_voice.c): the start kit, DX_KIT_DEF */
+#define TRK_PR_POST_PUNK 2u      /* DRUM */
+#define TRK_PR_IND_CLANG 0u      /* NOISE */
+#define TRK_PR_HOOK_BASS 9u      /* ANALOG */
+#define TRK_PR_PUNK_LEAD 6u      /* ANALOG */
+#define TRK_PR_FACTORY_PAD 15u   /* ANALOG */
+#define TRK_PR_DARK_GLASS 3u     /* PHASE */
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRUM, TRK_PR_POST_PUNK, 0}, {ENGI_ANALOG, TRK_PR_HOOK_BASS, 0},
+                                          {ENGI_ANALOG, TRK_PR_PUNK_LEAD, 0}, {ENGI_ANALOG, TRK_PR_FACTORY_PAD, 0},
+                                          {ENGI_PHASE, TRK_PR_DARK_GLASS, 0}, {ENGI_NOISE, TRK_PR_IND_CLANG, 0}};
 /* the parts at power-on through 0.9.8 (the same columns): what an old project's tracks it had no room for load as
- * (project.c proj_new_tracks, PROJ_DEF_SOUND: format 1's tracks 2..4, a 4-track format's T5 / T6): never change it.
- * ANALOG ACID, FM6 PAD (was DIGITAL PAD), LOFI PULSE LD (3: BYTE first), DRUM KIT; (JIANT 0.6) PHASE's first, WHEEL's first */
-static const uint8_t TRK_OLD[NPART][3] = {{0, 4, 0}, {ENGI_FM6, 4, 0}, {3, 3, 0}, {ENGI_DRUM, 0, 0}, {2, 0, 0}, {7, 0, 0}};
+ * (project.c proj_new_tracks, PROJ_DEF_SOUND: format 1's tracks 2..4, a 4-track format's T5 / T6): never change what they
+ * sound as. ANALOG ACID, FM6 PAD (was DIGITAL PAD), LOFI PULSE LD (3: BYTE first), DRUM KIT; (JIANT 0.6) PHASE's
+ * first, WHEEL's first. (genres) the numbers of ANALOG, DRUM and PHASE are shifted past the genre presets: they are the
+ * same sounds as before */
+static const uint8_t TRK_OLD[NPART][3] = {{0, 4 + ANALOG_NGEN, 0}, {ENGI_FM6, 4, 0}, {3, 3, 0},
+                                          {ENGI_DRUM, 0 + DRUM_NGEN, 0}, {2, 0 + PHASE_NGEN, 0}, {7, 0, 0}};
 static uint32_t trk_old_engine(uint32_t i) { return TRK_OLD[i % NPART][0]; }
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }

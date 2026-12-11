@@ -341,7 +341,7 @@ static void proj_phys(project_t *q)
             continue;
         if (drum_from_phys(d->engine, &d->p[P_E0])) {
             d->engine = ENGI_DRUM;
-            d->preset = 0;
+            d->preset = DRUM_DEF_KIT;
         }
     }
     q->phys = PROJ_PHYS;
@@ -444,7 +444,7 @@ static void proj_perc(project_t *q)
             continue;
         d->engine = ENGI_DRUM;
         if (d->preset < PROJ_DEF_KEEP)
-            d->preset = 0;
+            d->preset = DRUM_DEF_KIT;
         hit |= 1u << k;
     }
     if (!hit)
@@ -1453,10 +1453,10 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
 static void proj_legacy_drums(track_t *t)
 {
     static const uint8_t FX_DEF[4] = {0, 24, 28, 36};
-    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[0];
+    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[DRUM_DEF_KIT];
     uint32_t i;
     t->eng_req = ENGI_DRUM;
-    t->preset = 0;
+    t->preset = DRUM_DEF_KIT;
     for (i = 0; i < P_E0; i++)
         if (!param_kept(i))
             t->p[i] = TP[i].def;
@@ -1883,7 +1883,7 @@ static void system_init(void)
     memset(dx_mot, 0, sizeof dx_mot);
     dx_tone = 0;
     dx_hands = 0;
-    memset(dx_snd, 0, sizeof dx_snd);
+    memcpy(dx_snd, DX_SND_DEF, sizeof dx_snd);          /* (genres) the start kit's SENDs: the snare into the reverb */
     memcpy(dx_lay, DX_LAY_DEF, sizeof dx_lay);
     memset(fg_set, 0, sizeof fg_set);                   /* (0.6.52) no FUGUE */
     live_return((1u << NTRK) - 1u);                     /* (0.9.11) no LIVE modifier (ui_live.c) */
