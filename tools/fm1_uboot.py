@@ -214,6 +214,8 @@ class Uboot:
     def __init__(self, disk):
         self.d = disk
         self.chunk = IO
+        self.retries = 0
+        self.max_chunk = READ_MAX
 
     def exec(self, cmd, args=b""):
         r = self.d.scsi(cdb(cmd, args), data_in_len=16)
@@ -236,7 +238,7 @@ class Uboot:
             c = min(size, READ_MAX)
             c -= c % IO
             if c >= IO:
-                self.chunk = c
+                self.chunk = min(c, self.max_chunk)
         except Fail:
             pass
 
@@ -254,10 +256,25 @@ class Uboot:
             raise Fail(f"lectura en {addr:06X}: llegaron {len(d)} de {n} bytes")
         return d
 
+    def read_retry(self, addr, n):
+        """a read is harmless: on a failure, wait, try again; after two failures in a row, smaller reads"""
+        last = None
+        for t in range(6):
+            try:
+                if t >= 2 and n > IO:                   # (the same bytes, 512 at a time)
+                    return b"".join(self.read(addr + o, IO) for o in range(0, n, IO))
+                return self.read(addr, n)
+            except Fail as e:
+                last = e
+                self.retries += 1
+                print(f"\n   (reintento {t + 1} en {addr:06X}: {e})", flush=True)
+                time.sleep(0.3 * (t + 1))
+        raise Fail(f"la lectura en {addr:06X} falló 6 veces seguidas: {last}")
+
     def dump(self, label):
         out = bytearray()
         for a in range(0, FLASH_SIZE, self.chunk):
-            out += self.read(a, self.chunk)
+            out += self.read_retry(a, self.chunk)
             if a % 0x20000 == 0:
                 print(f"\r   {label}: {a * 100 // FLASH_SIZE:3d} %", end="", flush=True)
         print(f"\r   {label}: 100 %", flush=True)
@@ -318,6 +335,8 @@ def main():
     ap.add_argument("--loader", default=os.path.join(here, "wl82loader.bin"))
     ap.add_argument("--paquete", default=None, help="un .fwsc para comparar (no se escribe nada)")
     ap.add_argument("--salida", default=here)
+    ap.add_argument("--bloque", type=int, default=READ_MAX, choices=[512, 1024, 2048, 4096],
+                    help="bytes por lectura (más chico: más lento, más tolerante)")
     ap.add_argument("--esperar", type=int, default=60, help="segundos esperando el FM-1 en modo boot")
     a = ap.parse_args()
     if sys.platform != "win32":
@@ -338,6 +357,7 @@ def main():
     d = Disk(path)
     try:
         u = Uboot(d)
+        u.max_chunk = a.bloque
         say("2) Cargando el programa de lectura en la RAM del chip (no toca la memoria flash)...")
         u.start_loader(blob)
         say(f"   listo (lee de a {u.chunk} bytes)")
@@ -360,7 +380,7 @@ def main():
         open(out, "wb").write(r1)
         sha = hashlib.sha256(r1).hexdigest()
         open(out + ".sha256", "w").write(f"{sha}  {os.path.basename(out)}\n")
-        say(f"   las dos lecturas coinciden ({time.time() - t:.0f} s). Copia guardada: {out}")
+        say(f"   las dos lecturas coinciden ({time.time() - t:.0f} s, {u.retries} reintentos). Copia guardada: {out}")
         say(f"   sha256 {sha}")
         if pkg:
             ident, flash = pkg
