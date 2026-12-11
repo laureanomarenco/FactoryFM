@@ -186,6 +186,10 @@ def find_fm1(wait_s):
                 pass
             finally:
                 d.close()
+        # (Windows shows one device as a disk and as a volume too: the disk is the one, a volume only without it)
+        disks = [f for f in found if "PhysicalDrive" in f[0]]
+        if disks:
+            found = disks
         if len(found) == 1:
             return found[0]
         if len(found) > 1:
