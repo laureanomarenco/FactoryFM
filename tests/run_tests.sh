@@ -150,7 +150,9 @@ export AC79_SDK="${AC79_SDK:-$HOME/fw-AC79_AIoT_SDK}"
 cd "$(dirname "$0")/.."
 OUT=build/host
 mkdir -p "$OUT"
-CC="${CC:-cc} -O1 -Wall -Wno-unused-function"
+# (FACTORY) GCC 14+ (and clang 16+) make a call before its declaration an error; some tests include a part of the
+# firmware whose callee comes later or from a file they leave out, written when it was a warning: a warning again
+CC="${CC:-cc} -O1 -Wall -Wno-unused-function -Wno-error=implicit-function-declaration"
 fail=0
 run() { echo "== $1"; shift; "$@" || fail=1; }
 
@@ -365,7 +367,7 @@ elif ! san_ok; then
 else
     mkdir -p "$OUT/asan"
     A="$OUT/asan"
-    SCC="${CC%% *} $SAN -Ibuild/gen -Ifirmware/src"
+    SCC="${CC%% *} $SAN -Wno-error=implicit-function-declaration -Ibuild/gen -Ifirmware/src"
     export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_leaks=0}"
     $SCC -o "$A/ldr_test" tests/ldr_test.c
     run "ASan/UBSan: update loader (other app -> this build)" "$A/ldr_test" "$OUT/old.fwsc" build/felucca.fwsc

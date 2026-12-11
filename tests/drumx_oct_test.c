@@ -31,6 +31,9 @@ static track_t *drum_setup(void)
 {
     uint32_t i;
     ui_power_on();
+    jiant_kit();                                        /* (FACTORY) the factory DRUM-X kit, the one these measures were set on
+                                                         * (on the start kit, POST PUNK, the GHOST closed hat is 57 % of the
+                                                         * level, the threshold 55 %: to hear on the device) */
     for (i = 0; i < NTRK; i++) {
         track_defaults_steps(&trk[i]);
         if (i != 3u)

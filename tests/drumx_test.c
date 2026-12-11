@@ -54,7 +54,7 @@ static track_t *kitx(int16_t morph, int16_t tune)
     host_tracks_init();
     lev_env = 0; lev_g = lev_cur = 32768; lev_dg = 0; lim_env = LIM_T;   /* (0.5.1: the slow leveler from rest each time) */
     memset(mp_seen, 0, sizeof mp_seen); memset(dist_w, 0, sizeof dist_w);   /* (0.6.8: the parts' LEVEL / PAN / DST blend from rest too) */
-    host_preset(t, ENGI_DRUM, 0);
+    host_preset(t, ENGI_DRUM, DRUM_OLD_KIT);         /* (FACTORY: the factory DRUM-X; its kit set once, main) */
     t->p[P_E0] = morph;
     t->p[P_E1] = tune;
     for (i = 0; i < 4u; i++)
@@ -114,6 +114,7 @@ int main(int argc, char **argv)
     char nm[64];
     uint32_t l, i;
     int ok;
+    host_jiant_kit();                                  /* (FACTORY) the factory DRUM-X kit, not the start one (POST PUNK) */
 
     /* 1 */
     for (l = 0; l < 8u; l++) {
@@ -498,7 +499,7 @@ int main(int argc, char **argv)
               "attack RMS %.0f -> %.0f, body %.0f -> %.0f, tail %.0f -> %.0f", e0, e1, b0, b1, t0, t1);
         for (m = 0; m < 2u; m++) {                       /* DUCK 0, then 100: a held synth note, a kick */
             t = kitx(64, 64);
-            host_preset(s2, 0, 0);
+            host_preset_old(s2, 0, 0);
             s2->p[P_E7] = 0;                             /* (SAW LEAD with no octave on osc 2: no beating to measure) */
             for (i = 0; i < 4u; i++)
                 s2->p[P_DIST + i] = 0;
@@ -523,7 +524,7 @@ int main(int argc, char **argv)
             }
         }
         song.g[G_DUCK] = 0;
-        host_preset(s2, 0, 0);
+        host_preset_old(s2, 0, 0);
         t = kitx(64, 64);                                /* CLIP: a loud mix (the kit's every lane at once) */
         for (m = 0; m < 2u; m++) {
             double r, p2 = 0;

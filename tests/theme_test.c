@@ -14,6 +14,9 @@ static void lcd_power(uint32_t s) { (void)s; }   /* (MENU > SCREEN OFF: lcd.c) *
 static void lcd_wake_now(void) {}
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 { (void)x; (void)y; (void)w; (void)h; (void)p; }
+static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)   /* (FACTORY: gfx.c calls it; an
+                                                  * implicit declaration is an error since GCC 14, and stopped the suite) */
+{ (void)x; (void)y; (void)w; (void)h; (void)c; }
 #include "../firmware/src/gfx.c"
 
 #define SHEET_W 960u
@@ -50,7 +53,7 @@ int main(int argc, char **argv)
     double worst = 100;
     assert(NPALETTES == 11u && !strcmp(UI_PALETTES[0].name, "GREY") && !strcmp(UI_PALETTES[7].name, "HI-CON") &&
            !strcmp(UI_PALETTES[8].name, "NIGHT") && !strcmp(UI_PALETTES[9].name, "MONO") && UI_BW_INDEX == 9u &&
-           !strcmp(UI_PALETTES[10].name, "JIANT") && UI_JIANT_INDEX == 10u);   /* (JIANT 0.1: appended) */
+           !strcmp(UI_PALETTES[10].name, "FACTORY") && UI_JIANT_INDEX == 10u);   /* (JIANT 0.1: appended; FACTORY: its name) */
     /* (#50, 1.0.2: appended, the ids stay; GREY is the MONO of 1.0.1, id 0) */
     for (unsigned st = ST_FLAT; st <= ST_LINE; st++) {   /* MONO: every token black or white, in FLAT and LINE */
         uint16_t *tok = &ux.bg;

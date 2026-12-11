@@ -43,12 +43,13 @@ static void old_steps(void)
     static const int8_t M16[8] = {0, 3, -2, 7, -8, 1, -5, 4};
     uint32_t k, i;
     ui_power_on();
+    jiant_kit();                                        /* (FACTORY: as JIANT started) */
     song.master_q12 = 4096;
     for (k = 0; k < 3u; k++) {
         track_t *t = &trk[k];
         set_engine_of(t, k == 2u ? ENGI_DRUM : ENGI_ANALOG);
         t->engine = t->eng_req;
-        apply_preset_to(t, 0);
+        apply_preset_to(t, old_preset(t->eng_req, 0));   /* (FACTORY: JIANT's first) */
         t->p[P_MUTE] = 0; t->p[P_SLEN] = 16; t->p[P_SDIV] = (int16_t)(k == 1u ? 3 : 2); t->p[P_SSWING] = (int16_t)(k * 20u);
         for (i = 0; i < 16u; i++) {
             step_t *s = &t->step[i];
@@ -81,8 +82,11 @@ static uint32_t old_render(void)
 }
 static uint32_t old_pack(project_store_t *st, project_t *q)
 {
+    uint32_t t;
     old_steps();
     project_capture(q);
+    for (t = 0; t < NTRK; t++)                          /* (FACTORY) the preset numbers as JIANT stores them */
+        q->t[t].preset = (uint8_t)jiant_preset(q->t[t].engine, q->t[t].preset);
     if (!proj_pack(st, q))
         return 0;
     return mfnv(2166136261u, st->raw, sizeof st->raw);

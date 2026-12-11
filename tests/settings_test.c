@@ -9,6 +9,7 @@
 #define ENGI_SAMPLE 4u                           /* (core.h: SAMPLE, DRUM, the retired PERC set) */
 #define ENGI_DRUM 10u
 #define SMP_SET_PERC 4u
+#define DRUM_OLD_KIT 4u                          /* (FACTORY, engines.c: DRUM_NGEN, the factory DRUM-X after the genre kits) */
 static uint8_t fx_lowcut;
 static void fm1_led_key(unsigned k, int on) { (void)k; (void)on; }
 static int fm1_enc_take(unsigned k) { (void)k; return 0; }
@@ -65,14 +66,14 @@ int main(void)
     }
 #ifdef FELUCCA_FAVORITES
     assert(favorite_has(8, 0) && favorite_has(NENGINES, 31) && favorites.filter);
-    {   /* SAMPLE's PERC starred (preset 4, retired): DRUM's kit (preset 0) instead; SAMPLE's others kept; twice the same */
+    {   /* SAMPLE's PERC starred (preset 4, retired): DRUM's kit (FACTORY: the factory DRUM-X, DRUM_OLD_KIT) instead; SAMPLE's others kept; twice the same */
         persist_t q = original;
         q.favorites.factory[ENGI_SAMPLE][0] = 1u << SMP_SET_PERC | 1u << 2;
         assert(settings_import(&q, sizeof q) == 1 && favorites.factory[ENGI_SAMPLE][0] == 1u << 2 &&
-               favorites.factory[ENGI_DRUM][0] == 1u);
+               favorites.factory[ENGI_DRUM][DRUM_OLD_KIT / 8u] == 1u << (DRUM_OLD_KIT % 8u));
         settings_export(&q);
         assert(settings_import(&q, sizeof q) == 1 && favorites.factory[ENGI_SAMPLE][0] == 1u << 2 &&
-               favorites.factory[ENGI_DRUM][0] == 1u);
+               favorites.factory[ENGI_DRUM][DRUM_OLD_KIT / 8u] == 1u << (DRUM_OLD_KIT % 8u));
         p = original; assert(settings_import(&p, sizeof p) == 1);
     }
 #endif

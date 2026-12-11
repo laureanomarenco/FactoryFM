@@ -36,7 +36,9 @@ build/host/regress tests/golden.txt tests/cpu_baseline.txt
 GOLDEN_UPDATE=1 build/host/regress tests/golden.txt tests/cpu_baseline.txt
 
 # 3) suite completa (~4 min sin firmware, ~8 con). Sin firmware compilado: ~750 " ok" y termina con
-#    "run ./build.sh first". Con firmware compilado corren más (~1440 " ok"); hoy dan 13 FAIL (ver Pendiente).
+#    "run ./build.sh first". Con firmware compilado corren muchas más (~4820 " ok", 0 FAIL) y tarda ~13 min. Termina
+#    igual con "HOST TESTS FAILED" por `tools/gen_nav_map.py --check` ("OPERATOR 2" no entra en su recuadro): ya fallaba
+#    en el JIANT original (fb95ab4), no es de FACTORY.
 sh tests/run_tests.sh > /tmp/tests.txt 2>&1; grep -c FAIL /tmp/tests.txt
 
 # 4) pantallas dibujadas con el código real de la UI (para MIRARLAS)
@@ -86,6 +88,9 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - En `ui_signature.h`, `SIG_RED0` marca desde qué trazo va en rojo (el grito, que se dibuja al final). Si no está definido, `ui_draw.c` usa el formato viejo (`SIG_WAVE`: los primeros trazos en rojo), que es lo que genera `gen_factory_logo.py`.
 - **Los FM-1 con logo en el frente** traen el chip de memoria `0xB36014`. La base `fb95ab4` no lo reconocía (el arreglo de JIANT V10.6z está en otra rama): FACTORY quedaba solo en RAM (`SAVED (NO FLASH)`) y rechazaba toda actualización (`noupdate`). Arreglado en `project.c` `persist_boot`, pero un equipo con el FACTORY viejo no puede recibirlo por MIDI: hay que escribirlo por el modo boot.
 - Para `regress`, la suite y `ui_render` hace falta `build-essential` (ya instalado).
+- **Dos kits "de fábrica" distintos** (`engines.c`): `DX_KIT_DEF` / `DX_SND_DEF` / `DX_LAY_DEF` son el kit de **arranque** (POST PUNK: power-on, INIT SYSTEM, NEW PROJECT, INIT SOUND). `DRUM_OLD_KIT` / `DX_KIT_OLD` / `DX_LAY_OLD` son el **DRUM-X original** de JIANT: lo que cargan los proyectos viejos importados, SAMPLE PERC y el generador (GEN). No mezclarlos.
+- Muchas pruebas comparan bit a bit con JIANT 0.9.0: para eso `tests/ui_test.c` tiene `jiant_kit()` (pone el DRUM-X original), `old_preset(e, i)` y `jiant_preset(e, p)` (pasan entre números de preset de JIANT y de FACTORY). Usarlos en vez de cambiar los valores esperados.
+- Con GCC 14 o más nuevo, llamar a una función antes de declararla es error: la suite compila con `-Wno-error=implicit-function-declaration` (en `tests/run_tests.sh`). Sin eso se cortaba a mitad de camino (en `text_ref_test`) y no corrían ~3300 pruebas.
 
 ## Nombres que NO se cambiaron a propósito
 
@@ -98,7 +103,7 @@ No renombrar sin preguntar y probar el instalador, el editor web y el guardado:
 
 ## Pendiente / ideas
 
-- **13 FAIL en la suite completa** (con el firmware compilado: sin `./build.sh` esas pruebas no corren y la suite da 0 FAIL). Aparecieron con el commit de presets `0e3c1f1f`; `fb95ab4` da 0 FAIL. Son: importar proyectos de formatos viejos con batería (FUN4/FUN8: el kit elegido), proyectos viejos que ya no suenan igual a los de 0.9.0 (djf, micro), los hats del generador y el golpe GHOST de TOUCH en el kit de arranque. Revisar uno por uno: algunos pueden ser solo pruebas que esperan los kits o sonidos de antes.
+- Escuchar en el equipo: proyectos viejos y GEN con el DRUM-X original (antes usaban POST PUNK por error), y el golpe GHOST del hat cerrado en POST PUNK (57 % del nivel; en el DRUM-X original las pruebas piden menos de 55 %).
 - Mirar el logo nuevo en la pantalla real y ajustarlo (el ojo, el mentón, el largo de las líneas del grito).
 - Convertir en punks la página BEING, ROUTES y los tres seres del inicio (hoy siguen siendo organismos, ya con los colores nuevos).
 - Una paleta clara inspirada en la tapa (fondo crema, tinta negra).

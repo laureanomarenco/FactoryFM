@@ -152,6 +152,25 @@ static void host_legacy_sample_perc(track_t *t)
 }
 /* the drums of the render tests: DRUM's kit (the power-on track 4; until 1.0.2 these used SAMPLE PERC) */
 static void host_drums(track_t *t) { host_preset(t, ENGI_DRUM, 0); }
+/* (FACTORY) JIANT's preset numbers and its factory DRUM-X kit, for the tests measured on them: the genre presets
+ * come first in ANALOG, PHASE, DRUM and NOISE (engines.c *_NGEN), the start kit is POST PUNK (DX_KIT_DEF) */
+static uint32_t host_old_pi(uint32_t e, uint32_t pi)
+{
+    return pi + (e == ENGI_ANALOG ? ANALOG_NGEN : e == ENGI_PHASE ? PHASE_NGEN : e == ENGI_DRUM ? DRUM_NGEN :
+                 e == ENGI_NOISE ? NOISE_NGEN : 0u);
+}
+static void host_jiant_kit(void)
+{
+    memcpy(dx_kit, DX_KIT_OLD, sizeof dx_kit);
+    memcpy(dx_lay, DX_LAY_OLD, sizeof dx_lay);
+    memset(dx_snd, 0, sizeof dx_snd);
+}
+static void host_preset_old(track_t *t, uint32_t e, uint32_t pi)
+{
+    host_preset(t, e, e == ENGI_DIGITAL ? pi : host_old_pi(e, pi));
+    if (e == ENGI_DRUM) host_jiant_kit();
+}
+static void host_drums_old(track_t *t) { host_preset_old(t, ENGI_DRUM, 0); }
 
 static void put_step(track_t *t, uint32_t i, uint32_t n, const uint8_t *notes, uint32_t time, uint32_t flags)
 {

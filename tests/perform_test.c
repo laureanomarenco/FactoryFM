@@ -249,9 +249,9 @@ static void song_setup(void)
     host_tracks_init();
     perf_reset();
     song.g[G_BPM] = 120;
-    host_preset(t1, 0, 4);
-    host_preset(t2, 1, 5);
-    host_drums(td);                                /* DRUM KIT (SAMPLE PERC until 1.0.2) */
+    host_preset_old(t1, 0, 4);
+    host_preset_old(t2, 1, 5);
+    host_drums_old(td);                                /* DRUM KIT (SAMPLE PERC until 1.0.2) */
     for (i = 0; i < 16u; i++) {
         uint8_t n = ACID[i], d[4], k = 0;
         put_step(t1, i, n ? 1u : 0u, &n, n ? ST_NOTE : ST_REST, 0);
@@ -632,7 +632,7 @@ static int test_pfx(void)
     /* OCT+ on a held note; then with DRM: the synth untouched */
     song_setup();
     for (i = 0; i < NTRK; i++) trk[i].p[P_DIST] = trk[i].p[P_CHOR] = trk[i].p[P_DLY] = trk[i].p[P_REV] = 0;
-    host_preset(t1, 0, 1);
+    host_preset_old(t1, 0, 1);
     trk_note_on(t1, 45, 100);
     pfx_render(4u * 44032u, 88064u, 132096u, PF_OCTU);   /* (its first second: the sound settles) */
     c0 = zc(song_l, 66048u, 88064u);
@@ -763,7 +763,7 @@ static int test_pfx(void)
     {
         uint32_t moved = 0, far = 0, m;
         song_setup();
-        host_preset(t1, 0, 1);
+        host_preset_old(t1, 0, 1);
         for (m = 0; m < 2u; m++) {
             if (m) perf_press(PF_RND, 1);
             mix_block(o, CTL);

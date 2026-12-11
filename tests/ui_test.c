@@ -142,6 +142,27 @@ static int check(const char *what, int ok)
     return ok ? 0 : 1;
 }
 
+/* (FACTORY) JIANT's preset i of engine e, where it is in FACTORY's lists (the genre presets come first in DRUM, ANALOG,
+ * PHASE and NOISE): the tests that compare a sound with JIANT's ask for it by JIANT's number; and back (a stored
+ * project's numbers as JIANT would write them) */
+static uint32_t old_preset(uint32_t e, uint32_t i)
+{
+    return i + (e == ENGI_DRUM ? DRUM_NGEN : e == ENGI_ANALOG ? ANALOG_NGEN : e == ENGI_PHASE ? PHASE_NGEN :
+                e == ENGI_NOISE ? NOISE_NGEN : 0u);
+}
+static uint32_t jiant_preset(uint32_t e, uint32_t p)
+{
+    uint32_t n = old_preset(e, 0);
+    return p >= n ? p - n : p;
+}
+/* (FACTORY) the DRUM-X section as JIANT started it: the factory DRUM-X kit, its LAYERs, no SENDs (FACTORY starts on
+ * POST PUNK, its snare in the reverb): for the tests that compare a render with JIANT's */
+static void jiant_kit(void)
+{
+    memcpy(dx_kit, DX_KIT_OLD, sizeof dx_kit);
+    memcpy(dx_lay, DX_LAY_OLD, sizeof dx_lay);
+    memset(dx_snd, 0, sizeof dx_snd);
+}
 /* main.c felucca_init, on the parts of 0.9.8 (TRK_OLD: T1 ANALOG ACID, T2 FM6 PAD, T3 LOFI PULSE LD, T4 DRUM-X, T5 PHASE,
  * T6 WHEEL, each its preset's sound with its sends), the music the UI tests, the renders (ui_render.c) and the CPU
  * sections (cpu_vg.c) are written on; (0.9.9) the device's own power-on (TRK_DEF: DRUM-X VOICE ANIMAL LOFI ANALOG FM6)
@@ -400,7 +421,7 @@ static int test_sound_loads(void)
     for (i = 0; i < NTRK; i++)
         empty &= (uint32_t)seq_is_empty(&trk[i]);
     bad += check("power-on (the tests' 0.9.8 parts): the four sounds, every sequencer empty, no load open", empty && load_depth == 0 &&
-                 trk[3].eng_req == ENGI_DRUM && trk[3].preset == 0u && trk[0].preset == TRK_OLD[0][1]);
+                 trk[3].eng_req == ENGI_DRUM && trk[3].preset == TRK_OLD[3][1] && trk[0].preset == TRK_OLD[0][1]);
     my_steps(t);
     t->p[P_E0 + 1] = 77;                          /* a sound edit */
     t->p[P_AMODE] = 2;                            /* and the track's own settings */
@@ -479,7 +500,7 @@ static int test_sound_loads(void)
     track_defaults_steps(t);
     project_load(0);
     bad += check("saved SAMPLE PERC project: a DRUM track (its kit), the rest of the sound and every step kept",
-                 t->eng_req == ENGI_DRUM && t->preset == 0u && perc_kit(t) &&
+                 t->eng_req == ENGI_DRUM && t->preset == DRUM_OLD_KIT && perc_kit(t) &&   /* (FACTORY: the factory DRUM-X) */
                  !memcmp(t->p, before.p, P_E0 * sizeof t->p[0]) && !memcmp(t->step, before.step, sizeof t->step));
     bad += check("  its GM hits play as drums (kick, snare, closed hat on their lanes)", gm_hits_play(t));
     {   /* a user preset of SAMPLE PERC (UP_PUT from an older editor, or a bank read): DRUM, its kit */
@@ -508,7 +529,7 @@ static int test_sound_loads(void)
     bad += check("factory preset 4 of another engine stays that engine's", t->eng_req == 0u && t->preset == 4u);
     t->eng_req = t->engine = ENGI_SAMPLE;         /* (a SAMPLE sound arriving: SAMPLE is retired, set_engine_of gives ANALOG) */
     apply_preset_to(t, SMP_SET_PERC);             /* SAMPLE preset 4 (once PERC): the editor's PRESET, a favourite */
-    bad += check("SAMPLE preset 4 (once PERC): DRUM's kit", t->eng_req == ENGI_DRUM && t->preset == 0u && perc_kit(t) &&
+    bad += check("SAMPLE preset 4 (once PERC): DRUM's kit", t->eng_req == ENGI_DRUM && t->preset == DRUM_OLD_KIT && perc_kit(t) &&
                  gm_hits_play(t));
     ui_power_on();
     host_legacy_sample_perc(&trk[3]);
@@ -535,7 +556,7 @@ static int test_sound_loads(void)
     memcpy(&proj_slot[1], &legacy, sizeof legacy);
     project_load(1);
     bad += check("old GM projects (the drum part) load as DRUM's kit, their mix and steps kept",
-                 trk[3].eng_req == ENGI_DRUM && trk[3].preset == 0u && perc_kit(&trk[3]) &&
+                 trk[3].eng_req == ENGI_DRUM && trk[3].preset == DRUM_OLD_KIT && perc_kit(&trk[3]) &&
                  trk[3].p[P_LEVEL] == 71 && trk[3].p[P_REV] == 43 && trk[3].p[P_SDIV] == 3 &&
                  !memcmp(trk[3].step, before.step, sizeof trk[3].step));
     bad += check("  their GM hits play as drums", gm_hits_play(&trk[3]));
@@ -595,6 +616,7 @@ static int test_transitions(void)
     song.master_q12 = 4096;
     for (k = 1; k < NTRK; k++) trk[k].p[P_MUTE] = 1;
     set_engine_of(t, ENGI_ANALOG);
+    apply_preset_to(t, old_preset(ENGI_ANALOG, 0));     /* (FACTORY: JIANT's first ANALOG, the one this was measured on) */
     t->engine = t->eng_req;
     t->p[P_REV] = t->p[P_DLY] = t->p[P_CHOR] = 0;
     t->p[P_E0] = 3; t->p[P_E1] = 0; t->p[P_E3] = 0;    /* SIN, no detune, no noise */
@@ -789,6 +811,9 @@ static void dximg_hit(uint32_t note, int16_t img, int64_t *el, int64_t *er, int6
     song.master_q12 = 4096;
     for (k = 1; k < NTRK; k++) trk[k].p[P_MUTE] = 1;
     set_engine_of(t, ENGI_DRUM);
+    apply_preset_to(t, DRUM_OLD_KIT);                   /* (FACTORY) the factory DRUM-X, its kit: what this was measured on */
+    memcpy(dx_kit, DX_KIT_OLD, sizeof dx_kit);          /* (its sounds and LAYERs; the SENDs the test's own. On SYNTH POP */
+    memcpy(dx_lay, DX_LAY_OLD, sizeof dx_lay);          /* and POST PUNK the far side is 0.0011 of the near: -59 dB) */
     t->engine = t->eng_req;
     t->p[P_REV] = t->p[P_DLY] = t->p[P_CHOR] = t->p[P_DIST] = 0;
     t->p[P_DXIMG] = img;
@@ -2237,8 +2262,9 @@ static int test_preset_types(void)
         }
     }
     for (t = PT_BASS; t < PT_N; t++) ok &= n[t] > 0u;
-    ok &= PR_MONO(&ENG_ANALOG.presets[0]) == 1u && PR_TAG(&ENG_ANALOG.presets[0]) == PT_LEAD &&   /* SAW LEAD, MONO */
-          PR_MONO(&ENG_ANALOG.presets[1]) == 0u && PR_TAG(&ENG_ANALOG.presets[1]) == PT_PAD;    /* SOFT PAD, POLY */
+    ok &= PR_MONO(&ENG_ANALOG.presets[ANALOG_NGEN]) == 1u && PR_TAG(&ENG_ANALOG.presets[ANALOG_NGEN]) == PT_LEAD &&   /* SAW LEAD, MONO */
+          PR_MONO(&ENG_ANALOG.presets[ANALOG_NGEN + 1u]) == 0u && PR_TAG(&ENG_ANALOG.presets[ANALOG_NGEN + 1u]) == PT_PAD;   /* SOFT PAD, POLY
+                                                         * (FACTORY: after the genre presets) */
     bad += check("0.9.12 every factory preset has a sound type (DRUM's kits DRUM), MONO still bit 0", ok);
     ui_power_on();
     my_steps(TSEL);
@@ -2377,11 +2403,11 @@ static int test_display_preferences(void)
                  settings.palette == 6 && T_BG == UI_PALETTES[6].bg && ux.light && ui.menu == 1 && !song.octave &&
                  memcmp(before, host_screen, sizeof before) && !memcmp(sounds, trk, sizeof sounds));
     turn(EN_K1, 1);
-    bad += check("COLOR KNOB 1 steps on to HI-CON, NIGHT (#50: true black), MONO (1.0.2: black and white), JIANT, then wraps to GREY",
+    bad += check("COLOR KNOB 1 steps on to HI-CON, NIGHT (#50: true black), MONO (1.0.2: black and white), FACTORY, then wraps to GREY",
                  settings.palette == 7 && (turn(EN_K1, 1), settings.palette == 8u) && T_BG == 0u &&
                  str_eq(UI_PALETTES[8].name, "NIGHT") && (turn(EN_K1, 1), settings.palette == UI_BW_INDEX) &&
                  str_eq(UI_PALETTES[UI_BW_INDEX].name, "MONO") && T_BG == 0u && T_TEXT == 0xFFFFu &&
-                 (turn(EN_K1, 1), settings.palette == UI_JIANT_INDEX) && str_eq(UI_PALETTES[UI_JIANT_INDEX].name, "JIANT") &&
+                 (turn(EN_K1, 1), settings.palette == UI_JIANT_INDEX) && str_eq(UI_PALETTES[UI_JIANT_INDEX].name, "FACTORY") &&   /* (FACTORY: JIANT's place) */
                  (turn(EN_K1, 1), settings.palette == UI_GREY_INDEX) && str_eq(UI_PALETTES[UI_GREY_INDEX].name, "GREY"));
     settings.lowcut = 2;
     ui.menu_sel = MI_LOWCUT;
@@ -4600,7 +4626,8 @@ static int test_quick_layers(void)
     ok &= ui.home && ui.confirm == CF_INIT_SOUND;
     press(B_OCTUP);
     bad += check("  F3 INIT (dialog, closes the layer, no tap; OCT+): the engine's first preset, the factory kit", ok &&
-                 !ui.confirm && msg_is("SOUND INIT") && TSEL->p[P_E0] == ENG_DRUM.presets[0].e[0] &&
+                 !ui.confirm && msg_is("SOUND INIT") && TSEL->p[P_E0] == ENG_DRUM.presets[DRUM_OLD_KIT].e[0] &&   /* (FACTORY: DRUM's defaults are the factory DRUM-X's,
+                                                         * no longer the first preset; the kit the start one, DX_KIT_DEF) */
                  dx_kit[1].a[DXP_PITCH] == DX_KIT_DEF[1].a[DXP_PITCH] && !memcmp(TSEL->step, before.step, sizeof before.step));
     set_engine_of(TSEL, 0);
     TSEL->p[P_E1] = (int16_t)(TSEL->p[P_E1] + 7);
@@ -5565,13 +5592,13 @@ static int test_fm4_retired(void)
         turn(EN_K2, 1);
         seen |= 1u << TSEL->eng_req;
     }
-    bad += check("PRESETS KNOB 2: the engines in order (0.9.9: DRUM first, NOISE last, round), DIGITAL skipped, back to the first",
-                 seen == all && TSEL->eng_req == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == ENGI_PHASE &&
-                 eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == ENGI_LOFI && eng_step(ENGI_DRUM, 1) == ENGI_VOICE &&
-                 eng_step(ENGI_VOICE, 1) == ENGI_ANIMAL && eng_step(ENGI_DRUM, -1) == ENGI_NOISE && eng_step(ENGI_NOISE, 1) == ENGI_DRUM);
+    bad += check("PRESETS KNOB 2: the engines in order (FACTORY: DRUM first, WHEEL last, round), DIGITAL skipped, back to the first",
+                 seen == all && TSEL->eng_req == 0u && eng_step(0, 1) == ENGI_PHASE && eng_step(ENGI_PHASE, 1) == ENGI_FM6 &&
+                 eng_step(ENGI_FM6, -1) == ENGI_PHASE && eng_step(0, -1) == ENGI_DRUM && eng_step(ENGI_DRUM, 1) == 0u &&
+                 eng_step(ENGI_VOICE, 1) == ENGI_WHEEL && eng_step(ENGI_DRUM, -1) == ENGI_WHEEL && eng_step(ENGI_WHEEL, 1) == ENGI_DRUM);
     {   /* the display order (engines.c ENGINE_ORDER, 0.9.9): every engine one can pick once; the PRESETS list follows it
          * (was ANALOG FM6 PHASE LOFI VOICE WHEEL NOISE DRUM ANIMAL: test_engine_order_099 has PROGRAM CHANGE's) */
-        static const char *const ORDER[] = {"DRUM", "VOICE", "ANIMAL", "LOFI", "ANALOG", "FM6", "PHASE", "WHEEL", "NOISE"};
+        static const char *const ORDER[] = {"DRUM", "ANALOG", "PHASE", "FM6", "LOFI", "NOISE", "ANIMAL", "VOICE", "WHEEL"};   /* (FACTORY) */
         uint32_t last = 0xFFu, r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -5586,7 +5613,7 @@ static int test_fm4_retired(void)
             last = e;
             r++;
         }
-        bad += check("engines shown DRUM VOICE ANIMAL LOFI ANALOG FM6 PHASE WHEEL NOISE (ENGINE_ORDER); PRESETS lists them so",
+        bad += check("engines shown DRUM ANALOG PHASE FM6 LOFI NOISE ANIMAL VOICE WHEEL (ENGINE_ORDER); PRESETS lists them so",
                      ok && r == NENG_SHOWN);
     }
     /* a user preset stored with engine 1: kept as it is, it loads as FM6 with the converted patch */
@@ -8676,26 +8703,29 @@ static int test_drum_kits(void)
     for (i = 0; i < NTRK; i++)                          /* (0.8.1: this track the only DRUM one: the kit is its to load) */
         if (&trk[i] != TSEL && trk[i].eng_req == ENGI_DRUM) set_engine_of(&trk[i], ENGI_ANALOG);
     set_engine(ENGI_DRUM);
-    ok = k909 == 1u && ENG_DRUM.npresets == 9u && DX_NKIT == 9u && TSEL->preset == 0 &&
+    ok = k909 == DRUM_OLD_KIT + 1u && ENG_DRUM.npresets == 9u + DRUM_NGEN && DX_NKIT == 9u + DRUM_NGEN && TSEL->preset == 0 &&   /* (FACTORY:
+                                                         * the genre kits first, then JIANT's nine) */
          dx_kit[DV_KICK].a[DXP_PMOD] == DX_KIT_DEF[DV_KICK].a[DXP_PMOD];
     TSEL->preset = (uint8_t)(k909 - 1u);
     turn(EN_PRESET, 1);                                 /* browsing (HOME): 909 CLUB */
     ok &= TSEL->preset == k909 && !memcmp(dx_kit, DX_KITS[k909].lane, sizeof dx_kit) && !memcmp(dx_lay, DX_KITS[k909].lay, sizeof dx_lay) &&
           !memcmp(dx_snd, DX_KITS[k909].snd, sizeof dx_snd) && dx_snd[DV_SNARE] == DX_KITS[k909].snd[DV_SNARE] &&
-          dx_kit[DV_KICK].a[DXP_PMOD] == DX_KIT_DEF[DV_KICK].a[DXP_PMOD] + 20 && (dx_kit[DV_KICK].mode & DX_DRIVE);
+          dx_kit[DV_KICK].a[DXP_PMOD] == DX_KIT_OLD[DV_KICK].a[DXP_PMOD] + 20 && (dx_kit[DV_KICK].mode & DX_DRIVE);   /* (FACTORY: than
+                                                         * the factory DRUM-X's) */
     bad += check("DRUM presets: 909 CLUB browsed on a DRUM track loads its kit (sounds, LAYERs, SENDs: the kick driven, +20 PMOD)", ok);
     set_engine(ENGI_ANALOG);
     set_engine(ENGI_DRUM);                              /* an engine switch (preset 0 applied): the section's kit stays */
     ok = TSEL->preset == 0 && !memcmp(dx_kit, DX_KITS[k909].lane, sizeof dx_kit);
     init_sound_of(TSEL, ENGI_DRUM);                     /* INIT SOUND: the knobs, the kit as the section has it */
     ok &= !memcmp(dx_kit, DX_KITS[k909].lane, sizeof dx_kit);
-    for (i = 1; i < ENG_DRUM.npresets; i++) {           /* every kit loads whole and differs from the factory one */
+    for (i = 0; i < ENG_DRUM.npresets; i++) {           /* every kit loads whole and differs from the factory one */
+        if (i == DRUM_OLD_KIT) continue;                /* (FACTORY: the factory DRUM-X, after the genre kits) */
         apply_preset(i);
-        ok &= TSEL->preset == i && !memcmp(dx_kit, DX_KITS[i].lane, sizeof dx_kit) && memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit) != 0 &&
+        ok &= TSEL->preset == i && !memcmp(dx_kit, DX_KITS[i].lane, sizeof dx_kit) && memcmp(dx_kit, DX_KIT_OLD, sizeof dx_kit) != 0 &&
               dx_kit_ok(DX_KITS[i].lane);               /* (every value in range: the project would take it) */
     }
-    apply_preset(0);
-    ok &= !memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit);
+    apply_preset(DRUM_OLD_KIT);
+    ok &= !memcmp(dx_kit, DX_KIT_OLD, sizeof dx_kit);
     bad += check("  an engine switch and INIT SOUND keep the section's kit; the eight other kits each their own, DRUM-X browsed: the factory", ok);
     {   /* (0.8.1, reported) T4 plays DRUM-X; browsing T5's sounds past the DRUM kits leaves T4's kit alone */
         uint32_t t4 = 3u, t5 = 4u;
@@ -10383,7 +10413,9 @@ static uint32_t ha_loose(void)
             for (c = 0; c < ECO_N; c++) {
                 int32_t dx = (int32_t)x - (eco.sx[c] >> 8), dy = (int32_t)y - (int32_t)graph_y() - (eco.sy[c] >> 8);
                 int32_t rr = 2 * (eco.r[c] >> 4) + 14;
-                near |= dx * dx + dy * dy < rr * rr;
+                near |= dx * dx + dy * dy < rr * rr ||   /* (FACTORY: the punks stand taller than JIANT's beings: */
+                        (dx * dx < rr * rr && dy > -(3 * (eco.r[c] >> 4) + 20) &&   /* crest, legs and number */
+                         dy < 3 * (eco.r[c] >> 4) + 12);                         /* above and below them) */
             }
             n += !near && lg_px((int32_t)x, (int32_t)y) != T_SURF;
         }
@@ -12185,8 +12217,8 @@ static void ui_power_on_099(void)
  * each part sounds a note with no effects, none clipping */
 static int test_power_on_099(void)
 {
-    static const char *const ENG[NPART] = {"DRUM", "VOICE", "ANIMAL", "LOFI", "ANALOG", "FM6"};
-    static const char *const PRE[NPART] = {"DRUM-X", "SINGER EN", "CMOS BIRD", "BYTEBEAT", "FAT BASS", "TINE EP"};
+    static const char *const ENG[NPART] = {"DRUM", "ANALOG", "ANALOG", "ANALOG", "PHASE", "NOISE"};   /* (FACTORY's power-on) */
+    static const char *const PRE[NPART] = {"POST PUNK", "HOOK BASS", "PUNK LEAD", "FACTORY PAD", "DARK GLASS", "IND CLANG"};
     int bad = 0, ok = 1;
     uint32_t i, k, b, drums = 0, live;
     int16_t p0[NTRK][P_COUNT];
@@ -12202,12 +12234,13 @@ static int test_power_on_099(void)
         drums += drum_track(&trk[i]);
     }
     ok &= load_depth == 0 && song.sel == 0u && !memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit);
-    bad += check("0.9.9 power-on: T1 DRUM-X, T2 VOICE SINGER EN, T3 ANIMAL CMOS BIRD, T4 LOFI BYTEBEAT, T5 ANALOG FAT BASS, T6 FM6 TINE EP", ok);
-    ok = drums == 1u && drum_track(&trk[0]) && drum_elsewhere(&trk[1]) == 1u && !drum_elsewhere(&trk[0]) && perc_kit(&trk[0]);
-    ok &= trk[1].p[P_VLANG] == LG_EN && trk[1].p[P_VLYR] != 0;     /* (VOICE sings English words, its LYRIC's) */
-    for (i = 0; i < NPART; i++)
-        ok &= TRK_DEF[i][0] == eng_vis(i);                     /* (the display order's first six) */
-    bad += check("  .. DRUM on T1 alone (its factory kit); VOICE sings words (EN); T1..T6 the display order's first six", ok);
+    bad += check("FACTORY power-on: T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 PUNK LEAD, T4 FACTORY PAD, T5 PHASE DARK GLASS, T6 NOISE IND CLANG", ok);
+    ok = drums == 1u && drum_track(&trk[0]) && drum_elsewhere(&trk[1]) == 1u && !drum_elsewhere(&trk[0]) &&
+         !memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit) &&
+         !memcmp(dx_snd, DX_SND_DEF, sizeof dx_snd) && !memcmp(dx_lay, DX_LAY_DEF, sizeof dx_lay);
+    for (k = 0; k < 8u; k++)
+        ok &= trk[0].p[P_E0 + k] == (int16_t)ENG_DRUM.presets[TRK_DEF[0][1]].e[k];
+    bad += check("  .. DRUM on T1 alone (the POST PUNK kit: its E values, sounds, LAYERs and SENDs)", ok);
     for (i = 0; i < NTRK; i++) memcpy(p0[i], trk[i].p, sizeof p0[i]);
     trk[0].p[P_REV] = 90; trk[4].p[P_E0] = 3; set_engine_of(&trk[2], ENGI_PHASE);
     system_init();
@@ -12221,7 +12254,7 @@ static int test_power_on_099(void)
     for (i = 0; i < NTRK; i++) {                       /* each part alone: a note (DRUM: the kick), ~0.4 s */
         uint64_t e = 0;
         int32_t pk = 0;
-        uint32_t note = i == 0u ? DRUM_LANE_NOTE[0] : i == 4u ? 36u : 60u;
+        uint32_t note = i == 0u ? DRUM_LANE_NOTE[0] : i == 1u ? 36u : 60u;   /* (FACTORY: the bass on T2) */
         for (k = 0; k < NTRK; k++) trk[k].p[P_MUTE] = k != i;
         for (b = 0; b < 64u; b++) mix_block(o, CTL);
         trk_note_on(&trk[i], note, 100);
@@ -12302,15 +12335,15 @@ static int test_engine_order_099(void)
         ok &= k == eng_vis(n);
         k = eng_step(k, 1);
     }
-    ok &= k == ENGI_DRUM && eng_step(eng_step(ENGI_ANIMAL, 1), -1) == ENGI_ANIMAL && eng_step(ENGI_DIGITAL, 1) == (FELUCCA_FM4 ? ENGI_DRUM : ENGI_PHASE);
+    ok &= k == ENGI_DRUM && eng_step(eng_step(ENGI_ANIMAL, 1), -1) == ENGI_ANIMAL && eng_step(ENGI_DIGITAL, 1) == (FELUCCA_FM4 ? ENGI_DRUM : ENGI_LOFI);   /* (FACTORY: FM6, then LOFI) */
     bad += check("  the selector: place <-> engine round trips (every engine once; DIGITAL / retired ones at FM6 / ANALOG's)", ok);
     preset_all_pos(&all);
     k = 0;
     ok = preset_all_at(0, &k) == ENGI_DRUM && k == 0u;            /* the PRESETS list: DRUM-X first */
     e = preset_all_at(preset_shown(ENGI_DRUM), &k);
-    ok &= e == ENGI_VOICE && k == preset_nth(ENGINES[ENGI_VOICE], 0);   /* the last kit, then VOICE's first */
+    ok &= e == ENGI_ANALOG && k == preset_nth(ENGINES[ENGI_ANALOG], 0);   /* the last kit, then ANALOG's first (FACTORY) */
     ok &= all > preset_shown(ENGI_DRUM);
-    bad += check("  PRESETS (and PROGRAM CHANGE's numbers) list DRUM-X first, then VOICE", ok);
+    bad += check("  PRESETS (and PROGRAM CHANGE's numbers) list DRUM-X first, then ANALOG", ok);
     {   /* a project of 0.9.8's parts (T1 ANALOG ACID .. T4 DRUM-X): saved, then the 0.9.9 power-on, then loaded */
         int16_t p0[NTRK][P_COUNT];
         uint8_t e0[NTRK], pr0[NTRK];

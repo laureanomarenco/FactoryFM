@@ -34,13 +34,14 @@ static uint32_t centre_render(void)
     static int32_t o[2u * CTL];
     uint32_t b, i, h = 2166136261u, k;
     ui_power_on();
+    jiant_kit();                                        /* (FACTORY: as JIANT started) */
     song.master_q12 = 4096;
     trk_live = NTRK;
     for (k = 0; k < 4u; k++) {
         track_t *t = &trk[k];
         set_engine_of(t, k == 3u ? ENGI_DRUM : k == 1u ? ENGI_FM6 : ENGI_ANALOG);
         t->engine = t->eng_req;
-        apply_preset_to(t, k);
+        apply_preset_to(t, old_preset(t->eng_req, k));   /* (FACTORY: JIANT's preset k) */
         t->p[P_MUTE] = 0; t->p[P_SLEN] = 16; t->p[P_DLY] = 50; t->p[P_REV] = 60; t->p[P_CHOR] = 30;
         for (i = 0; i < 16u; i++) {
             step_t *s = &t->step[i];
