@@ -69,6 +69,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Logo de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `HEAD`, `EYE`, `MOUTH`, `RAYS`) → `firmware/src/ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
 | ABOUT y créditos | `ui_menu.c` |
+| Leer el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (solo lectura por ahora; necesita `wl82loader.bin`, ver su ayuda) |
 
 ## Trampas que ya aparecieron (leer antes de tocar presets)
 
@@ -83,7 +84,8 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - Los punks guardan su fase de salto en `eco_fc.ms[c + ECO_N]` (el arreglo tiene 36 lugares y se usan 6). Si se agrega más estado por ser, usar otro lugar.
 - Los trazos del logo con dos puntos se dibujan rectos y a ancho completo (el suavizado redondea las esquinas).
 - En `ui_signature.h`, `SIG_RED0` marca desde qué trazo va en rojo (el grito, que se dibuja al final). Si no está definido, `ui_draw.c` usa el formato viejo (`SIG_WAVE`: los primeros trazos en rojo), que es lo que genera `gen_factory_logo.py`.
-- En esta máquina no hay compilador de C para la PC (`cc`): `regress`, la suite y `ui_render` necesitan `sudo apt install build-essential`. El firmware sí compila (usa la toolchain de JieLi).
+- **Los FM-1 con logo en el frente** traen el chip de memoria `0xB36014`. La base `fb95ab4` no lo reconocía (el arreglo de JIANT V10.6z está en otra rama): FACTORY quedaba solo en RAM (`SAVED (NO FLASH)`) y rechazaba toda actualización (`noupdate`). Arreglado en `project.c` `persist_boot`, pero un equipo con el FACTORY viejo no puede recibirlo por MIDI: hay que escribirlo por el modo boot.
+- Para `regress`, la suite y `ui_render` hace falta `build-essential` (ya instalado).
 
 ## Nombres que NO se cambiaron a propósito
 
