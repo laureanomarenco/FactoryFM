@@ -1781,7 +1781,7 @@ static void draw_columns(void)
 /* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5; FACTORY: its own mark in place of the
  * maker's signature): the mark (tools/gen_scream_logo.py: a face looking up, its outline, then a hatching that fills
  * it, then red lines bursting from its mouth, a scream) written stroke by stroke as a hand would, the face in the
- * text's colour, the scream in red, the pen's tip a glowing point while it writes; under it FACTORY, small the version and where it comes from.
+ * text's colour, the scream in red, the pen's tip a glowing point while it writes; under it FACTORY and, small, the version.
  * Written over SPL_WRITE ms (splash_write, main.c's splash loop; MENU > ANIM OFF: whole at once). Lines only, the canvas
  * redrawn a step. In the saved palette (settings_init before it) */
 #include "ui_signature.h"
@@ -1793,9 +1793,9 @@ static void draw_columns(void)
 #define SPL_WRITE 800u                              /* ms: the mark written (was 900; 0.6.51: 600 -> 800) */
 #define SPL_HOLD 900u                               /* .. then shown whole, before the UI (was 1100; 0.6.51: 500 -> 900) */
 #define SPL_SY 8                                    /* the mark's canvas on the screen (240 x SIG_H + 12) */
-#define SPL_TY 146                                  /* the three lines under it */
+#define SPL_TY 146                                  /* the lines under it */
 #define SPL_RED 0xE8E4u                             /* the scream's red (#ED1C24) */
-static const char *const SPLASH_LINES[] = {"FACTORY", FELUCCA_VERSION, "from JIANT, by Juan Jiant"};
+static const char *const SPLASH_LINES[] = {"FACTORY", FELUCCA_VERSION};   /* (FACTORY) the credits live in ABOUT */
 static uint8_t spl_anim;                            /* main.c: 1 = the signature to be written (splash_write) */
 static int32_t sig_seg(uint32_t i)                  /* segment i -> i + 1's length, px (0: a stroke starts at i + 1) */
 {
@@ -1931,7 +1931,7 @@ static void draw_splash(void)
     lcd_fill(0, 0, 240, 240, T_BG);
     cv_begin(240, 70, T_BG);
     cv_text_in(0, 0, 240, &AF_L, SPLASH_LINES[0], T_TEXT, T_BG);
-    for (k = 1; k < 3u; k++)
+    for (k = 1; k < sizeof SPLASH_LINES / sizeof SPLASH_LINES[0]; k++)
         cv_text_in(0, 36 + (int32_t)(k - 1u) * 16, 240, &AF_S, SPLASH_LINES[k], k == 1u ? T_MID : T_DIM, T_BG);
     cv_blit(0, SPL_TY);
     splash_sig(spl_anim && !(ui_prefs & PREF_ANIM_OFF) ? 0 : 0x7FFFFFFF, SPL_WRITE);
