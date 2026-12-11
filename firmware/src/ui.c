@@ -1362,7 +1362,9 @@ static void apply_preset_to(track_t *t, uint32_t pi)
 #endif
     if (!FELUCCA_HOST_POWER && trk_eng(t) == ENGI_SAMPLE && pi == SMP_SET_PERC) {   /* SAMPLE preset 4 was PERC (retired, a stored */
         set_engine_of(t, ENGI_DRUM);                  /* number: the editor's PRESET, a favourite): DRUM's kit */
-        return;                                       /* (core.h drum_from_perc) */
+        apply_preset_to(t, DRUM_OLD_KIT);             /* (core.h drum_from_perc; FACTORY: the factory DRUM-X, not the
+                                                       * first preset, a genre kit now) */
+        return;
     }
     if (eng_gone(trk_eng(t))) {            /* PHYS SAMPLE GRAIN SLICE (retired, core.h): ANALOG's first */
         set_engine_of(t, ENGI_PHYS_TO);

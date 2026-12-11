@@ -1508,7 +1508,7 @@ static void gen_kit(track_t *t)
     const gkit_t *k = &KIT[gs.g->kit];
     uint32_t l, i;
     for (l = 0; l < 8u; l++) {
-        const dx_lane_t *D = &DX_KIT_DEF[l];
+        const dx_lane_t *D = &DX_KIT_OLD[l];          /* (FACTORY) the factory DRUM-X: GEN's changes are measured from it */
         dx_lane_t *L = &dx_kit[l];
         L->mode = D->mode;
         for (i = 0; i < DXP_N; i++) {
@@ -1517,7 +1517,7 @@ static void gen_kit(track_t *t)
             L->b[i] = (uint8_t)clamp(D->b[i] + k->d[l][i] + j, 0, 127);
         }
     }
-    memcpy(dx_lay, DX_LAY_DEF, sizeof dx_lay);
+    memcpy(dx_lay, DX_LAY_OLD, sizeof dx_lay);
     {   /* (0.6.94) the snare a snare (it came out tonal): mostly noise, shorter, less of the pitch sweep, the noise's
          * band a little brighter, and its own FEEDBK on top of the LAYER */
         dx_lane_t *S = &dx_kit[DV_SNARE];
@@ -1526,7 +1526,7 @@ static void gen_kit(track_t *t)
         S->a[DXP_DECAY] = (uint8_t)clamp(S->a[DXP_DECAY] - dc, 0, 127); S->b[DXP_DECAY] = (uint8_t)clamp(S->b[DXP_DECAY] - dc, 0, 127);
         S->a[DXP_PMOD] = (uint8_t)clamp(S->a[DXP_PMOD] - pm, 0, 127); S->b[DXP_PMOD] = (uint8_t)clamp(S->b[DXP_PMOD] - pm, 0, 127);
         S->a[DXP_COLOR] = (uint8_t)clamp(S->a[DXP_COLOR] + cl, 0, 127); S->b[DXP_COLOR] = (uint8_t)clamp(S->b[DXP_COLOR] + cl, 0, 127);
-        dx_lay[DV_SNARE] = (uint8_t)(DX_LAY_L(DX_LAY_DEF[DV_SNARE]) | ((uint32_t)grr(3, 6) << 4));
+        dx_lay[DV_SNARE] = (uint8_t)(DX_LAY_L(DX_LAY_OLD[DV_SNARE]) | ((uint32_t)grr(3, 6) << 4));
     }
     {   /* (0.6.97) the snare and the clap into the reverb (the kit's space), the rim into the delay where the genre is
          * wet (dub, dub techno ..): the kit's own SENDs (eng_drum.c dx_snd) */

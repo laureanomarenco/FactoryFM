@@ -52,7 +52,7 @@
  * Format A ("FUNA", written since JIANT 0.1) = FUN9 with 96 more bytes: the section's DRUM-X kit (drumx_voice.c
  * dx_lane_t[8], 88 bytes, then the group mutes, the sounds' mutes (dx_mute, 2 bytes), 1 = the SHIFT offsets (P_SOFS P_POFS, once the chord keys: 0 before it) and 5 reserved, written 0) at PROJ_DX_OFF, just before the FM6 patches. 3744 bytes (a
  * flash object holds 3840); the serialized part still ends by 3120 (FUN9's 48 spare bytes stay). FUN9 is read
- * (its kit: the factory one, DX_KIT_DEF), as every older format. JIANT 0.1 also keeps the punch-in lane (pfx.c) in
+ * (its kit: the factory one, DX_KIT_OLD: FACTORY's start kit is another), as every older format. JIANT 0.1 also keeps the punch-in lane (pfx.c) in
  * the 48 spare bytes before the kit: 64 nibbles at PROJ_PFX_OFF (3072), its tracks at 3104 (a FUN9 or an earlier
  * FUNA has zeros there: no lane), and the macros M1..M4 (mod.c macro_v, one byte each) right after, at 3105.
  *
@@ -341,7 +341,7 @@ static void proj_phys(project_t *q)
             continue;
         if (drum_from_phys(d->engine, &d->p[P_E0])) {
             d->engine = ENGI_DRUM;
-            d->preset = DRUM_DEF_KIT;
+            d->preset = DRUM_OLD_KIT;                 /* (FACTORY) the kit it had: the factory DRUM-X */
         }
     }
     q->phys = PROJ_PHYS;
@@ -444,7 +444,7 @@ static void proj_perc(project_t *q)
             continue;
         d->engine = ENGI_DRUM;
         if (d->preset < PROJ_DEF_KEEP)
-            d->preset = DRUM_DEF_KIT;
+            d->preset = DRUM_OLD_KIT;                 /* (FACTORY) the kit it had: the factory DRUM-X */
         hit |= 1u << k;
     }
     if (!hit)
@@ -553,13 +553,13 @@ static void proj_fm6_init(project_t *q)
     uint32_t t;
     for (t = 0; t < NTRK; t++)
         memcpy(q->fm6[t], FM6_INIT, FM6_PACKED);
-    memcpy(q->dx, DX_KIT_DEF, sizeof q->dx);
+    memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);           /* (FACTORY) the factory DRUM-X, not the start kit */
     q->dx_mute = 0;
     memset(q->dx_mot, 0, sizeof q->dx_mot);
     q->dx_tone = 0;
     q->dx_hands = 0;
     memset(q->dx_snd, 0, sizeof q->dx_snd);
-    memcpy(q->dx_lay, DX_LAY_DEF, sizeof q->dx_lay);   /* (0.6.49: a new project: the factory kit's) */
+    memcpy(q->dx_lay, DX_LAY_OLD, sizeof q->dx_lay);   /* (0.6.49: the factory kit's) */
     memset(q->fugue, 0, sizeof q->fugue);              /* (0.6.52: no FUGUE) */
     q->sum = proj_sum(q);
 }
@@ -1429,7 +1429,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
             if (q->t[t].engine == 3u && q->t[t].p[P_E1] >= 5)
                 q->t[t].p[P_E4] = 64, q->t[t].p[P_E5] = 0;
     if (!va) {
-        memcpy(q->dx, DX_KIT_DEF, sizeof q->dx);
+        memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);       /* (FACTORY) the kit it sounded with: the factory DRUM-X */
         q->dx_mute = 0;
         memset(q->dx_mot, 0, sizeof q->dx_mot);
         q->dx_tone = 0;
@@ -1453,10 +1453,10 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
 static void proj_legacy_drums(track_t *t)
 {
     static const uint8_t FX_DEF[4] = {0, 24, 28, 36};
-    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[DRUM_DEF_KIT];
+    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT];   /* (FACTORY) the factory DRUM-X */
     uint32_t i;
     t->eng_req = ENGI_DRUM;
-    t->preset = DRUM_DEF_KIT;
+    t->preset = DRUM_OLD_KIT;
     for (i = 0; i < P_E0; i++)
         if (!param_kept(i))
             t->p[i] = TP[i].def;
@@ -1726,7 +1726,7 @@ static void sound_put(project_t *p, uint32_t k)
         fm6_adopt(k % NTRK);
     }
     if (e == ENGI_DRUM) {
-        memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_DEF, sizeof dx_kit);
+        memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_OLD, sizeof dx_kit);   /* (FACTORY: no kit: an old one's) */
         memcpy(dx_mot, p->dx_mot, sizeof dx_mot);
         dx_tone = p->dx_tone;
         dx_hands = p->dx_hands & 15u;
@@ -1771,7 +1771,7 @@ static int project_restore_runtime(const project_t *input)
     seq_stop();
     transport_req = 0;
     chain.ended = 0;                                    /* (a song stopped by this load: the load wins, song_poll keeps out) */
-    memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_DEF, sizeof dx_kit);   /* (the section's DRUM-X kit) */
+    memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_OLD, sizeof dx_kit);   /* (the section's DRUM-X kit; FACTORY: none: an old one's) */
     dx_mute_set(p->dx_mute);
     memcpy(dx_mot, p->dx_mot, sizeof dx_mot);           /* (0.5.1: the kit's X-MOD) */
     dx_tone = p->dx_tone;                               /* (0.6.36: its TONE) */
