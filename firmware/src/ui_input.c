@@ -500,23 +500,36 @@ static void ui_leds(void)
  * ui.enc_t[role]: bits 0..23 the ms of its last read, bit 24 its direction (+1), 25..31 its ms per detent (127 slow) */
 #define ACC_GAP 60u
 #define ACC_RATE 80u
-static int32_t accel(uint32_t role, int32_t s, int32_t range)
+/* (FACTORY) one turn of a knob for a whole range: from the third detent of a turn at an ordinary speed (under ACC_FULL ms
+ * a detent) ACC_TURN detents cross the range, under ACC_SLOW ms half as fast, slower still one step a detent (fine
+ * tuning); a flick keeps the curve above where that is faster. turn 0: the curve above alone (the SEQ cursor, the tempo) */
+#define ACC_TURN 22
+#define ACC_FULL 90u
+#define ACC_SLOW 125u
+static int32_t accel_by(uint32_t role, int32_t s, int32_t range, int turn)
 {
-    uint32_t now = fm1_ms & 0xFFFFFFu, st = ui.enc_t[role], up = s > 0, pi = st >> 25, a, i, m = 1;
+    uint32_t now = fm1_ms & 0xFFFFFFu, st = ui.enc_t[role], up = s > 0, pi = st >> 25, a, i, m = 1, b, gap = turn ? ACC_SLOW : ACC_GAP;
     if ((ui_prefs & PREF_ACCEL_OFF) || range <= 16 || !s)
         return s;
     a = (uint32_t)(s < 0 ? -s : s);
     i = ((now - st) & 0xFFFFFFu) / a;                   /* ms per detent of this read */
-    if (!st || ((st >> 24) & 1u) != up || i >= ACC_GAP)
+    if (!st || ((st >> 24) & 1u) != up || i >= gap)
         i = 127u;                                       /* a new turn, or reversed */
-    else if (pi < ACC_GAP) {
-        m = ACC_RATE / (i > pi ? i : pi ? pi : 1u);
+    else if (pi < gap) {
+        b = i > pi ? i : pi ? pi : 1u;
+        m = ACC_RATE / b;
         a = range > 100 ? 16u : range > 64 ? 8u : range > 32 ? 4u : 2u;   /* (the cap) */
         m = m < 1u ? 1u : m > a ? a : m;
+        if (turn) {
+            a = (uint32_t)(range + ACC_TURN - 1) / ACC_TURN;
+            a = b < ACC_FULL ? a : (a + 1u) / 2u;
+            m = a > 16u ? 16u : a > m ? a : m;
+        }
     }
     ui.enc_t[role] = now | up << 24 | (i ? i : 1u) << 25;
     return s * (int32_t)m;
 }
+static int32_t accel(uint32_t role, int32_t s, int32_t range) { return accel_by(role, s, range, 1); }
 
 /* (0.9.18) the LFO's MODE (mode 1) or PHASE turned to v (params.c ID_LMODE, ID_LPHS): FREE stores PHASE -1, keeping
  * TRIG's phase in lfo_ph_mem for TRIG again; FREE begun fades the LFO in from 0 (its FADE, once: it is turned on) */
@@ -572,7 +585,7 @@ static void tracks_edit(uint32_t slot, int32_t steps)
         d = &TP[P_PAN];
         break;
     }
-    *vp = (int16_t)clamp(*vp + accel(EN_K1 + slot, steps, d->max - d->min), d->min, d->max);
+    *vp = (int16_t)zero_stop(*vp, clamp(*vp + accel(EN_K1 + slot, steps, d->max - d->min), d->min, d->max));
     knob_cap(t, (uint32_t)(vp - t->p));
 }
 
@@ -631,7 +644,7 @@ static void confirm_open(uint32_t kind, uint32_t trk)
  * on 64 steps), the bar picker SEQ > BAR was until 0.9.17 */
 static void cursor_turn(int32_t steps)
 {
-    cursor_set((int32_t)ui.cursor + accel(EN_K1, steps, (int32_t)clamp(TSEL->p[P_SLEN], 1, NSTEP)));
+    cursor_set((int32_t)ui.cursor + accel_by(EN_K1, steps, (int32_t)clamp(TSEL->p[P_SLEN], 1, NSTEP), 0));
 }
 /* the grid's page down (-1) / up (+1): the cursor to the same place on it (at most the last step) */
 static void page_go(int32_t d)
@@ -2615,7 +2628,7 @@ static void ui_input_frame(void)
         track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, (int32_t)trk_live - 1));
     if (glo) {                                          /* GLO + SELECT: the tempo (0.6.67: the only way, with TAP) */
         if (sel) {
-            song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_SELECT, sel, 200), GP[G_BPM].min, GP[G_BPM].max);
+            song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel_by(EN_SELECT, sel, 200, 0), GP[G_BPM].min, GP[G_BPM].max);
             ui.bpm_t = 40;                              /* the header's BPM lights up; no message over the header */
         }
     } else if ((s = panel_enc(EN_SELECT)) != 0 && !lay && !ui.menu) {   /* (0.9.2, rule 1) SELECT alone: the section's

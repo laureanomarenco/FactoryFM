@@ -20,6 +20,7 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), **logo propio** de inicio (dibujo del dueño, `assets/ref/FactorYell_LOGO_REF.png`: una fábrica que es una cara acostada gritando, con la lengua y cuatro rayos rojos) y **punks que pogean** en el HOME (panel ECO).
 5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM). **Excepción:** la pantalla de inicio dice **FactorYell** (pedido del dueño, "por ahora solo ahí").
 6. **Filtros** (EDIT > TONE): página nueva **HP+LP** (3/8: HP CUT, HP RES, LP CUT, LP RES) antes de **FILTER** (4/8: OFF, BP, COMB con CUT y RES propios). Van uno detrás del otro: LP → HP → BP o COMB (`voice.c` `track_filter`), con el mismo dibujo en las dos páginas (`ui_lzedit.c` `graph_filter_lz`).
+7. **Perillas** (pedido del dueño): una vuelta a velocidad normal recorre todo el rango; a menos de 8 clics por segundo suma de a 1 (`ui_input.c` `accel_by`: `ACC_TURN` clics por vuelta, `ACC_FULL`, `ACC_SLOW`). El cursor del SEQ y el tempo (GLO + SELECT) siguen con la curva vieja. Se apaga con KNOB SPEEDUP. Cuántos clics tiene una vuelta real no está medido (se supuso 24).
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 

@@ -387,6 +387,8 @@ static uint32_t name_of(const param_desc_t *d, int32_t v, uint32_t *k)
     *k = n;
     return (uint32_t)(clamp(v, d->min, d->max) - d->min) * n / (uint32_t)(d->max - d->min + 1);
 }
+/* (FACTORY) a value turned across 0 stops there once (PAN's middle, as the DJ FILTER's: a detent is several steps) */
+static int32_t zero_stop(int32_t v, int32_t to) { return (v < 0 && to > 0) || (v > 0 && to < 0) ? 0 : to; }
 static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
 {
     const uint8_t *o = enum_order(d);
@@ -399,7 +401,7 @@ static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
         i = (uint32_t)clamp((int32_t)i + steps, 0, (int32_t)k - 1);
         return d->min + (int32_t)((2u * i + 1u) * w / (2u * k));
     }
-    return enum_step(d, v, clamp(v + steps, d->min, d->max));
+    return enum_step(d, v, d->fmt == F_ENUM ? clamp(v + steps, d->min, d->max) : zero_stop(v, clamp(v + steps, d->min, d->max)));
 }
 
 static uint8_t fmt_named;        /* the last param_format was a name (F_ENUM, even "4"): ui_draw.c's digits do not roll it */

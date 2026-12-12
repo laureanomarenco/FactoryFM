@@ -8516,12 +8516,13 @@ static int test_div_order(void)
 /* #52 KNOB ACCEL (JIANT: ON by default; MENU > KNOB ACCEL OFF): a sustained fast turn of a wide value goes x2 .. x16
  * by its speed (capped by the range: x2 up to 32, x4 up to 64, x8 up to 100, x16 above); a slow turn, the start of a
  * turn, a lone quick detent and a reversal are one step per detent; the sign is always the detents' */
+static int acc_turn;                                  /* (FACTORY) 0: the curve alone (the SEQ cursor, the tempo), 1: a value's knob */
 static uint32_t acc_ms(uint32_t role, const uint16_t *gaps, uint32_t n, int32_t dir, int32_t range, int32_t *out)
 {
     uint32_t k, sum = 0;
     for (k = 0; k < n; k++) {
         fm1_ms += gaps[k];
-        out[k] = accel(role, dir, range);
+        out[k] = accel_by(role, dir, range, acc_turn);
         sum += (uint32_t)(out[k] < 0 ? -out[k] : out[k]);
     }
     return sum;
@@ -8548,10 +8549,10 @@ static int test_knob_accel(void)
     ok &= o[0] == 1 && o[1] == 1 && o[2] == 4 && o[7] == 4;         /* 20 ms: x4 */
     acc_ms(EN_K1, F10, 8, 1, 64, o);                               /* (a pause of 500 ms first: a new turn) */
     ok &= o[0] == 1 && o[1] == 1 && o[2] == 4 && o[7] == 4;         /* 10 ms: x8, capped x4 (a range <= 64) */
-    fm1_ms += 10; ok &= accel(EN_K1, -1, 64) == -1;                /* reversed: one step, the right sign */
-    fm1_ms += 10; ok &= accel(EN_K1, -1, 64) == -1;                /* (the turn starts again) */
-    fm1_ms += 10; ok &= accel(EN_K1, -1, 64) == -4;
-    fm1_ms += 30; ok &= accel(EN_K1, -3, 64) == -12;               /* 3 detents in one read (10 ms each): x4 */
+    fm1_ms += 10; ok &= accel_by(EN_K1, -1, 64, 0) == -1;          /* reversed: one step, the right sign */
+    fm1_ms += 10; ok &= accel_by(EN_K1, -1, 64, 0) == -1;          /* (the turn starts again) */
+    fm1_ms += 10; ok &= accel_by(EN_K1, -1, 64, 0) == -4;
+    fm1_ms += 30; ok &= accel_by(EN_K1, -3, 64, 0) == -12;               /* 3 detents in one read (10 ms each): x4 */
     bad += check("#52 KNOB ACCEL ON: 40 ms a detent x2, 20 ms x4, 10 ms x8 (capped by the range) from a turn's third detent; reversal x1", ok);
     {   /* a range above 100: 10 ms x8, 5 ms and less x16; a flick of 12 detents in ~120 ms sweeps most of 0..127 */
         static const uint16_t FLICK[12] = {500, 16, 12, 10, 8, 7, 7, 8, 10, 12, 16, 20}, F5[8] = {500, 5, 5, 5, 4, 5, 5, 5};
@@ -8582,27 +8583,54 @@ static int test_knob_accel(void)
         s = (int32_t)((seed >> 16) % 7u) - 3;
         gap = (int32_t)((seed >> 8) % 120u);
         fm1_ms += (uint32_t)gap;
-        r = accel(EN_K1 + (seed & 3u), s, 127);
+        r = accel_by(EN_K1 + (seed & 3u), s, 127, 0);
         ok &= s ? (r > 0) == (s > 0) && r * s <= 16 * s * s && r * s >= s * s : r == 0;
         if (gap >= 60 * (s < 0 ? -s : s) && r != s) ok = 0;
     }
     bad += check("#52 KNOB ACCEL: never on narrow values or lists; 20000 random reads keep the sign, x1..x16, slow = x1", ok);
-    {   /* the real knob: LEVEL on MIXER (0..127), a detent a frame (16 ms): 1 + 1 + 5 x 6 = 32 for 8 detents; OFF: 8 */
+    {   /* (FACTORY) a value's knob: one turn (24 detents) at an ordinary speed crosses any range; slow is fine tuning */
+        static const uint8_t MS[4] = {20, 45, 70, 88};
+        static const uint8_t RG[5] = {24, 63, 99, 100, 127};
+        uint16_t g[24];
+        int32_t w[24];
+        uint32_t c, j, n;
+        acc_turn = 1;
+        for (ok = 1, c = 0; c < NELEM(MS); c++)
+            for (j = 0; j < NELEM(RG); j++) {
+                for (k = 0; k < 24u; k++) g[k] = k ? MS[c] : 500;
+                fm1_ms += 1000; n = acc_ms(EN_K2, g, 24, 1, RG[j], w);
+                ok &= n >= RG[j] && w[0] == 1 && w[1] == 1;
+                if (c) ok &= n <= RG[j] * 2u + 4u;
+            }
+        for (k = 0; k < 24u; k++) g[k] = 130;
+        fm1_ms += 1000; ok &= acc_ms(EN_K2, g, 24, 1, 127, w) == 24u;
+        for (k = 0; k < 24u; k++) g[k] = k ? 100 : 500;
+        fm1_ms += 1000; n = acc_ms(EN_K2, g, 24, 1, 127, w);
+        ok &= n > 60u && n < 75u;
+        fm1_ms += 1000; ok &= acc_ms(EN_K2, g, 24, 1, 16, w) == 24u && acc_ms(EN_K2, g, 24, 1, 0, w) == 24u;
+        for (k = 0; k < 24u; k++) g[k] = 45;
+        fm1_ms += 1000; acc_ms(EN_K2, g, 6, 1, 127, w);
+        fm1_ms += 45; ok &= accel(EN_K2, -1, 127) == -1;             /* (reversed: one step) */
+        acc_turn = 0;
+        ok &= zero_stop(-3, 3) == 0 && zero_stop(3, -3) == 0 && zero_stop(0, 6) == 6 && zero_stop(0, -6) == -6 && zero_stop(2, 8) == 8;
+        bad += check("(FACTORY) a knob's turn (24 detents, 20 .. 88 ms each) crosses 24 .. 127 values; 100 ms half, 130 ms one step; stops at 0", ok);
+    }
+    {   /* the real knob: LEVEL on MIXER (0..127), a detent a frame (16 ms): 1 + 1 + 6 x 6 = 38 for 8 detents; OFF: 8 */
         int16_t v0;
         ui_power_on(); ui_prefs = 0;
         go_title("MIXER");
         TSEL->p[P_LEVEL] = 40; v0 = TSEL->p[P_LEVEL];
         fm1_ms += 1000;
         for (k = 0; k < 8u; k++) turn(EN_K1, 1);
-        ok = TSEL->p[P_LEVEL] - v0 == 32;
+        ok = TSEL->p[P_LEVEL] - v0 == 38;
         ui_prefs = PREF_ACCEL_OFF; TSEL->p[P_LEVEL] = 40; fm1_ms += 1000;
         for (k = 0; k < 8u; k++) turn(EN_K1, 1);
         ok &= TSEL->p[P_LEVEL] == 48;
-        bad += check("#52 KNOB ACCEL on MIXER LEVEL: a fast turn of 8 detents moves 32 (OFF: 8)", ok);
+        bad += check("#52 KNOB ACCEL on MIXER LEVEL: a fast turn of 8 detents moves 38 (OFF: 8)", ok);
     }
-    {   /* #126 the FX layer's KNOB 4 (0.9.14: FILTER 0..100; was KNOB 1): a flick of 12 detents 10 ms apart; OFF: 12; slow (70 ms): 12;
+    {   /* #126 the FX layer's KNOB 4 (0.9.14: FILTER 0..100; was KNOB 1): a flick of 12 detents 10 ms apart; OFF: 12; slow (130 ms): 12;
          * 6 right then 6 left fast: back to 0; GLO's LEVEL too */
-        static const uint32_t GAP[4] = {10u, 10u, 70u, 10u};
+        static const uint32_t GAP[4] = {10u, 10u, 130u, 10u};
         static const uint32_t ON[4] = {1u, 0u, 1u, 1u};
         int32_t got[4], g;
         uint32_t c;
@@ -8619,7 +8647,7 @@ static int test_knob_accel(void)
             got[c] = perf_m[3];
             btn_up(B_FX); frames(400);
         }
-        printf("  #126 FX FILTER, 12 detents: ON 10 ms %d, OFF %d, ON 70 ms %d, ON 6 right 6 left %d\n", (int)got[0],
+        printf("  #126 FX FILTER, 12 detents: ON 10 ms %d, OFF %d, ON 130 ms %d, ON 6 right 6 left %d\n", (int)got[0],
                (int)got[1], (int)got[2], (int)got[3]);
         ok = got[0] >= 50 && got[1] == 12 && got[2] == 12 && got[3] == 0;
         ui_power_on(); ui_prefs = 0;
