@@ -1779,61 +1779,73 @@ static void draw_columns(void)
 
 
 /* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5; FACTORY: its own mark in place of the
- * maker's signature): the mark (tools/gen_scream_logo.py: a face looking up, its outline, then a hatching that fills
- * it, then red lines bursting from its mouth, a scream) written stroke by stroke as a hand would, the face in the
- * text's colour, the scream in red, the pen's tip a glowing point while it writes; under it FACTORY and, small, the version.
- * Written over SPL_WRITE ms (splash_write, main.c's splash loop; MENU > ANIM OFF: whole at once). Lines only, the canvas
- * redrawn a step. In the saved palette (settings_init before it) */
+ * maker's signature): the mark (tools/gen_scream_logo.py: a factory that is a face lying on its back, the roof its
+ * profile, a red tongue and four red beams bursting from its mouth, a yell) as solid shapes; under it the name FactorYell
+ * (shapes too: the big face has capitals only) and, small, the version. Built over SPL_WRITE ms (splash_write, main.c's
+ * splash loop; MENU > ANIM OFF: whole at once), the canvas redrawn a step. In the saved palette (settings_init before it) */
 #include "ui_signature.h"
-#ifdef SIG_RED0                                     /* (FACTORY) gen_scream_logo.py: the red strokes come last (the scream) */
-#define SIG_IS_RED(si) ((si) >= SIG_RED0)
-#else                                               /* gen_factory_logo.py / gen_signature.py: the first SIG_WAVE */
-#define SIG_IS_RED(si) ((si) < SIG_WAVE)
-#endif
 #define SPL_WRITE 800u                              /* ms: the mark written (was 900; 0.6.51: 600 -> 800) */
 #define SPL_HOLD 900u                               /* .. then shown whole, before the UI (was 1100; 0.6.51: 500 -> 900) */
 #define SPL_SY 8                                    /* the mark's canvas on the screen (240 x SIG_H + 12) */
 #define SPL_TY 146                                  /* the lines under it */
 #define SPL_RED 0xE8E4u                             /* the scream's red (#ED1C24) */
-static const char *const SPLASH_LINES[] = {"FACTORY", FELUCCA_VERSION};   /* (FACTORY) the credits live in ABOUT */
+static const char *const SPLASH_LINES[] = {FELUCCA_VERSION};   /* (FACTORY) under the name (SIG_FACTOR SIG_YELL); the credits live in ABOUT */
 static uint8_t spl_anim;                            /* main.c: 1 = the signature to be written (splash_write) */
-static int32_t sig_seg(uint32_t i)                  /* segment i -> i + 1's length, px (0: a stroke starts at i + 1) */
+/* (FACTORY) part of the mark (SIG_*) solid in c, its edges antialiased, its corner at x0, y0 (px) of the canvas: each pixel
+ * row four scans, a scan's spans between the contours' crossings (even-odd: holes) to 1/16 px. grow 0..256: the part drawn
+ * towards its first two points' middle (a beam leaving the mouth; 256 whole); rows above top (1/16 px) left out */
+static void sig_fill(uint32_t part, int32_t x0, int32_t y0, uint16_t c, int32_t grow, int32_t top)
 {
-    int32_t dx = SIG_PTS[2u * i + 2u] - SIG_PTS[2u * i], dy = (SIG_PTS[2u * i + 3u] & 127) - (SIG_PTS[2u * i + 1u] & 127);
-    if (SIG_PTS[2u * i + 3u] & 128u)                /* (y's bit 7: a stroke starts) */
-        return 0;
-    dx = dx < 0 ? -dx : dx;
-    dy = dy < 0 ? -dy : dy;
-    return dx > dy ? dx + dy / 2 : dy + dx / 2;
-}
-static int32_t sig_len(void)
-{
-    static int32_t n;
-    uint32_t i;
-    if (!n)
-        for (i = 0; i + 1u < SIG_N; i++)
-            n += sig_seg(i);
-    return n;
-}
-/* (0.5.2) the stroke point j of the signature, smoothed (1 4 6 4 1 over its neighbours inside its stroke [s, e],
- * the ends kept), Q4 */
-static void sig_pt(uint32_t j, uint32_t s, uint32_t e, int32_t *x, int32_t *y)
-{
-    static const uint8_t W[5] = {1, 4, 6, 4, 1};
-    int32_t k, sx = 0, sy = 0;
-    if (j == s || j == e) {
-        *x = SIG_PTS[2u * j] * 16;
-        *y = (SIG_PTS[2u * j + 1u] & 127) * 16;
-        return;
+    static uint8_t cov[240];
+    const uint16_t *pt = SIG_XY, *p;
+    uint32_t k, i, n, j;
+    int32_t ax, ay, lo = 0x7FFF, hi = 0, row, sub, x;
+    for (k = 0; k < SIG_PART[part]; k++)
+        pt += 2u * SIG_CT[k];
+    ax = (pt[0] + pt[2]) / 2;
+    ay = (pt[1] + pt[3]) / 2;
+#define SIG_X(q) (ax + (((int32_t)(q)[0] - ax) * grow) / 256)
+#define SIG_Y(q) (ay + (((int32_t)(q)[1] - ay) * grow) / 256)
+    for (k = SIG_PART[part], p = pt; k < SIG_PART[part + 1u]; p += 2u * SIG_CT[k], k++)
+        for (i = 0; i < SIG_CT[k]; i++) {
+            int32_t y = SIG_Y(p + 2u * i);
+            lo = y < lo ? y : lo;
+            hi = y > hi ? y : hi;
+        }
+    lo = lo < top ? top : lo;
+    for (row = lo >> 4; row <= hi >> 4; row++) {
+        memset(cov, 0, sizeof cov);
+        for (sub = 0; sub < 4; sub++) {
+            int32_t xs[24], y = row * 16 + 2 + sub * 4;
+            if (y < top)
+                continue;
+            for (n = 0, k = SIG_PART[part], p = pt; k < SIG_PART[part + 1u]; p += 2u * SIG_CT[k], k++)
+                for (i = 0; i < SIG_CT[k]; i++) {
+                    const uint16_t *a = p + 2u * i, *b = p + 2u * (i + 1u < SIG_CT[k] ? i + 1u : 0u);
+                    int32_t ya = SIG_Y(a), yb = SIG_Y(b), xa, v;
+                    if ((ya > y) == (yb > y) || n >= NELEM(xs))
+                        continue;
+                    xa = SIG_X(a);
+                    v = xa + (SIG_X(b) - xa) * (y - ya) / (yb - ya);
+                    for (j = n++; j && xs[j - 1u] > v; j--)   /* (in order) */
+                        xs[j] = xs[j - 1u];
+                    xs[j] = v;
+                }
+            for (i = 0; i + 1u < n; i += 2u)
+                for (x = xs[i] >> 4; x <= xs[i + 1u] >> 4 && x < (int32_t)sizeof cov; x++) {
+                    int32_t l = x * 16, r = l + 16;
+                    l = xs[i] > l ? xs[i] : l;
+                    r = xs[i + 1u] < r ? xs[i + 1u] : r;
+                    if (r > l)
+                        cov[x] = (uint8_t)(cov[x] + r - l);
+                }
+        }
+        for (x = 0; x < (int32_t)sizeof cov; x++)
+            if (cov[x])
+                og_plot(x0 + x, y0 + row, c, cov[x] * 4);   /* (64: all of it) */
     }
-    for (k = -2; k <= 2; k++) {
-        int32_t i = (int32_t)j + k;
-        uint32_t m = (uint32_t)(i < (int32_t)s ? (int32_t)s : i > (int32_t)e ? (int32_t)e : i);
-        sx += W[k + 2] * SIG_PTS[2u * m];
-        sy += W[k + 2] * (SIG_PTS[2u * m + 1u] & 127);
-    }
-    *x = sx;                                            /* (/16 x 16: Q4) */
-    *y = sy;
+#undef SIG_X
+#undef SIG_Y
 }
 /* (0.5.2) the splash's creatures: three beings swimming in from outside, round the signature, warmer as it is
  * written (w 0..256), pulsing once it is; granules of cytoplasm drifting. Nothing kept: all from ms */
@@ -1860,68 +1872,23 @@ static void splash_beings(uint32_t ms, int32_t w)
         being_lines(g, &f, cx, cy, r, en, ms * 220u + k * 20000u);
     }
 }
-/* the signature up to px of its length (>= sig_len(): whole) at ms after the start: beings behind it; each stroke a
- * smooth curve (Catmull-Rom through its smoothed points, 4 steps a span), the pen round, thin at a stroke's ends and
- * full in its middle; the pen's tip a glowing nucleus (0.5.2: it was straight segments of a 2 px pen) */
-static void splash_sig(int32_t px, uint32_t ms)
+/* (FACTORY) the mark at w (0..256, 256 whole), ms after the start, the beings behind it: the factory rises from the ground,
+ * the tongue out of its mouth, then the four beams burst from it one after another */
+static void splash_mark(int32_t w, uint32_t ms)
 {
-    int32_t tot = sig_len(), acc = 0, x0 = (240 - SIG_W) / 2 * 16, y0 = 6 * 16, tipx = -1, tipy = 0;
-    uint32_t s = 0, e, j, q, si = 0;                    /* (si: the stroke's number: SIG_IS_RED, the scream) */
     int mono = ux.mono || settings.palette == UI_BW_INDEX;
+    uint16_t red = mono ? T_MID : SPL_RED;
+    int32_t x0 = (240 - SIG_W) / 2, k;
     cv_begin(240, SIG_H + 12, T_BG);
     if (!mono)
-        splash_beings(ms, px >= tot ? 256 : px * 256 / (tot ? tot : 1));
-    while (s < SIG_N && acc < px) {
-        for (e = s + 1u; e < SIG_N && !(SIG_PTS[2u * e + 1u] & 128u); e++) {}
-        e--;                                            /* the stroke: points s .. e */
-        {   uint32_t nq = e - s > 1u ? 4u : 1u;              /* (a straight stroke of two points: one step) */
-        for (j = s; j < e && acc < px; j++) {
-            int32_t L = sig_seg(j), p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y, lx, ly;
-            sig_pt(j > s ? j - 1u : j, s, e, &p0x, &p0y);
-            sig_pt(j, s, e, &p1x, &p1y);
-            sig_pt(j + 1u, s, e, &p2x, &p2y);
-            sig_pt(j + 2u <= e ? j + 2u : e, s, e, &p3x, &p3y);
-            lx = p1x;
-            ly = p1y;
-            for (q = 1; q <= nq; q++) {                  /* Catmull-Rom, t = q / nq (Q8) */
-                int32_t t = (int32_t)q * (256 / (int32_t)nq), t2 = t * t >> 8, t3 = t2 * t >> 8, part = acc + L * (int32_t)q / 4;
-                int32_t cxp = (2 * p1x * 256 + (p2x - p0x) * t + (2 * p0x - 5 * p1x + 4 * p2x - p3x) * t2 +
-                               (3 * p1x - p0x - 3 * p2x + p3x) * t3) >> 9;
-                int32_t cyp = (2 * p1y * 256 + (p2y - p0y) * t + (2 * p0y - 5 * p1y + 4 * p2y - p3y) * t2 +
-                               (3 * p1y - p0y - 3 * p2y + p3y) * t3) >> 9;
-                int32_t u = (int32_t)(j - s) * 256 / (int32_t)(e - s ? e - s : 1u) + (int32_t)q * (256 / (int32_t)nq) / (int32_t)(e - s ? e - s : 1u);
-                int32_t wd = nq == 1u ? 19 : 6 + (bg_sin((uint32_t)u * 128u) * 13 >> 15);   /* (half width, Q4: thin ends, full middle;
-                                                         * a straight stroke of two points: full) */
-                int32_t dx = cxp - lx, dy = cyp - ly, dl = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-                uint16_t c = mono ? (SIG_IS_RED(si) ? T_MID : T_TEXT) : SIG_IS_RED(si) ? SPL_RED : T_TEXT;
-                if (part > px)                          /* (the pen is here) */
-                    q = nq;
-                if (dl) {
-                    int32_t nx = -dy * wd / dl, ny = dx * wd / dl;
-                    og_line(x0 + lx, y0 + ly, x0 + cxp, y0 + cyp, c);
-                    if (wd > 3) {
-                        og_line(x0 + lx + nx, y0 + ly + ny, x0 + cxp + nx, y0 + cyp + ny, c);
-                        og_line(x0 + lx - nx, y0 + ly - ny, x0 + cxp - nx, y0 + cyp - ny, c);
-                    }
-                }
-                lx = cxp;
-                ly = cyp;
-            }
-            acc += L;
-            if (acc > px) {
-                tipx = x0 + lx;
-                tipy = y0 + ly;
-            }
-        }
-        }
-        s = e + 1u;
-        si++;
-    }
-    if (tipx >= 0 && !mono) {                           /* the pen's tip: a nucleus, glowing */
-        bg_ring(tipx, tipy, 48, heat_col(200));
-        bg_ring(tipx, tipy, 24, heat_col(250));
-    } else if (tipx >= 0) {
-        cv_rrect(tipx / 16 - 2, tipy / 16 - 2, 5, 5, 2, T_TEXT, T_BG);
+        splash_beings(ms, w);
+    sig_fill(SIG_FACE, x0, 6, T_TEXT, 256, SIG_H * 16 - (w < 110 ? w * 45 * 16 / 110 : SIG_H * 16));   /* (the face ~43 px high) */
+    if (w > 110)
+        sig_fill(SIG_TONGUE, x0, 6, red, 256, w < 145 ? SIG_H * 16 - (w - 110) * 56 * 16 / 35 : 0);
+    for (k = 0; k < SIG_FACTOR - SIG_BEAM; k++) {
+        int32_t g = (w - 145 - k * 22) * 256 / 45;       /* (45 of w each, 22 after the one before: the last at 256) */
+        if (g > 0)
+            sig_fill((uint32_t)(SIG_BEAM + k), x0, 6, red, g > 256 ? 256 : g, 0);
     }
     cv_blit(0, SPL_SY);
 }
@@ -1930,11 +1897,12 @@ static void draw_splash(void)
     uint32_t k;
     lcd_fill(0, 0, 240, 240, T_BG);
     cv_begin(240, 70, T_BG);
-    cv_text_in(0, 0, 240, &AF_L, SPLASH_LINES[0], T_TEXT, T_BG);
-    for (k = 1; k < sizeof SPLASH_LINES / sizeof SPLASH_LINES[0]; k++)
-        cv_text_in(0, 36 + (int32_t)(k - 1u) * 16, 240, &AF_S, SPLASH_LINES[k], k == 1u ? T_MID : T_DIM, T_BG);
+    sig_fill(SIG_FACTOR, (240 - SIG_NAME_W) / 2, 4, T_TEXT, 256, 0);
+    sig_fill(SIG_YELL, (240 - SIG_NAME_W) / 2, 4, ux.mono || settings.palette == UI_BW_INDEX ? T_MID : SPL_RED, 256, 0);
+    for (k = 0; k < sizeof SPLASH_LINES / sizeof SPLASH_LINES[0]; k++)
+        cv_text_in(0, 36 + (int32_t)k * 16, 240, &AF_S, SPLASH_LINES[k], k ? T_DIM : T_MID, T_BG);
     cv_blit(0, SPL_TY);
-    splash_sig(spl_anim && !(ui_prefs & PREF_ANIM_OFF) ? 0 : 0x7FFFFFFF, SPL_WRITE);
+    splash_mark(spl_anim && !(ui_prefs & PREF_ANIM_OFF) ? 0 : 256, SPL_WRITE);
     lcd_sync();
 }
 /* main.c's splash loop: the signature as written ms after the start */
@@ -1942,7 +1910,7 @@ static void splash_write(uint32_t ms)
 {
     if (!spl_anim || (ui_prefs & PREF_ANIM_OFF))
         return;
-    splash_sig(ms >= SPL_WRITE ? 0x7FFFFFFF : (int32_t)((int64_t)sig_len() * ms / SPL_WRITE), ms);
+    splash_mark(ms >= SPL_WRITE ? 256 : (int32_t)(ms * 256u / SPL_WRITE), ms);
     lcd_sync();
 }
 

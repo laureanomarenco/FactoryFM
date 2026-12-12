@@ -17,8 +17,8 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 1. **24 presets nuevos** para synth pop, electro punk, post punk e industrial: 4 kits de batería (SYNTH POP, ELECTROPUNK, POST PUNK, EBM FACTORY), 16 de ANALOG, 4 de PHASE y 1 de NOISE (IND CLANG). Van **primero** en cada lista; los originales siguen detrás en su orden.
 2. **Orden de motores:** DRUM-X, ANALOG, PHASE, FM6, LOFI, NOISE, ANIMAL, VOICE, WHEEL (`ENGINE_ORDER` en `engines.c`).
 3. **Arranque** (power-on, INIT SYSTEM, NEW PROJECT): T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 ANALOG PUNK LEAD, T4 ANALOG FACTORY PAD, T5 PHASE DARK GLASS, T6 NOISE IND CLANG. El kit de arranque es POST PUNK con el snare enviado al reverb (34/63).
-4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), **logo propio** de inicio (una cara de perfil mirando hacia arriba, rayada, con líneas rojas que salen de la boca: un grito) y **punks que pogean** en el HOME (panel ECO).
-5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM).
+4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), **logo propio** de inicio (dibujo del dueño, `assets/ref/FactorYell_LOGO_REF.png`: una fábrica que es una cara acostada gritando, con la lengua y cuatro rayos rojos) y **punks que pogean** en el HOME (panel ECO).
+5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM). **Excepción:** la pantalla de inicio dice **FactorYell** (pedido del dueño, "por ahora solo ahí").
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 
@@ -68,7 +68,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Orden de motores, sonidos de arranque | `engines.c`: `ENGINE_ORDER`, `TRK_DEF`, `TRK_OLD`, `TRK_PR_*`, `*_NGEN` |
 | Paleta de la UI | `tools/gen_ui_palettes.py` → `build/gen/ui_palettes.h` |
 | Rampas de color de los gráficos y seres | `ui_graph.c` `heat_col`, `ui_engvis.c` `VK_HC`, `ui_organic.c` `JIANT[]` (RGB565) |
-| Logo de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `HEAD`, `EYE`, `MOUTH`, `RAYS`) → `firmware/src/ui_signature.h`; composición en `ui_draw.c` (`SPL_*`, `SPLASH_LINES`) |
+| Logo y nombre de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `FACE`, `EYE`, `TONGUE`, `BEAMS`; el nombre, con letras de Michroma) → `firmware/src/ui_signature.h` (polígonos); se dibuja y anima en `ui_draw.c` (`sig_fill`, `splash_mark`, `SPL_*`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
 | ABOUT y créditos | `ui_menu.c` |
 | Leer / escribir el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (`lectura`, `escribir`, `restaurar`; PowerShell como administrador; necesita `wl82loader.bin`, ver su ayuda). Usado con éxito el 2026-12-11 en el FM-1 del dueño (chip `0xB36014`); su copia y los archivos están en `C:\Users\laure\FactoryFM-rescate` |
@@ -84,8 +84,8 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - Para comprobar que un cambio no alteró sonidos existentes: comparar los hashes de `tests/golden.txt` por nombre de preset antes y después, y hacer un experimento de control restaurando lo original.
 - El nombre interno de la paleta sigue siendo `UI_JIANT_INDEX` (índice 10, hoy FACTORY): es un nombre de macro, no texto visible.
 - Los punks guardan su fase de salto en `eco_fc.ms[c + ECO_N]` (el arreglo tiene 36 lugares y se usan 6). Si se agrega más estado por ser, usar otro lugar.
-- Los trazos del logo con dos puntos se dibujan rectos y a ancho completo (el suavizado redondea las esquinas).
-- En `ui_signature.h`, `SIG_RED0` marca desde qué trazo va en rojo (el grito, que se dibuja al final). Si no está definido, `ui_draw.c` usa el formato viejo (`SIG_WAVE`: los primeros trazos en rojo), que es lo que genera `gen_factory_logo.py`.
+- El logo de inicio son polígonos rellenos, no trazos: `gen_signature.py` y `gen_factory_logo.py` generan el formato viejo (`SIG_PTS`), que `ui_draw.c` ya no dibuja.
+- **Si "todo suena doble" o los bombos tienen un clic: primero desenchufar el USB de la PC.** Con el FM-1 conectado, la PC puede devolverle las notas o el audio con retraso (le pasó al dueño el 2026-12-12). Antes de tocar un sonido, pedir que lo escuche sin USB.
 - **Los FM-1 con logo en el frente** traen el chip de memoria `0xB36014`. La base `fb95ab4` no lo reconocía (el arreglo de JIANT V10.6z está en otra rama): FACTORY quedaba solo en RAM (`SAVED (NO FLASH)`) y rechazaba toda actualización (`noupdate`). Arreglado en `project.c` `persist_boot`, pero un equipo con el FACTORY viejo no puede recibirlo por MIDI: hay que escribirlo por el modo boot.
 - Para `regress`, la suite y `ui_render` hace falta `build-essential` (ya instalado).
 - **Dos kits "de fábrica" distintos** (`engines.c`): `DX_KIT_DEF` / `DX_SND_DEF` / `DX_LAY_DEF` son el kit de **arranque** (POST PUNK: power-on, INIT SYSTEM, NEW PROJECT, INIT SOUND). `DRUM_OLD_KIT` / `DX_KIT_OLD` / `DX_LAY_OLD` son el **DRUM-X original** de JIANT: lo que cargan los proyectos viejos importados, SAMPLE PERC y el generador (GEN). No mezclarlos.
@@ -104,7 +104,8 @@ No renombrar sin preguntar y probar el instalador, el editor web y el guardado:
 ## Pendiente / ideas
 
 - Escuchar en el equipo: proyectos viejos y GEN con el DRUM-X original (antes usaban POST PUNK por error), y el golpe GHOST del hat cerrado en POST PUNK (57 % del nivel; en el DRUM-X original las pruebas piden menos de 55 %).
-- Mirar el logo nuevo en la pantalla real y ajustarlo (el ojo, el mentón, el largo de las líneas del grito).
+- Mirar el logo nuevo (FactorYell) y su animación en la pantalla real.
+- Rama `bombos-sin-clic`: bombos más suaves para los 4 kits propios (menos barrido de tono). El dueño decidió no usarla por ahora.
 - Convertir en punks la página BEING, ROUTES y los tres seres del inicio (hoy siguen siendo organismos, ya con los colores nuevos).
 - Una paleta clara inspirada en la tapa (fondo crema, tinta negra).
 - Migrar los nombres internos de la lista de arriba, de a uno y con pruebas.

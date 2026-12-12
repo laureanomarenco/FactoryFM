@@ -1908,7 +1908,7 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = "FACTORY|" FELUCCA_VERSION;   /* (FACTORY: under the mark; the credits live in ABOUT) */
+        static const char WANT[] = FELUCCA_VERSION;   /* (FACTORY: under the name, itself drawn as shapes; the credits live in ABOUT) */
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
