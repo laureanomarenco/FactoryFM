@@ -1463,6 +1463,7 @@ static void gen_sound(track_t *t, uint32_t role, uint32_t ri)
         } else {
             t->p[P_FCUT] = (int16_t)clamp(cut, 0, 127);
             t->p[P_FRES] = (int16_t)res;
+            (void)flt_from_type(e, t->p);               /* (FACTORY) the recipe's HP / BP: their own CUT RES */
         }
         t->p[P_ED_FLT] = (int16_t)clamp(grr(r->envf[0], r->envf[1]) + grr(GENVF[role][0], GENVF[role][1]) + ef, -64, 63);   /* (0.9.13:
                                                          * the filter's envelope on every sound, a role's more) */

@@ -97,47 +97,81 @@ static void graph_sound_lz(const track_t *t)
     if (n)
         cv_text(x + 2, ty + 63 + 52 + 3 - AF_X_CAP_Y, &AF_X, b, T_DIM);
 }
-/* FILTER: y of the response at x (px, 10..226), the cut at xc, res 0..1000; the unity line at y 62 */
-static int32_t ed_resp(uint32_t ty, int32_t x, int32_t xc, int32_t res)
+/* HP+LP, FILTER (FACTORY: one picture on both pages): a resonance's bump at d px from the cut, res 0..127 */
+static int32_t ed_bump(int32_t d, int32_t res) { return (res * 46 / 127) * 64 / (64 + d * d / 2); }
+/* y of the response at x (px, 10..226): the LP's cut at xl, the HP's at xh (0: none), the unity line at y 62; unclamped */
+static int32_t ed_resp(int32_t x, int32_t xl, int32_t rl, int32_t xh, int32_t rh)
 {
-    int32_t d = x - xc, a = d < 0 ? -d : d, pk = res * 46 / 1000, y;
-    int32_t bump = pk * 64 / (64 + d * d / 2);
-    if (ty == 3u)                                       /* COMB: teeth CUT apart, as deep as RES */
-        return 62 - (int32_t)((og_cos((uint32_t)x * (uint32_t)(4096 + xc * 160)) * (8 + pk / 2)) >> 15);
-    y = ty == 0u ? (d > 0 ? 2 * d : 0) : ty == 1u ? (d < 0 ? 2 * a : 0) : 2 * a / 3;   /* LP HP BP */
-    return clamp(62 + y - bump - (ty == 2u ? pk / 3 : 0), 8, 104);
+    int32_t d = x - xl, y = 62 + (d > 0 ? 2 * d : 0) - ed_bump(d, rl);
+    if (xh) {
+        d = x - xh;
+        y += (d < 0 ? -2 * d : 0) - ed_bump(d, rh);
+    }
+    return y;
+}
+/* .. and the BP (ty 2) or the COMB (3: teeth CUT apart, as deep as RES) on it */
+static int32_t ed_band(uint32_t ty, int32_t y, int32_t x, int32_t xc, int32_t res)
+{
+    int32_t d = x - xc, a = d < 0 ? -d : d, pk = res * 46 / 127;
+    if (ty == FT_COMB)
+        y -= (int32_t)((og_cos((uint32_t)x * (uint32_t)(4096 + xc * 160)) * (8 + pk / 2)) >> 15);
+    else if (ty == FT_BP)
+        y += 2 * a / 3 - ed_bump(d, res) - pk / 3;
+    return clamp(y, 8, 104);
 }
 static void graph_filter_lz(const track_t *t, const page_t *pg)
 {
     static const char *const FX[3] = {"100", "1k", "10k"};
     int16_t *vp;
     const param_desc_t *d;
-    int32_t r[4], x, py = 0, xc, k, nd;
-    uint32_t ty = (uint32_t)clamp(t->p[P_FTYPE], 0, 3);
+    uint32_t an = trk_eng(t) == ENGI_ANALOG, ty = (uint32_t)clamp(t->p[P_FTYPE], 0, 3), two = pg->id[0] == P_HCUT;
+    int32_t rl = t->p[an ? P_E5 : P_FRES], rh = t->p[P_HRES], rb = t->p[P_BRES], x, py = 0, pb = 0, k, nd;
+    int32_t xl = 10 + t->p[an ? P_E4 : P_FCUT] * 216 / 127, xh = t->p[P_HCUT] ? 10 + t->p[P_HCUT] * 216 / 127 : 0;
+    int32_t xb = 10 + t->p[P_BCUT] * 216 / 127;
     char b[32];
-    for (k = 0; k < 4; k++) {
-        d = page_desc(pg, (uint32_t)k, &vp);
-        r[k] = d ? clamp(RATIO(d, enum_rank(d, *vp)), 0, 1000) : 0;
-    }
-    xc = 10 + r[1] * 216 / 1000;
+    if (ty == FT_HP)
+        ty = 0;
     for (k = 0; k < 3; k++)
         cv_rect(64 + k * 54, 6, 1, 99, T_RAISE);
-    for (x = 10; x <= 226; x++) {
-        int32_t y = ed_resp(ty, x, xc, r[2]);
+    for (x = 10; x <= 226; x++) {                       /* filled: what comes out of the three; a thin line: HP and LP alone */
+        int32_t y0 = ed_resp(x, xl, rl, xh, rh), y = ed_band(ty, y0, x, xb, rb);
+        y0 = clamp(y0, 8, 104);
         cv_rect(x, y, 1, 105 - y, ux_mix(T_SURF, settings.palette == UI_JIANT_INDEX ? heat_col(40 + x * 160 / 226) : T_THEME, 30));
-        if (x > 10)
+        if (x > 10) {
+            if (ty)
+                cv_line_t(x - 1, pb, x, y0, T_MID, 1);
             cv_line_t(x - 1, py, x, y, T_THEME, 2);
+        }
         py = y;
+        pb = y0;
     }
     for (k = 0; k < 3; k++)
         cv_text(67 + k * 54, 108 - AF_X_CAP_Y, &AF_X, FX[k], T_DIM);
-    cv_rect(xc, 6, 1, 99, T_ACCENT);
-    og_node(xc * 16, ed_resp(ty, xc, xc, r[2]) * 16, 4, T_ACCENT);
-    str_cpy(b, N_FTYPE[ty], 32);
-    str_cpy(b + str_len(b), trk_eng(t) == 0u ? " \xB7 PER VOICE" : " \xB7 ON THE PART", 32 - str_len(b));
+    /* the cuts: the page's own knobs' bright, the other page's dim */
+    if (xh) {
+        cv_rect(xh, 18, 1, 87, two ? T_ACCENT : T_LINE);
+        og_node(xh * 16, clamp(ed_resp(xh, xl, rl, xh, rh), 8, 104) * 16, two ? 4 : 2, two ? T_ACCENT : T_MID);
+    }
+    cv_rect(xl, 18, 1, 87, two ? T_ACCENT : T_LINE);
+    og_node(xl * 16, clamp(ed_resp(xl, xl, rl, xh, rh), 8, 104) * 16, two ? 4 : 2, two ? T_ACCENT : T_MID);
+    if (ty && !two) {
+        cv_rect(xb, 18, 1, 87, T_ACCENT);
+        og_node(xb * 16, ed_band(ty, ed_resp(xb, xl, rl, xh, rh), xb, xb, rb) * 16, 4, T_ACCENT);
+    }
+    str_cpy(b, two ? (xh ? "HP + LP" : "HP OFF + LP") : ty ? N_FTYPE[ty] : "FILTER OFF", 32);
+    str_cpy(b + str_len(b), two ? (an ? " \xB7 LP PER VOICE" : " \xB7 ON THE PART") : ty ? " \xB7 AFTER HP + LP" : " \xB7 HP + LP ALONE",
+            32 - str_len(b));
     ed_cap(10, 6, b, T_TEXT);
+    if (two) {                                          /* what comes after them */
+        str_cpy(b, "THEN FILTER: ", 32);
+        str_cpy(b + str_len(b), N_FTYPE[ty], 32 - str_len(b));
+        ed_cap(10, 120, b, T_MID);
+        return;
+    }
     d = page_desc(pg, 3, &vp);
-    if (d) {
+    if (!d)
+        return;
+    {
         const char *u = "";
         str_cpy(b, d->label, 32);
         str_cpy(b + str_len(b), " ", 2);
@@ -145,7 +179,7 @@ static void graph_filter_lz(const track_t *t, const page_t *pg)
         str_cpy(b + str_len(b), u, 32 - str_len(b));
         ed_cap(10, 120, b, T_MID);
     }
-    nd = r[3] * 20 / 1000;
+    nd = clamp(RATIO(d, enum_rank(d, *vp)), 0, 1000) * 20 / 1000;
     for (k = 0; k < 20; k++)
         cv_rect(110 + k * 6, 116, 4, 12, k < nd ? T_THEME : T_RAISE);
 }
@@ -230,7 +264,7 @@ static int graph_edit_lz(const track_t *t, const page_t *pg)
     uint32_t e = trk_eng(t);
     if (pg->scope == SC_ENGINE && e != ENGI_DRUM && !(FELUCCA_FM4 && e == ENGI_DIGITAL))
         graph_sound_lz(t);
-    else if (pg->id[0] == P_FTYPE)
+    else if (pg->id[0] == P_FTYPE || pg->id[0] == P_HCUT)
         graph_filter_lz(t, pg);
     else if (pg->id[0] == P_VOICE || pg->id[0] == P_ALLOC)
         graph_voice_lz(t, pg);

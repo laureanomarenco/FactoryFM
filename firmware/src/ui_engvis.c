@@ -1852,7 +1852,7 @@ static VX_CODE void vx_lofi(const track_t *t, const int32_t *A, int32_t en_home)
     L.tr = BF ? 0 : p[P_E7];
     L.loop = BF ? p[P_E7] : 0;
     L.lp = L.loop > 2 ? 8 >> (L.loop * 4 / 127 < 3 ? L.loop * 4 / 127 : 3) : 8;
-    L.ft = p[P_FTYPE] & 3;
+    L.ft = p[P_FTYPE] > 1 ? p[P_FTYPE] & 3 : p[P_HCUT] > 24;   /* (FACTORY) BP, COMB; else the high-pass up as the HP looked */
     L.cut = p[P_FCUT];
     L.res = p[P_FRES];
     L.dist = p[P_DIST];

@@ -2013,7 +2013,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         }
 #if FELUCCA_HOST_POWER
         if (smp_side_on && smp_side_trk == ti && !t->p[P_DIST] && !t->p[P_FTYPE] && t->p[P_FCUT] >= 127 &&
-            !t->p[P_FRES] && !tf_on[ti])                /* (ports/) a stereo sample, GRAIN's spread: the side */
+            !t->p[P_FRES] && !t->p[P_HCUT] && !tf_any(ti))   /* (ports/) a stereo sample, GRAIN's spread: the side */
             for (i = 0, lq = lq0, gl = gl0, gr = gr0; i < n; i++, lq += dl, gl += dgl, gr += dgr) {
                 int32_t x = ((smp_side[i] >> 2) * (lq >> 8)) >> 10;
                 ol[i] += (x * gl) >> 12;

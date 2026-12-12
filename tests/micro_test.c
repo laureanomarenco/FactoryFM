@@ -91,6 +91,35 @@ static uint32_t old_pack(project_store_t *st, project_t *q)
         return 0;
     return mfnv(2166136261u, st->raw, sizeof st->raw);
 }
+/* (FACTORY) the same bytes as firmware with 123 parameters wrote them: the count, E0..E7's bits four lower in each
+ * track's map (HP+LP's four at their defaults: no value stored), the hash */
+static uint32_t pack_123(const project_store_t *st, const project_t *q)
+{
+    project_store_t o = *st;
+    uint8_t *b = o.raw;
+    uint32_t t, i, pos = 68u, sum;
+    b[66] = FLT_NP_OLD;
+    for (t = 0; t < NTRK; t++) {
+        uint8_t w[PROJC_PMAP] = {0}, n[PROJC_PMAP] = {0};
+        for (i = 0; i < P_COUNT; i++)
+            if (q->t[t].p[i] != proj_pdef(q->t[t].engine, i)) {
+                uint32_t j = i >= P_E0 ? i - (P_COUNT - FLT_NP_OLD) : i;
+                if (i >= P_HCUT && i < P_E0) return 0;
+                w[i / 8u] |= (uint8_t)(1u << (i & 7u));
+                n[j / 8u] |= (uint8_t)(1u << (j & 7u));
+            }
+        while (pos + sizeof w < sizeof o.raw && (b[pos] != q->t[t].engine || b[pos + 1u] != q->t[t].preset ||
+               memcmp(b + pos + 3u + (b[pos + 2u] ? FM6_PACKED : 0u), w, sizeof w)))
+            pos++;
+        if (pos + sizeof w >= sizeof o.raw) return 0;
+        pos += 3u + (b[pos + 2u] ? FM6_PACKED : 0u);
+        memcpy(b + pos, n, sizeof n);
+        pos += sizeof n;
+    }
+    sum = proj_hash(o.raw, sizeof o.raw - 4u);
+    memcpy(b + sizeof o.raw - 4u, &sum, 4);
+    return mfnv(2166136261u, o.raw, sizeof o.raw);
+}
 
 #ifndef MICRO_BASE_ONLY
 static void test_micro_value(void)
@@ -125,8 +154,9 @@ static void test_micro_old(void)
     char what[120];
     snprintf(what, sizeof what, "a project of before (MICRO in sixteenths, early and late, a kit, swing): sample for sample 0.9.0's (%08x)", h);
     ck(what, h == MICRO_OLD_090 && old_peak > 2000);
-    hp = old_pack(&st, &q);
-    snprintf(what, sizeof what, "  saved: 0.9.0's bytes (%08x), no 'M' 'F'", hp);
+    old_pack(&st, &q);
+    hp = pack_123(&st, &q);
+    snprintf(what, sizeof what, "  saved: 0.9.0's bytes but for HP+LP's places (%08x), no 'M' 'F'", hp);
     ck(what, hp == MICRO_PACK_090);
     ok = proj_import(&r, &st, sizeof st);
     for (k = 0; k < 3u; k++)

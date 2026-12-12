@@ -19,6 +19,7 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 3. **Arranque** (power-on, INIT SYSTEM, NEW PROJECT): T1 DRUM-X POST PUNK, T2 ANALOG HOOK BASS, T3 ANALOG PUNK LEAD, T4 ANALOG FACTORY PAD, T5 PHASE DARK GLASS, T6 NOISE IND CLANG. El kit de arranque es POST PUNK con el snare enviado al reverb (34/63).
 4. **Paleta FACTORY** (colores medidos de la tapa de un libro sobre Factory Records), **logo propio** de inicio (dibujo del dueño, `assets/ref/FactorYell_LOGO_REF.png`: una fábrica que es una cara acostada gritando, con la lengua y cuatro rayos rojos) y **punks que pogean** en el HOME (panel ECO).
 5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM). **Excepción:** la pantalla de inicio dice **FactorYell** (pedido del dueño, "por ahora solo ahí").
+6. **Filtros** (EDIT > TONE): página nueva **HP+LP** (3/8: HP CUT, HP RES, LP CUT, LP RES) antes de **FILTER** (4/8: OFF, BP, COMB con CUT y RES propios). Van uno detrás del otro: LP → HP → BP o COMB (`voice.c` `track_filter`), con el mismo dibujo en las dos páginas (`ui_lzedit.c` `graph_filter_lz`).
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 
@@ -87,6 +88,9 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - El logo de inicio son polígonos rellenos, no trazos: `gen_signature.py` y `gen_factory_logo.py` generan el formato viejo (`SIG_PTS`), que `ui_draw.c` ya no dibuja.
 - **Si "todo suena doble" o los bombos tienen un clic: primero desenchufar el USB de la PC.** Con el FM-1 conectado, la PC puede devolverle las notas o el audio con retraso (le pasó al dueño el 2026-12-12). Antes de tocar un sonido, pedir que lo escuche sin USB.
 - **La página local del instalador (`~/factoryfm-site`, `localhost:8000`) lleva su propia copia del firmware**: después de cada `./build.sh` que se vaya a instalar, regenerarla con `python3 web/make_site.py build/felucca.fwsc X.Y.Z <carpeta temporal>` y copiarla encima, borrando el `.fwsc` viejo. El 2026-12-12 todavía ofrecía el build sin el arreglo del chip: instalarlo deja al equipo sin guardar y sin aceptar más actualizaciones (`noupdate`).
+- **`P_COUNT` está en 127, el máximo:** no entra ni un parámetro de pista más (el 127 es `MOT_DJF`, y en MIDI LEARN `P_E0` quedó justo debajo de `ML_E0`). Para sumar otro hay que reutilizar un lugar libre o cambiar el formato.
+- **Filtros y proyectos viejos:** hasta la 1.0.0 había un solo filtro con TYPE (LP HP BP COMB). Al abrirlos, `flt_from_type` (`core.h`) pasa HP, BP y COMB a sus valores nuevos, con sus automatizaciones (`proj_flt_split`). Lo prueba `tests/filter_test.c` con un proyecto escrito por la 1.0.0 real. **Al revés no:** la 1.0.0 no abre proyectos guardados con esta versión.
+- ENV y LFO → FILTER mueven el LP; si el LP está abierto del todo, mueven el BP, y si no hay BP, el HP (`tf_swept`).
 - **Versión propia:** `FELUCCA_VERSION` en `felucca.c` (desde 1.0.0; la base es JIANT v0.9.18).
 - **Los FM-1 con logo en el frente** traen el chip de memoria `0xB36014`. La base `fb95ab4` no lo reconocía (el arreglo de JIANT V10.6z está en otra rama): FACTORY quedaba solo en RAM (`SAVED (NO FLASH)`) y rechazaba toda actualización (`noupdate`). Arreglado en `project.c` `persist_boot`, pero un equipo con el FACTORY viejo no puede recibirlo por MIDI: hay que escribirlo por el modo boot.
 - Para `regress`, la suite y `ui_render` hace falta `build-essential` (ya instalado).

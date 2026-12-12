@@ -78,162 +78,145 @@ static __attribute__((noinline)) void track_comb(track_t *t, int32_t *out, uint3
     comb_w[ti] = (uint16_t)w;
 }
 
-/* (JIANT 0.5) the FILTER of every engine but ANALOG (its own, per voice): the part's sum through a drive (DRV: x1 ..
- * x4 into the soft clip, the level kept) and a state-variable filter, LP HP BP at CUT (moved by the LFO and the loudest
- * voice's envelope through LFO DEST / ENV DEST FLT) and RES; COMB the comb above (CUT about the newest note, RES its
- * feedback). LP open (127), no drive: out of the chain.
- * (JIANT 0.6.8, the crackles turning CUT / RES) going in and out of the chain, and from one TYPE to another, crossfade
- * over the block, the state taken from the input on the way in (it was stale: a step each time CUT or RES crossed the
- * open LP) */
-static int32_t tf_ic1[NTRK], tf_ic2[NTRK];
-static int32_t tf_side[NTRK][4];                /* (0.6.81) a DRUM part's IMAGE sides' filter states (L ic1 ic2, R) */
+/* (JIANT 0.5) the FILTER of every engine but ANALOG (its own, per voice): state-variable filters on the part's sum, at
+ * CUT (moved by the LFO and the loudest voice's envelope through LFO DEST / ENV DEST FLT) and RES. LP open (127), no
+ * RES: out of the chain.
+ * (FACTORY) they were one filter of a TYPE (LP HP BP COMB); now one after another, each with its own CUT RES: the LP
+ * (P_FCUT P_FRES; ANALOG's and LOFI's their own, a voice each), the HP (P_HCUT P_HRES; CUT 0: none), then the BP or the
+ * COMB (P_FTYPE, P_BCUT P_BRES: the comb's CUT about the newest note, RES its feedback) on what those let through.
+ * (JIANT 0.6.8, the crackles turning CUT / RES) going in and out of the chain each crossfades, the state taken from the
+ * input on the way in: the LP over a block, the others (0.6.81: one block was a tick) over TF_XB */
+enum { TF_LP, TF_HP, TF_BP, TF_NSV };           /* the state-variable ones, in the chain's order */
+static int32_t tf_ic[NTRK][TF_NSV][2];
+static int32_t tf_side[NTRK][TF_NSV][4];        /* (0.6.81) a DRUM part's IMAGE sides' filter states (L ic1 ic2, R) */
+static uint8_t tf_on[NTRK][TF_NSV + 1];         /* how far in the chain each is (the COMB last): 0 out .. TF_XB in (0.6.71:
+                                                 * a byte each, not a bit: two cores write two tracks at once) */
+#define TF_XB 8u                                /* (~5 ms) */
 /* (0.6.81) a DRUM part's IMAGE: what each side gives up (eng_drum.c dx_sl dx_sr) filtered as the part is, or the side
  * taken out of the filtered sum was unfiltered: its highs back in raw, a grit like a bitcrusher. The same filter, linear,
- * in and out with the part's fades */
-static __attribute__((noinline)) void tf_sides(uint32_t ti, const tsvf_t *c, int32_t k, uint32_t ft, uint32_t was,
-                                               uint32_t on, uint32_t n)
+ * in and out with the part's fades (w0 .. w0 + n dw, Q12) */
+static __attribute__((noinline)) void tf_sides(uint32_t ti, const tsvf_t *c, int32_t k, uint32_t st, uint32_t was,
+                                               int32_t w0, int32_t dw, uint32_t n)
 {
     uint32_t sd, i;
     for (sd = 0; sd < 2u; sd++) {
-        int32_t *b = sd ? dx_sr : dx_sl, ic1 = tf_side[ti][sd * 2u], ic2 = tf_side[ti][sd * 2u + 1u];
+        int32_t *b = sd ? dx_sr : dx_sl, ic1 = tf_side[ti][st][sd * 2u], ic2 = tf_side[ti][st][sd * 2u + 1u];
         if (!was) {
             ic1 = 0;
             ic2 = b[0];
         }
         for (i = 0; i < n; i++) {
-            int32_t x = b[i], y, w = (int32_t)((i + 1u) << (12 - CTL_LOG2));
+            int32_t x = b[i], y;
             int32_t v3 = x - ic2, v1 = (c->a1 * ic1 + c->a2 * v3) >> 13, v2 = ic2 + ((c->a2 * ic1 + c->a3 * v3) >> 13);
             ic1 = clamp(2 * v1 - ic1, -150000, 150000);
             ic2 = clamp(2 * v2 - ic2, -150000, 150000);
-            y = ft == FT_HP ? x - v2 - ((k * v1) >> 12) : ft == FT_BP ? (k * v1) >> 12 : v2;
-            if (!was)
-                y = x + (((y - x) * w) >> 12);
-            else if (!on)
-                y = y + (((x - y) * w) >> 12);
+            y = st == TF_HP ? x - v2 - ((k * v1) >> 12) : st == TF_BP ? (k * v1) >> 12 : v2;
+            if (dw)
+                y = x + (((y - x) * (w0 + (int32_t)(i + 1u) * dw)) >> 12);
             b[i] = y;
         }
-        tf_side[ti][sd * 2u] = ic1;
-        tf_side[ti][sd * 2u + 1u] = ic2;
+        tf_side[ti][st][sd * 2u] = ic1;
+        tf_side[ti][st][sd * 2u + 1u] = ic2;
     }
 }
-static uint8_t tf_on[NTRK], tf_ft[NTRK];        /* the SVF in the chain the last block; the TYPE playing (0.6.71: a
-                                                 * byte a track, not a bit: two cores write two tracks at once) */
-static uint8_t tf_cmb[NTRK];                    /* (0.6.81) the COMB ran the last block (its line live) */
-static uint8_t tf_xb[NTRK], tf_fo[NTRK];        /* (0.6.81) a TYPE's crossfade: its blocks left, the TYPE from (TF_DRY:
-                                                 * no filter) */
-#define TF_XB 8u                                /* (~5 ms: one block's fade between two filters was a tick) */
-#define TF_DRY 0xFFu
-/* the filter of TYPE ft on a part's block; fo (not TF_DRY, an SVF TYPE): from fo's output to ft's, w0 + (i + 1) dw
- * (Q12) of the way (the SVF's three outputs from one state); own: the engine filters its notes itself (ANALOG, LOFI):
- * only the COMB here, at cut / res */
-static __attribute__((noinline)) void tf_run(track_t *t, int32_t *out, uint32_t n, uint32_t ft, uint32_t fo, int32_t w0,
-                                             int32_t dw, uint32_t own, int32_t ccut, int32_t cres)
+/* one state-variable filter (st: TF_LP TF_HP TF_BP) of part t on its block; on: in the chain (else fading out of it) */
+static __attribute__((noinline)) void tf_svf(track_t *t, int32_t *out, uint32_t n, uint32_t st, int32_t cut, int32_t res,
+                                             uint32_t on)
+{
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, was = tf_on[ti][st], to, i;
+    int32_t ic1 = tf_ic[ti][st][0], ic2 = tf_ic[ti][st][1], k, w0, dw;
+    tsvf_t c;
+    if (!on && !was)
+        return;                                         /* (open: nothing to filter) */
+    to = st == TF_LP ? (on ? TF_XB : 0u) : on ? (was < TF_XB ? was + 1u : TF_XB) : was - 1u;
+    w0 = (int32_t)(was << 12) / (int32_t)TF_XB;         /* the fade over the block, Q12; dw 0: all in */
+    dw = (((int32_t)(to << 12) / (int32_t)TF_XB) - w0) >> CTL_LOG2;
+    if (!was) {                                         /* in: the state as the input (no step) */
+        ic1 = 0;
+        ic2 = out[0];
+    }
+    tsvf_coef(&c, cut, res);
+    k = 8192 - res * 7600 / 127;
+    for (i = 0; i < n; i++) {
+        int32_t x = out[i], y;
+        int32_t v3 = x - ic2, v1 = (c.a1 * ic1 + c.a2 * v3) >> 13, v2 = ic2 + ((c.a2 * ic1 + c.a3 * v3) >> 13);
+        ic1 = clamp(2 * v1 - ic1, -150000, 150000);
+        ic2 = clamp(2 * v2 - ic2, -150000, 150000);
+        y = st == TF_HP ? x - v2 - ((k * v1) >> 12) : st == TF_BP ? (k * v1) >> 12 : v2;
+        y = soft_knee(y, 30000);                        /* (the dry part has no knee: the fades after it) */
+        if (dw)
+            y = x + (((y - x) * (w0 + (int32_t)(i + 1u) * dw)) >> 12);
+        out[i] = y;
+    }
+    if ((dx_xon & 1u) && ENGINES[t->engine] == &ENG_DRUM)
+        tf_sides(ti, &c, k, st, was, w0, dw, n > CTL ? CTL : n);
+    tf_on[ti][st] = (uint8_t)to;
+    tf_ic[ti][st][0] = ic1;
+    tf_ic[ti][st][1] = ic2;
+}
+/* what the LFO / ENV -> FILTER sweep: the LP; the LP open, the BP or else the HP when there is one */
+static uint32_t tf_swept(const int16_t *p, int32_t cut, int32_t res)
+{
+    return cut < 127 || res ? TF_LP : p[P_FTYPE] == FT_BP ? TF_BP : p[P_HCUT] ? TF_HP : TF_LP;
+}
+static int32_t tf_tmp[CTL];
+/* the FILTERs after the voices; own: the engine's voices filter themselves (ANALOG, LOFI): no LP here */
+static __attribute__((noinline)) void track_filter(track_t *t, int32_t *out, uint32_t n, uint32_t own, int32_t lcut,
+                                                   int32_t lres)
 {
     const int16_t *p = t->p;
-    uint32_t ti = (uint32_t)(t - trk) % NTRK, i;
-    int32_t cut = p[P_FCUT] << 8, envq = 0, ic1 = tf_ic1[ti], ic2 = tf_ic2[ti], k;
-    tsvf_t c;
-    if (ft == FT_COMB) {
-        if (!tf_cmb[ti])                                /* (0.6.81) in: its line cleared (the last time's, stale) */
-            memset(comb_buf[ti], 0, sizeof comb_buf[ti]);
-        track_comb(t, out, n, ccut, cres);
-        tf_cmb[ti] = 1;
-        return;
-    }
-    if (own)
-        return;
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, sw = tf_swept(p, lcut, lres), was = tf_on[ti][TF_NSV], to, i;
+    int32_t c[TF_NSV], envq = 0, span;
+    c[TF_LP] = lcut << 8;
+    c[TF_HP] = p[P_HCUT] << 8;
+    c[TF_BP] = p[P_BCUT] << 8;
     for (i = 0; i < NVOICE; i++)
         if (t->v[i].active && t->v[i].stage && t->v[i].stage < 4u && (t->v[i].env >> 9) > envq)
             envq = t->v[i].env >> 9;
-    {   /* (0.6.81) the sweep kept where it is heard: CUT moved down so its top stays open at most (an open filter swept
-         * up did nothing: half an LFO's cycle, a whole ENV, lost) */
-        int32_t span = (p[P_LD_FLT] < 0 ? -p[P_LD_FLT] : p[P_LD_FLT]) * 256 + (p[P_ED_FLT] > 0 ? p[P_ED_FLT] * 256 : 0);
-        if (cut + span > (127 << 8))
-            cut = (127 << 8) - span > 0 ? (127 << 8) - span : 0;
-    }
-    cut += ((mulq15(t->lfo_val, t->lfo_fade) * p[P_LD_FLT]) >> 7) + ((envq * p[P_ED_FLT]) >> 7);
-    {
-        uint32_t on = !(ft == FT_LP && fo == TF_DRY && cut >= (127 << 8) && !p[P_FRES]), was = tf_on[ti];
-        if (!on && !was)
-            return;                                     /* (open: nothing to filter) */
-        if (!was) {                                     /* in: the state as the input (no step) */
-            ic1 = 0;
-            ic2 = out[0];
-        }
-        tsvf_coef(&c, cut, p[P_FRES]);
-        k = 8192 - p[P_FRES] * 7600 / 127;
-        for (i = 0; i < n; i++) {
-            int32_t x = out[i], y, w = (int32_t)((i + 1u) << (12 - CTL_LOG2));   /* 0 .. 1 over the block, Q12 */
-            int32_t v3 = x - ic2, v1 = (c.a1 * ic1 + c.a2 * v3) >> 13, v2 = ic2 + ((c.a2 * ic1 + c.a3 * v3) >> 13);
-            ic1 = clamp(2 * v1 - ic1, -150000, 150000);
-            ic2 = clamp(2 * v2 - ic2, -150000, 150000);
-            y = ft == FT_HP ? x - v2 - ((k * v1) >> 12) : ft == FT_BP ? (k * v1) >> 12 : v2;
-            if (fo != TF_DRY) {                         /* TYPE changed: from the old one's output */
-                int32_t y0 = fo == FT_HP ? x - v2 - ((k * v1) >> 12) : fo == FT_BP ? (k * v1) >> 12 : v2;
-                y = y0 + (((y - y0) * (w0 + (int32_t)(i + 1u) * dw)) >> 12);
-            }
-            y = soft_knee(y, 30000);                    /* (the dry part has no knee: the fades after it) */
-            if (!was)
-                y = x + (((y - x) * w) >> 12);          /* in */
-            else if (!on)
-                y = y + (((x - y) * w) >> 12);          /* out */
-            out[i] = y;
-        }
-        if ((dx_xon & 1u) && ENGINES[t->engine] == &ENG_DRUM)
-            tf_sides(ti, &c, k, ft, was, on, n > CTL ? CTL : n);
-        tf_on[ti] = (uint8_t)on;
-    }
-    tf_ic1[ti] = ic1;
-    tf_ic2[ti] = ic2;
-}
-
-/* the FILTER after the voices. (0.6.81) A TYPE turned crossfades over TF_XB blocks from the one playing (the TYPE held
- * until it is done): between LP HP BP inside the SVF; into or out of the COMB (or into it from no filter) both run, the
- * old on a copy (was: one block, and the COMB left out: a step each way) */
-static int32_t tf_tmp[CTL];
-static __attribute__((noinline)) void track_filter(track_t *t, int32_t *out, uint32_t n, uint32_t own, int32_t ccut,
-                                                   int32_t cres)
-{
-    uint32_t ti = (uint32_t)(t - trk) % NTRK, r = (uint32_t)t->p[P_FTYPE] & 3u, ft, fo, i;
-    uint32_t act = (tf_on[ti] && !own) || tf_cmb[ti];
-    int32_t w0, dw;
-    if (own && r != FT_COMB)
-        r = FT_LP;                                      /* (an engine's own filter: COMB or nothing here) */
-    if (!tf_xb[ti]) {
-        if (r != tf_ft[ti] && (act || r == FT_COMB)) {
-            tf_fo[ti] = (uint8_t)(act ? tf_ft[ti] : TF_DRY);
-            tf_xb[ti] = TF_XB;
-        }
-        tf_ft[ti] = (uint8_t)r;
-    }
-    ft = tf_ft[ti];
-    if (!tf_xb[ti]) {
-        tf_run(t, out, n, ft, TF_DRY, 0, 0, own, ccut, cres);
-        tf_cmb[ti] = ft == FT_COMB;
+    /* (0.6.81) the sweep kept where it is heard: CUT moved down so its top stays open at most (an open filter swept
+     * up did nothing: half an LFO's cycle, a whole ENV, lost) */
+    span = (p[P_LD_FLT] < 0 ? -p[P_LD_FLT] : p[P_LD_FLT]) * 256 + (p[P_ED_FLT] > 0 ? p[P_ED_FLT] * 256 : 0);
+    if (c[sw] + span > (127 << 8))
+        c[sw] = (127 << 8) - span > 0 ? (127 << 8) - span : 0;
+    c[sw] += ((mulq15(t->lfo_val, t->lfo_fade) * p[P_LD_FLT]) >> 7) + ((envq * p[P_ED_FLT]) >> 7);
+    if (!own)
+        tf_svf(t, out, n, TF_LP, c[TF_LP], lres, !(c[TF_LP] >= (127 << 8) && !lres));
+    else
+        tf_on[ti][TF_LP] = 0;
+    tf_svf(t, out, n, TF_HP, c[TF_HP], p[P_HRES], p[P_HCUT] > 0);
+    tf_svf(t, out, n, TF_BP, c[TF_BP], p[P_BRES], p[P_FTYPE] == FT_BP);
+    if (p[P_FTYPE] != FT_COMB && !was)
         return;
-    }
     if (n > CTL)
         n = CTL;
-    fo = tf_fo[ti];
-    w0 = (int32_t)(((TF_XB - tf_xb[ti]) << 12) / TF_XB);
-    dw = (4096 / (int32_t)TF_XB) >> CTL_LOG2;
-    if (fo != TF_DRY && fo != FT_COMB && ft != FT_COMB && !own) {
-        tf_run(t, out, n, ft, fo, w0, dw, own, ccut, cres);   /* (one SVF, two of its outputs) */
+    if (!was)                                           /* (0.6.81) in: its line cleared (the last time's, stale) */
+        memset(comb_buf[ti], 0, sizeof comb_buf[ti]);
+    to = p[P_FTYPE] == FT_COMB ? (was < TF_XB ? was + 1u : TF_XB) : was - 1u;
+    if (was == TF_XB && to == TF_XB) {
+        track_comb(t, out, n, p[P_BCUT], p[P_BRES]);
     } else {
-        for (i = 0; i < n; i++)
+        int32_t w0 = (int32_t)(was << 12) / (int32_t)TF_XB, dw = (((int32_t)(to << 12) / (int32_t)TF_XB) - w0) >> CTL_LOG2;
+        for (i = 0; i < n; i++) {                       /* in: what goes into its line fades in too (its echoes of a
+                                                         * sudden start were a tick); out: what comes out of it fades */
             tf_tmp[i] = out[i];
-        if (fo != TF_DRY)
-            tf_run(t, tf_tmp, n, fo, TF_DRY, 0, 0, own, ccut, cres);   /* the old one */
-        tf_run(t, out, n, ft, TF_DRY, 0, 0, own, ccut, cres);
-        for (i = 0; i < n; i++)
-            out[i] = tf_tmp[i] + (((out[i] - tf_tmp[i]) * (w0 + (int32_t)(i + 1u) * dw)) >> 12);
+            if (dw > 0)
+                out[i] = (out[i] * (w0 + (int32_t)(i + 1u) * dw)) >> 12;
+        }
+        track_comb(t, out, n, p[P_BCUT], p[P_BRES]);
+        for (i = 0; i < n; i++) {
+            int32_t w = w0 + (int32_t)(i + 1u) * dw;
+            out[i] = dw > 0 ? out[i] + ((tf_tmp[i] * (4096 - w)) >> 12) : tf_tmp[i] + (((out[i] - tf_tmp[i]) * w) >> 12);
+        }
     }
-    if (!--tf_xb[ti])
-        tf_cmb[ti] = ft == FT_COMB;
+    tf_on[ti][TF_NSV] = (uint8_t)to;
+}
+static int tf_any(uint32_t ti)                          /* one of them in the chain, or on its way out */
+{
+    const uint8_t *o = tf_on[ti % NTRK];
+    return (o[0] | o[1] | o[2] | o[3]) != 0;
 }
 
-/* the FILTER after the voices: ANALOG's and LOFI's COMB here (their own filters are per voice), every other engine's
- * whole filter (track_filter). Its own function: the audio ISR's loop stays as it was */
+/* the FILTERs after the voices. Its own function: the audio ISR's loop stays as it was */
 static __attribute__((noinline)) void track_post(track_t *t, const engine_t *e, int32_t *out, uint32_t n)
 {
     if (e == &ENG_ANALOG)
@@ -1079,6 +1062,10 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (fsum)                                       /* residual below 1/16 semitone */
             m.inc += (uint32_t)((int32_t)(m.inc >> 12) * fsum);
         m.cutoff = ((lfo * p[P_LD_FLT]) >> 7) + ((m.envq15 * p[P_ED_FLT]) >> 7) + dcut;
+        if ((p[P_FTYPE] || p[P_HCUT]) && (e == &ENG_ANALOG ? tf_swept(p, p[P_E4], p[P_E5]) :
+                                          e == &ENG_LOFI ? tf_swept(p, p[P_FCUT], p[P_FRES]) : TF_LP) != TF_LP)
+            m.cutoff = dcut;                            /* (FACTORY) the voices' LP open: the sweep is the BP's, the HP's
+                                                         * (track_filter) */
         if (v->vel > 110)                               /* accent opens the filter with the env */
             m.cutoff += (m.envq15 * 24) >> 7;
         m.shape = (64 << 8) + ((lfo * p[P_LD_SHP]) >> 7) + ((m.envq15 * p[P_ED_SHP]) >> 7);
@@ -1089,10 +1076,10 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     }
     if (nr && e == &ENG_DRUM)                           /* (0.6.16) DRUM-X: DRV and the knee on the kit's sum */
         drum_bus(t, out, n);
-    if (nr && (t->p[P_FTYPE] || t->p[P_FCUT] < 127 || t->p[P_FRES] || tf_on[(uint32_t)(t - trk) % NTRK] ||
-               ((e == &ENG_WHEEL || e == &ENG_DRUM) && (t->p[P_LD_FLT] || t->p[P_ED_FLT])) ||   /* (0.6.81: their
+    if (nr && (t->p[P_FTYPE] || t->p[P_FCUT] < 127 || t->p[P_FRES] || t->p[P_HCUT] ||
+               tf_any((uint32_t)(t - trk)) ||
+               ((e == &ENG_WHEEL || e == &ENG_DRUM) && (t->p[P_LD_FLT] || t->p[P_ED_FLT]))))   /* (0.6.81: their
                                                          * only filter, for the LFO / ENV -> FILTER) */
-               tf_xb[(uint32_t)(t - trk) % NTRK] || tf_cmb[(uint32_t)(t - trk) % NTRK]))
         /* (JIANT 0.5) the FILTER (track_post); 0.6.8: and a block more to leave the chain (track_filter's fade) */
         track_post(t, e, out, n);
     if (snap)

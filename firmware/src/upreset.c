@@ -251,6 +251,8 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* mapped and clamped for
     for (i = 0; i < P_COUNT; i++)
         def[i] = param_desc_of(r->engine, i)->def;
     up_params(r, v, def);
+    if (r->np <= FLT_NP_OLD)                             /* (FACTORY) one filter of a TYPE: HP+LP and FILTER */
+        (void)flt_from_type(r->engine, v);
     for (i = 0; i < P_COUNT; i++)
         v[i] = (int16_t)param_fit(param_desc_of(r->engine, i), v[i]);   /* (a retired KIT: the kit it plays) */
 }

@@ -96,8 +96,11 @@ enum {                          /* per-track parameters */
     P_DTYPE, P_DTONE,                          /* (JIANT, FUNB) DIST's type and tone (fx.c track_dist) */
     P_MSLEN, P_MSDIV, P_MSSLW,                 /* (JIANT, FUNB) the modulation sequence (mod.c MS_STEP): its length, */
     P_MS0, P_MS15 = P_MS0 + 15,                /* rate and slew, its 16 levels */
-    P_FTYPE,                                   /* (JIANT 0.5) the filter's type: LP HP BP COMB (eng_analog.c, voice.c) */
-    P_FCUT, P_FRES,                            /* .. every other engine's: a filter on the part's sum (voice.c track_filter) */
+    P_FTYPE,                                   /* (JIANT 0.5) the filter's type: OFF BP COMB (FACTORY: was LP HP BP COMB, flt_from_type) */
+    P_FCUT, P_FRES,                            /* .. every other engine's: a filter on the part's sum (voice.c track_filter); (FACTORY) the LP's */
+    P_HCUT, P_HRES,                            /* (FACTORY) EDIT > HP+LP: a high-pass after the LP (CUT 0: none), */
+    P_BCUT, P_BRES,                            /* .. EDIT > FILTER's CUT and RES: the BP's or the COMB's (P_FTYPE), on what both
+                                                * let through. P_COUNT is 127 with them: no id left (MOT_DJF is 127) */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -209,6 +212,24 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
 
 /* engine indices the stores name (engines.c ENGINES[]: append-only) */
 #define ENGI_ANALOG 0u           /* (JIANT 0.5: named for its FILTER page) */
+/* (FACTORY) a sound of before HP+LP (a store of FLT_NP_OLD parameters or fewer, the generator's recipes): one filter of
+ * TYPE LP HP BP COMB at CUT RES (ANALOG's E5 E6, the others' P_FCUT P_FRES). LP is CUT RES still; HP, BP and COMB take
+ * their values to their own CUT RES, the LP open. -> what CUT moved by (its id too: an automation's), 0 none */
+#define FLT_NP_OLD 123u
+static uint32_t flt_from_type(uint32_t engine, int16_t *p)
+{
+    uint32_t c = engine == ENGI_ANALOG ? P_E4 : P_FCUT, to, ty = (uint32_t)p[P_FTYPE] & 3u;
+    if (!ty)
+        return 0;
+    to = ty == 1u ? P_HCUT : P_BCUT;
+    p[to] = p[c];
+    p[to + 1u] = p[c + 1u];
+    p[c] = 127;
+    p[c + 1u] = 0;
+    if (ty == 1u)
+        p[P_FTYPE] = 0;
+    return to;
+}
 #define ENGI_PHYS 9u
 #define ENGI_DRUM 10u
 #define ENGI_GRAIN 8u
@@ -580,7 +601,7 @@ static void step_set_ratchet(step_t *s, uint32_t hits)
  * recorded on the selected track (GLO > MIXER KNOB 4), it sets song.g[G_DJF] at its step and the value holds as any
  * event's; a stop or the loop's restart puts back the knob's (motion.c). Stored in FUNC's block 'M' 'G' (project.c) */
 #define MOT_DJF 127u
-_Static_assert(P_COUNT < MOT_DJF, "MOT_DJF past every track parameter");
+_Static_assert(P_COUNT <= MOT_DJF, "MOT_DJF past every track parameter (ids 0 .. P_COUNT - 1)");
 typedef struct { uint8_t place, param; int16_t value; } motion_event_t;
 typedef struct { uint8_t count, on, rsv[2]; motion_event_t event[MOTION_MAX]; } motion_store_t;
 static void motion_at(motion_event_t *e, uint32_t place, int16_t v)   /* place: track << 6 | step; v: the value */

@@ -182,7 +182,8 @@ _Static_assert(sizeof(dx_lane_t[8]) == 88u && PROJ_DX_OFF == 3216u, "the kit's p
 #define G_GX_END G_SLMODE                       /* (0.6.3: the SLICER's globals after them, in their own block) */
 _Static_assert(37u + 1u + (G_GX_END - G_NSTORE) <= 48u, "the new globals in the punch-in block's spare bytes");
 _Static_assert(G_GX_END - G_NSTORE == 10u, "marker 3 holds ten new globals");
-_Static_assert(68u + PROJ_LT * (P_COUNT + 2u + NSTEP * 9u) + sizeof(chain_config_t) + sizeof(motion_store_t) <= PROJ_PFX_OFF,
+#define PROJ_NP_VB FLT_NP_OLD                    /* (FACTORY) FUNB's parameters: JIANT 0.5's, the last it was written with */
+_Static_assert(68u + PROJ_LT * (PROJ_NP_VB + 2u + NSTEP * 9u) + sizeof(chain_config_t) + sizeof(motion_store_t) <= PROJ_PFX_OFF,
                "the punch-in lane after the serialized part");
 typedef struct {                               /* a track of format 4, read only */
     int16_t p[PROJ_NP_V4];
@@ -582,6 +583,25 @@ static int proj_engines_ok(const project_t *q)
  * (its mode, pattern, rate, depth), the tracks whose SLICER was on go in, the effects' returns not (the old one cut the
  * dry sound before the sends); none on: the bus at its defaults (OFF, everything in) */
 static uint8_t proj_sl_found;                           /* proj_unpack_c read the SLICER's block */
+/* (FACTORY) a project of before HP+LP (np <= FLT_NP_OLD): a track's HP, BP or COMB to its own CUT RES (core.h
+ * flt_from_type), the automation and the locks of the old CUT RES with them */
+static uint8_t proj_flt_old;
+static void proj_flt_split(project_t *q)
+{
+    uint32_t t, i;
+    for (t = 0; t < NTRK; t++) {
+        uint32_t c = q->t[t].engine == ENGI_ANALOG ? P_E4 : P_FCUT, to = flt_from_type(q->t[t].engine, q->t[t].p);
+        if (!to)
+            continue;
+        for (i = 0; i < q->motion.count && i < MOTION_MAX; i++) {
+            motion_event_t *e = &q->motion.event[i];
+            uint32_t id = MOTION_ID(e);
+            if (MOTION_TRK(e) == t && (id == c || id == c + 1u))
+                e->param = (uint8_t)((e->param & MOTION_LOCK) | (to + id - c));
+        }
+    }
+    q->sum = proj_sum(q);
+}
 /* (JIANT 0.6.9) the old SLICER's slots are AUTO PAN's now (core.h): read by the migration, then AUTO PAN off */
 static void proj_ap_clear(project_t *q)
 {
@@ -617,8 +637,11 @@ static void proj_sl_migrate(project_t *q)
 static int proj_import(project_t *q, const void *b, int n)
 {
     proj_sl_found = 0;
+    proj_flt_old = 1;
     if (!proj_import_any(q, b, n) || !proj_engines_ok(q))
         return 0;
+    if (proj_flt_old)
+        proj_flt_split(q);
     if (!proj_sl_found) {
         proj_sl_migrate(q);
         q->sum = proj_sum(q);
@@ -648,6 +671,7 @@ static int proj_import_any(project_t *q, const void *b, int n)
     if (n == (int)sizeof *q && proj_ok((const project_t *)b)) {
         memcpy(q, b, sizeof *q);
         proj_sl_found = 1;                              /* (today's own: its SLICER globals) */
+        proj_flt_old = 0;
         proj_drums_to_part(q);
         proj_phys(q);
         return 1;
@@ -1046,9 +1070,10 @@ static int proj_pack_vb(project_store_t *out, const project_t *q)
             if (q->fm6[t][i] > 127u) return 0;
     if (!chain_valid(&q->chain) || !motion_valid(&q->motion) || P_COUNT > 127u) return 0;
     memset(out, 0, sizeof *out); memcpy(b, &magic, 4); memcpy(b + 4, &size, 4);
-    memcpy(b + 8, q->g, G_NSTORE * 2u); b[62] = q->sel; b[63] = q->parts; b[64] = q->phys; b[66] = P_COUNT;
+    memcpy(b + 8, q->g, G_NSTORE * 2u); b[62] = q->sel; b[63] = q->parts; b[64] = q->phys; b[66] = PROJ_NP_VB;
     for (t = 0; t < PROJ_LT; t++) {
         for (i = 0; i < P_COUNT; i++) {
+            if (i >= P_HCUT && i < P_E0) continue;      /* (FACTORY: HP+LP's, none then) */
             if (q->t[t].p[i] < -64 || q->t[t].p[i] > 127) return 0;
             b[pos++] = (uint8_t)(q->t[t].p[i] + 64);
         }
@@ -1067,7 +1092,13 @@ static int proj_pack_vb(project_store_t *out, const project_t *q)
     }
     if (pos + sizeof q->chain + sizeof q->motion > PROJ_DX_OFF || !dx_kit_ok(q->dx)) return 0;
     memcpy(b + pos, &q->chain, sizeof q->chain); pos += sizeof q->chain;
-    memcpy(b + pos, &q->motion, sizeof q->motion);
+    {                                                   /* (E0..E7's ids where they were) */
+        motion_store_t m = q->motion;
+        for (i = 0; i < m.count && i < MOTION_MAX; i++)
+            if (MOTION_ID(&m.event[i]) >= P_E0 && MOTION_ID(&m.event[i]) < P_COUNT)
+                m.event[i].param = (uint8_t)(m.event[i].param - (P_COUNT - PROJ_NP_VB));
+        memcpy(b + pos, &m, sizeof m);
+    }
     memcpy(b + PROJ_PFX_OFF, q->pfx_lane, sizeof q->pfx_lane);
     b[PROJ_PFX_OFF + sizeof q->pfx_lane] = q->pfx_ltgt > 2u ? 0u : q->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -1093,6 +1124,7 @@ static int proj_pack_vb(project_store_t *out, const project_t *q)
     return 1;
 }
 #endif
+static int proj_motion_ids(motion_store_t *m, uint32_t np);
 /* a FUNC store (3840 bytes) -> q; 0 = not one (its hash, a value out of range, a length past its room) */
 static int proj_unpack_c(project_t *q, const uint8_t *b)
 {
@@ -1194,6 +1226,8 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
     if (q->motion.count > MOTION_MAX || pos + q->motion.count * sizeof q->motion.event[0] > room) return 0;
     memcpy(q->motion.event, b + pos, q->motion.count * sizeof q->motion.event[0]);
     pos += q->motion.count * sizeof q->motion.event[0];
+    if (!proj_motion_ids(&q->motion, np)) return 0;     /* (FACTORY) fewer parameters: E0..E7's ids moved up */
+    proj_flt_old = np <= FLT_NP_OLD;
     if (!chain_valid(&q->chain) || !motion_valid(&q->motion)) return 0;
     if (pos + 2u + G_SL_N <= room && b[pos] == 'S' && b[pos + 1u] == 'L') {   /* (0.6.3) the SLICER's globals */
         for (i = 0; i < G_SL_N; i++)
