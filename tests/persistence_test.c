@@ -501,6 +501,7 @@ static int songs_test(void)
     return bad;
 }
 
+#ifndef SIDE_TEST                                     /* (tests/side_test.c: its own) */
 int main(void)
 {
     int bad = 0, ok;
@@ -782,3 +783,4 @@ int main(void)
     printf("%s\n", bad ? "PERSISTENCE TEST FAILED" : "persistence test passed");
     return bad != 0;
 }
+#endif

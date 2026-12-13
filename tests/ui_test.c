@@ -1900,7 +1900,7 @@ static void ly_white(uint32_t btn, uint32_t p)
     frame();
     frame();
 }
-static void name_key(void) { ly_white(B_SAVE, 11u); }    /* (0.9.2) SAVE + C5: NAME, the rename (EDIT's until 0.9.1) */
+static void name_key(void) { ly_white(B_SAVE, 12u); }    /* (0.9.2) NAME, the rename (EDIT's until 0.9.1); (FACTORY) D5, C5 until 1.1.0 */
 /* (0.9.2) SEQ + G5, CLR STEP (EDIT's tap until 0.9.1): SEQ down, G5 tapped, SEQ let go */
 static void clr_step(void)
 {
@@ -4153,15 +4153,15 @@ static int test_name(void)
     bad += check("  SAVE held, FX held: nothing in NAME (no undo, no map, no page)", name_on() && ok && cur_page()->graph == GR_USER &&
                  !ui.msg_t);
     press(B_OCTDN);
-    /* rename: SAVE + C5 on USER (0.9.2; EDIT until 0.9.1) */
+    /* rename: SAVE + D5 on USER (0.9.2; EDIT until 0.9.1) */
     ui.uslot = 5;
     name_key();
-    bad += check("  0.9.2 SAVE + C5 on an empty slot: EMPTY SLOT", !name_on() && msg_is("EMPTY SLOT") && cur_page()->graph == GR_USER);
+    bad += check("  0.9.2 SAVE + D5 on an empty slot: EMPTY SLOT", !name_on() && msg_is("EMPTY SLOT") && cur_page()->graph == GR_USER);
     ui.uslot = 2;
     up_load(2);                                   /* (the sound now comes from U03) */
     trk[0].p[P_E0] = 33;                          /* an edit: a rename must not store it */
     name_key();
-    bad += check("  0.9.2 SAVE + C5 on a used slot: NAME (rename) with its name", name_on() && nm.kind == NK_USER_RENAME && str_eq(nm.s, "CB 2"));
+    bad += check("  0.9.2 SAVE + D5 on a used slot: NAME (rename) with its name", name_on() && nm.kind == NK_USER_RENAME && str_eq(nm.s, "CB 2"));
     nm_tap(nm_black_key(NB_DEL, 0));
     nm_tap(white(10)); nm_tap(white(10));          /* VW: W */
     press(B_OCTUP);
@@ -4207,12 +4207,12 @@ static int test_name(void)
     {
         char pn[16];
         project_name(1, pn);
-        bad += check("  0.9.2 SAVE + C5 renames a project (PNPN); its music unchanged", str_eq(pn, "PNPN") && stored_param(1, 0, P_LEVEL) != 7 &&
+        bad += check("  0.9.2 SAVE + D5 renames a project (PNPN); its music unchanged", str_eq(pn, "PNPN") && stored_param(1, 0, P_LEVEL) != 7 &&
                      msg_is("RENAMED (NO FLASH)"));
     }
     song.g[G_SLOT] = 4;
     name_key();
-    bad += check("  0.9.2 SAVE + C5 on an empty project slot: EMPTY SLOT", !name_on() && msg_is("EMPTY SLOT"));
+    bad += check("  0.9.2 SAVE + D5 on an empty project slot: EMPTY SLOT", !name_on() && msg_is("EMPTY SLOT"));
     song.g[G_SLOT] = 2;
     name_key();
     hold(B_HOME);
@@ -4820,7 +4820,7 @@ static int test_bughunt_ui(void)
         btn_up(B_FX); frame();
     }
     bad += check("SET layers: the OCT LEDs dark; after: the octave; FX: the octave", ok);
-    /* 9: no layer hint over NAME (0.9.2: SAVE + C5 renames on USER / PROJECT; EDIT tapped there until 0.9.1) */
+    /* 9: no layer hint over NAME (0.9.2: SAVE + D5 renames on USER / PROJECT; EDIT tapped there until 0.9.1) */
     ui_power_on();
     up_ui(2, 0);
     go_page(GR_USER); ui.uslot = 0; frame();
@@ -4829,7 +4829,7 @@ static int test_bughunt_ui(void)
     ok = name_on() && !frames_layer_hint(HINT_DWELL_MS + 64u);
     ui_power_on();
     press(B_EDIT);
-    bad += check("0.9.2 SAVE + C5 = RENAME on USER: no layer hint over NAME (0.9.5: nor after an EDIT tap elsewhere)",
+    bad += check("0.9.2 SAVE + D5 = RENAME on USER: no layer hint over NAME (0.9.5: nor after an EDIT tap elsewhere)",
                  ok && !frames_layer_hint(HINT_DWELL_MS + 64u));
     return bad;
 }
@@ -5390,7 +5390,7 @@ static int test_bughunt_ui2(void)
         ok = str_eq(proj_name, "OLD");
         project_rename(2, "ELSE");
         ok &= str_eq(proj_name, "OLD");                               /* another slot: the music's name stays */
-        name_key();                                                   /* rename B on the slot list (SAVE + C5) */
+        name_key();                                                   /* rename B on the slot list (SAVE + D5) */
         while (nm.len) { nm_do(NB_DEL); }
         nm_white(13); frames(900);
         str_cpy(nm.s, "NEW", sizeof nm.s); nm.len = nm.cur = 3; nm.key = 0;
@@ -7655,7 +7655,7 @@ static int test_song_layer(void)
     sl_play(bar);
     bad += check("  a single section tapped ends the quick chain (that section on the next bar)",
                  !chain.running && live.cur == 1 && trk[0].step[0].note[0] == 99);
-    sl_key(13);                                         /* E5: SONG REC, from the next bar */
+    sl_key(14);                                         /* F5: SONG REC, from the next bar */
     ok = live.srec == 1u;
     sl_play(bar);                                       /* B: recording from here */
     ok &= live.srec == 2u;
@@ -7666,18 +7666,18 @@ static int test_song_layer(void)
     transport_req = 2; sl_play(128);                    /* STOP: the begun bar counts */
     ok &= !live.srec && chain_config.count == 2 && chain_config.row[0].slot == 1 && chain_config.row[0].bars == 2 &&
           chain_config.row[1].slot == 0 && chain_config.row[1].bars == 1 && msg_is("SONG ROWS 2");
-    bad += check("  E5 SONG REC: the sections played and their bars become the song's rows (STOP: the begun bar counts)",
+    bad += check("  F5 SONG REC: the sections played and their bars become the song's rows (STOP: the begun bar counts)",
                  ok);
-    sl_key(12);                                         /* D5: SONG */
+    sl_key(13);                                         /* E5: SONG */
     ok = live.mode == 1u;
     sl_steps(80);
     press(B_PLAY); sl_play(256);
     ok &= chain.running && !chain.loop && chain.row == 0 && trk[0].step[0].note[0] == 99;
     transport_req = 2; sl_play(128);
     ok &= trk[0].step[0].note[0] == 80;                 /* (the music before the song back) */
-    sl_key(12);
+    sl_key(13);
     ok &= !live.mode;
-    bad += check("  D5 LOOP / SONG: in SONG, PLAY plays the song from any page; the music back after it", ok);
+    bad += check("  E5 LOOP / SONG: in SONG, PLAY plays the song from any page; the music back after it", ok);
     chain_defaults(&song_idx.rows[1]);                  /* (song 2 empty: the page sweeps above may have opened it) */
     btn_down(B_SAVE); frame();                          /* KNOB 1: song 2, in when SAVE lets go */
     turn(EN_K1, 1); frame();
@@ -12151,7 +12151,7 @@ static int test_nav_tasks(void)
     return bad;
 }
 /* (0.9.2) the approved additions and the combos kept: SEQ + G5 CLR STEP (AUTO LIST: the record), TIME = REST clears;
- * SAVE + C5 NAME (EDIT always EDIT); GEN not modal (a section's button leaves it, ALGORITHM works, the keys play);
+ * SAVE + D5 NAME (EDIT always EDIT); GEN not modal (a section's button leaves it, ALGORITHM works, the keys play);
  * HOME + SELECT GEN, EDIT / SEQ / LFO / FX + SELECT their dice, GLO + SELECT the tempo, ENV / SCL / ARP / SAVE + SELECT
  * their chain; a button held + PRESETS nothing; the layers' maps name G5 and C5 */
 static int test_nav_rules(void)
@@ -12189,7 +12189,7 @@ static int test_nav_rules(void)
     bad += check("0.9.2 SEQ + G5: AUTO LIST's record, else the cursor step (CLR STEP); TIME = REST clears; EDIT opens EDIT", ok);
     ui_power_on(); go_home(); frame(); press(B_SAVE); frame();
     btn_down(B_SAVE); frames(800);
-    (void)ly_keyname(LAYER_SAVE, 0, 11u, kn);
+    (void)ly_keyname(LAYER_SAVE, 0, 12u, kn);
     ok = ui.layer == LAYER_SAVE && str_eq(kn, "NAME");
     btn_up(B_SAVE); frame(); frame();
     up_ui(2, 0);
@@ -12199,7 +12199,7 @@ static int test_nav_rules(void)
     go_title("ENV"); frame();
     name_key();
     ok &= !name_on() && msg_is("NAME: ON USER OR PROJECT");
-    bad += check("0.9.2 SAVE + C5: NAME, the slot's rename on USER / PROJECT (its map names it); elsewhere it says where", ok);
+    bad += check("0.9.2 SAVE + D5: NAME, the slot's rename on USER / PROJECT (its map names it); elsewhere it says where", ok);
     ui_power_on(); go_home(); frame();
     fm1_ms += 1200u;
     held_turn(B_HOME, 1); frame();

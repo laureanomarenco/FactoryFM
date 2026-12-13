@@ -175,6 +175,11 @@ static uint32_t ed_bk_commit(void)
 #else
     (void)obj;
 #endif
+    if ((ed_bk_id >= 2u && ed_bk_id <= 5u) || (ed_bk_id >= ED_BK_SONG && (ed_bk_id - ED_BK_SONG) / 4u == song_cur)) {
+        uint32_t k = ed_bk_id < ED_BK_SONG ? ed_bk_id - 2u : (ed_bk_id - ED_BK_SONG) % 4u;
+        live.dirty &= (uint8_t)~(1u << k);          /* (FACTORY) the section's SIDES as the flash has them now */
+        sec_scan(k);
+    }
     if (ed_bk_id == 10u) {                          /* (JIANT) into RAM: the rows now, the song playing kept */
         uint8_t cur = song_cur;
         memcpy(&song_idx, raw, sizeof song_idx);

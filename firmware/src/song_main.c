@@ -90,6 +90,7 @@ static int song_stage(uint32_t s, uint32_t row)
     memcpy(sec_stage.pfx_lane, p->pfx_lane, sizeof sec_stage.pfx_lane);
     memcpy(sec_stage.slg, &p->g[G_SLMODE], sizeof sec_stage.slg);   /* (0.6.3) the section's SLICER */
     sec_stage.pfx_ltgt = p->pfx_ltgt > 2u ? 0u : p->pfx_ltgt;
+    alt_copy(&sec_stage.alt, &p->alt);                /* (FACTORY) its tracks' other takes */
     sec_stage.row = (uint8_t)row;
     sec_stage.section = (uint8_t)(s & 3u);
     RING_PUBLISH();
@@ -199,10 +200,144 @@ static void section_store(uint32_t s)
         return;
     }
     proj_wire_gen++;
+    if (!((live.swap >> s) & 1u) || memcmp(&proj_slot[s], &proj_wire, sizeof proj_slot[s]))   /* (FACTORY: the side just */
+        live.dirty |= (uint8_t)(1u << s);             /* changed to, stored as it is: nothing new) */
     memcpy(&proj_slot[s], &proj_wire, sizeof proj_slot[s]);
     live.cur = (int8_t)s;
-    live.dirty |= (uint8_t)(1u << s);
+    if ((live.dirty >> s) & 1u)
+        live.sb &= (uint8_t)~(1u << s);               /* (FACTORY) the new one is side A, the one it replaced side B */
     ui_say("STORED ", b);
+    if (proj_alt_lost)
+        str_cpy(ui.msg2, "NO ROOM FOR T SIDES", sizeof ui.msg2);
+}
+/* (FACTORY) SAVE held, G4 A4 B4 C5: section s changes sides, between what it holds and what it held before its last save
+ * (storage.c st_other). The one playing goes in as a jump does (stopped: now; playing: on the next bar; UNDO: the
+ * music as it was); another only waits for its turn. While playing the change is RAM's, in flash once stopped
+ * (sec_flush) */
+static void section_side(uint32_t s)
+{
+    char b[12] = "A: SIDE B";
+    uint32_t bit;
+    s &= 3u;
+    bit = 1u << s;
+    b[0] = (char)('A' + s);
+    if (chain_busy() || chain.armed_bar) {
+        ui_message("STOP THE SONG FIRST");
+        return;
+    }
+#if FELUCCA_FLASH
+    if (flash_ok) {
+        int n;
+        if (live.dirty & bit) {                       /* stored while playing, not in flash yet: it would be lost */
+            if (transport_busy()) {
+                ui_message("STOP TO CHANGE SIDE");
+                return;
+            }
+            if (sec_flush(s)) {
+                ui_message("SAVE ERROR");
+                return;
+            }
+        }
+        if (!project_used(s) || !(live.alt & bit)) {
+            ui_message(project_used(s) ? "NO SIDE B YET" : "EMPTY SLOT");
+            return;
+        }
+        if (live.cur == (int8_t)s)
+            undo_mark();
+        proj_wire_gen++;
+        n = live.swap & bit ? st_load(proj_obj(s), &proj_wire, sizeof proj_wire)
+                            : st_load_other(proj_obj(s), &proj_wire, sizeof proj_wire);
+        if (n <= 0 || !proj_import(&proj_scratch, &proj_wire, n)) {
+            live.alt &= (uint8_t)~bit;                /* (damaged) */
+            ui_message("NO SIDE B YET");
+            return;
+        }
+        proj_bound(&proj_scratch);
+        if (!proj_pack(&proj_wire, &proj_scratch)) {
+            ui_message("SAVE FORMAT ERROR");
+            return;
+        }
+        memcpy(&proj_slot[s], &proj_wire, sizeof proj_slot[s]);
+        live.swap ^= (uint8_t)bit;
+        live.sb ^= (uint8_t)bit;
+        if (!transport_busy())
+            (void)sec_flush(s);                       /* (failed: song_poll tries again) */
+        b[8] = (live.sb & bit) ? 'B' : 'A';
+        if (live.cur == (int8_t)s || live.req == (int8_t)s) {
+            int play = song.playing;
+            if (section_jump(s))
+                return;
+            ui_say(b, "");
+            if (play)
+                str_cpy(ui.msg2, "NEXT BAR", sizeof ui.msg2);
+        } else
+            ui_say(b, "");
+        ui.force = 1;
+        return;
+    }
+#endif
+    (void)bit;
+    ui_message("NO FLASH");
+}
+/* (FACTORY) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
+ * (none yet: an empty one, to record): stopped or playing, REC as it is. Again: back */
+static void track_side(void)
+{
+    track_t *t = TSEL;
+    uint32_t k = trk_index(t), i;
+    trk_alt_t *a = &proj_scratch.alt;                 /* (proj_scratch: only its room) */
+    step_t *st = proj_scratch.t[0].step;
+    motion_store_t *m = &proj_scratch.motion;
+    int32_t at;
+    uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), div = (uint32_t)t->p[P_SDIV];
+    char b[16] = "T1: SIDE B";
+    int empty;
+    if (chain_busy()) {
+        ui_message("STOP TO EDIT");
+        return;
+    }
+    at = ta_find(&trk_alt, k);
+    if (at >= 0 && ta_get(&trk_alt, (uint32_t)at, st, m)) {
+        len = trk_alt.b[at + 1];
+        div = trk_alt.b[at + 2];
+    } else {
+        for (i = 0; i < NSTEP; i++) {
+            memset(&st[i], 0, sizeof st[i]);
+            st[i].time = ST_REST;
+        }
+        memset(m, 0, sizeof *m);
+    }
+    empty = at < 0;
+    if (motion.count - motion_count(t) + m->count > MOTION_MAX) {
+        ui_message("AUTOMATION FULL");
+        return;
+    }
+    alt_copy(a, &trk_alt);
+    ta_drop(a, k);
+    if ((!seq_is_empty(t) || motion_count(t)) &&
+        !ta_add(a, k, t->step, (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), (uint32_t)t->p[P_SDIV], &motion)) {
+        ui_message("NO ROOM FOR A SIDE");
+        return;
+    }
+    a->on ^= (uint8_t)(1u << k);
+    load_begin(t, LOAD_PAT);
+    track_defaults_steps(t);                          /* (the latched notes, a jump waiting: as a clear) */
+    fm1_irq_off();
+    memcpy(t->step, st, sizeof t->step);
+    t->p[P_SLEN] = (int16_t)len;
+    t->p[P_SDIV] = (int16_t)div;
+    t->rh_n = t->rskip_n = 0;                         /* (a note held into the take that left: not tied into this one) */
+    alt_copy(&trk_alt, a);
+    fm1_irq_on();
+    (void)motion_replace_track(t, m);
+    load_end(t);
+    pat_sig[k] = ~steps_sig(t);                       /* (the user's steps: a pattern asks before it replaces them) */
+    b[1] = (char)('1' + k);
+    b[9] = (trk_alt.on >> k) & 1u ? 'B' : 'A';
+    ui_say(b, "");
+    if (empty)
+        str_cpy(ui.msg2, "EMPTY: RECORD IT", sizeof ui.msg2);
+    ui.force = 1;
 }
 /* RECALL: the section playing back as it was stored */
 static void section_recall(void)
@@ -279,12 +414,12 @@ static int song_flush(void)
     if (!flash_ok)
         return 0;
     for (k = 0; k < 4u; k++)
-        if (((live.dirty >> k) & 1u) && st_save(proj_obj(k), &proj_slot[k], sizeof proj_slot[k]))
+        if (sec_flush(k))
             return 1;
 #else
     (void)k;
 #endif
-    live.dirty = 0;
+    live.dirty = live.swap = 0;
     return 0;
 }
 /* (JIANT) the index changed outside the rows (a scene): into flash as the rows go (song_poll) */
@@ -420,12 +555,11 @@ static void song_poll(void)
     if (song_idx_dirty && flash_ok && !transport_busy() && (uint32_t)(fm1_ms - song_idx_t) >= 2000u &&
         song_index_save())
         song_idx_t = fm1_ms;                          /* (failed: tried again later) */
-    if (live.dirty && flash_ok && !transport_busy())
+    if ((live.dirty | live.swap) && flash_ok && !transport_busy())
         for (k = 0; k < 4u; k++)
-            if (((live.dirty >> k) & 1u) && !st_save(proj_obj(k), &proj_slot[k], sizeof proj_slot[k]))
-                live.dirty &= (uint8_t)~(1u << k);    /* (a failed write stays dirty: tried again) */
+            (void)sec_flush(k);                       /* (a failed write stays dirty: tried again) */
 #else
-    live.dirty = 0;
+    live.dirty = live.swap = 0;
     song_idx_dirty = 0;
 #endif
 }

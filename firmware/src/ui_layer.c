@@ -46,6 +46,8 @@ static void quick_chain(const uint8_t *s, uint32_t n);
 static void song_rec_toggle(void);
 static int song_select(uint32_t n);
 static int project_used(uint32_t slot);
+static void section_side(uint32_t s);                   /* (FACTORY) the SIDES: a section's, a track's (song_main.c) */
+static void track_side(void);
 enum { LK_HOLD, LK_SET };
 typedef struct {
     uint8_t btn, kind, fam;            /* the button, HOLD / SET, the family whose first page KNOB 1..4 edit */
@@ -57,7 +59,7 @@ static const layer_t LAYERS[LAYER_N] = {
     {B_FX, LK_HOLD, FAM_HOME, "[FX] HOLD", {{KC_KEYS, "EFFECTS"}, {KC_K14, "MACROS"}, {0, 0}}},   /* (LET GO: the header's HOLD) */
     {B_GLO, LK_SET, FAM_HOME, "[GLO] SET", {{KC_PLAY, "RESTART"}, {KC_GLO, "DONE"}, {0, 0}}},
     {B_SCL, LK_SET, FAM_SCL, "[SCL] SET", {{KC_KEYS, "ROOT"}, {KC_SCL, "DONE"}, {0, 0}}},
-    {B_EDIT, LK_SET, FAM_EDIT, "[EDIT] SET", {{KC_KEYS, "INIT / RECALL"}, {KC_EDIT, "DONE"}, {0, 0}}},
+    {B_EDIT, LK_SET, FAM_EDIT, "[EDIT] SET", {{KC_KEYS, "INIT / RECALL / SIDE"}, {KC_EDIT, "DONE"}, {0, 0}}},
     {B_SEQ, LK_SET, FAM_SEQ, "[SEQ] TOOLS", {{KC_REC, "CLEAR ALL"}, {KC_SEQ, "DONE"}, {0, 0}}},   /* (0.6.14: REC, all six
                                                                      * tracks cleared, shown: it was nowhere) */
     {B_REC, LK_SET, FAM_HOME, "[REC] SET", {{KC_KEYS, "RECORDING"}, {KC_REC, "DONE"}, {0, 0}}},
@@ -72,7 +74,7 @@ static const page_t *ly_page(uint32_t l) { return l == LAYER_SCL ? &LY_SCL : l =
 #define LY_OPEN 2u                     /* ui.ly_t0: the map opened (no tap any more) */
 #define LY_COMBO 4u                    /* .. by a combo */
 #define LY_DEAD 8u                     /* .. pressed where there is no layer: does nothing */
-enum { LY_INIT, LY_RECALL };          /* EDIT: the white keys F3 G3 */
+enum { LY_INIT, LY_RECALL, LY_SIDE }; /* EDIT: the white keys F3 G3, (FACTORY) A3 the track's SIDE */
 static const khint_t FX_LATCH_FOOT[3] = {{KC_KEYS, "ON / OFF"}, {KC_K14, "MACROS"}, {KC_OCTDN, "ALL OFF"}};
 static const khint_t MAC_LATCH_FOOT[3] = {{KC_K14, "M1-M4"}, {KC_SELECT, "DICE"}, {KC_LFO, "DONE"}};   /* (MACRO latched) */
 
@@ -418,14 +420,15 @@ static void rec_key(uint32_t p)
 }
 
 /* SAVE, the song layer (song_chain.c): white key p. 1..4 (F3..B3) play section A..D (on the next bar; tapped in a row
- * in one hold: a quick chain, layer_let_go), 5..8 (C4..F4) store the music into A..D, 13 (D5) LOOP / SONG (what PLAY
- * plays), 14 (E5) SONG REC, 16 (G5) the SONG page */
+ * in one hold: a quick chain, layer_let_go), 5..8 (C4..F4) store the music into A..D, (FACTORY) 9..12 (G4..C5) change
+ * A..D's SIDE, 13 (D5) NAME, 14 (E5) LOOP / SONG (what PLAY plays), 15 (F5) SONG REC, 16 (G5) the SONG page */
 #define SK_PLAY 0u                                       /* the song layer's keys (white key places) */
 #define SK_STORE 4u
-#define SK_MODE 12u
-#define SK_REC 13u
+#define SK_SIDE 8u                                       /* (FACTORY) .. 11 */
+#define SK_MODE 13u                                      /* (FACTORY: NAME, LOOP, SONG REC one key to the right) */
+#define SK_REC 14u
 #define SK_PAGE 15u
-#define SK_NAME 11u                                     /* (0.9.2) C5: NAME, the slot's rename (EDIT's until 0.9.1) */
+#define SK_NAME 12u                                     /* (0.9.2) D5: NAME, the slot's rename (EDIT's until 0.9.1) */
 #define TL_STEP 15u                                     /* (0.9.2) SEQ's G5: CLR STEP (ui_input.c seq_clr_step) */
 #define TL_MREV 12u                                     /* (0.9.3) SEQ's D5: REVERT, the track back to MUTATE's anchor */
 static void song_key(uint32_t p)
@@ -446,12 +449,14 @@ static void song_key(uint32_t p)
         }
     } else if (p < SK_STORE + 4u) {
         section_store(p - SK_STORE);
+    } else if (p >= SK_SIDE && p < SK_SIDE + 4u) {      /* (FACTORY) */
+        section_side(p - SK_SIDE);
     } else if (p == SK_MODE) {
         live.mode ^= 1u;
         ui_message(live.mode ? "PLAY: THE SONG" : "PLAY: THE LOOP");
     } else if (p == SK_REC) {
         song_rec_toggle();
-    } else if (p == SK_NAME) {                          /* (0.9.2) SAVE + C5: USER's slot, PROJECT's project or section */
+    } else if (p == SK_NAME) {                          /* (0.9.2) SAVE + D5: USER's slot, PROJECT's project or section */
         if (!ui.home && (cur_page()->graph == GR_USER || cur_page()->graph == GR_SLOTS))
             name_rename();
         else
@@ -596,6 +601,8 @@ static void layer_key(uint32_t l, uint32_t k)
         }
     } else if (l == LAYER_EDIT && key_black(k) && p < NLANE && drum_track(TSEL)) {
         dx_mute_set(dx_mute ^ DXM_LANE(p));             /* DRUM: black keys 1..8 mute each sound (lit = sounding) */
+    } else if (l == LAYER_EDIT && !key_black(k) && p == LY_SIDE) {
+        track_side();
     } else if (l == LAYER_EDIT && !key_black(k) && p <= LY_RECALL) {
         if (chain_busy())
             ui_message("STOP TO EDIT");
@@ -811,7 +818,8 @@ static uint32_t layer_leds(uint32_t *br)
             on = e == 0u;
             can = (mask >> e) & 1u;
         } else if (l == LAYER_EDIT && !b) {             /* INIT and RECALL breathe (RECALL: a stored section) */
-            can = !chain_busy() && (p == LY_INIT || (p == LY_RECALL && edit_recallable()));
+            on = p == LY_SIDE && ((trk_alt.on >> song.sel) & 1u);   /* (FACTORY: on its SIDE B: lit) */
+            can = !chain_busy() && (p == LY_INIT || p == LY_SIDE || (p == LY_RECALL && edit_recallable()));
         } else if (l == LAYER_EDIT && p < NLANE && drum_track(TSEL)) {   /* DRUM: a sound sounding lit, muted dark */
             on = !dx_lane_muted(p);
         } else if (l == LAYER_SEQ) {                    /* the tools breathe (not while a song plays); DRUM: the lane */
@@ -820,8 +828,9 @@ static uint32_t layer_leds(uint32_t *br)
                   (p != TL_CAUTO || motion_count(TSEL));   /* (CLR AUTO: automation to clear; REVERT: an anchor) */
         } else if (l == LAYER_SAVE && !b) {             /* the section playing lit, the saved ones and the */
             on = (p < SK_STORE && live.cur == (int8_t)p) || (p == SK_REC && live.srec) ||   /* actions breathe */
-                 (p == SK_MODE && live.mode);
-            can = p < SK_STORE ? project_used(p) : p < SK_STORE + 4u || p == SK_MODE || p == SK_REC || p == SK_PAGE;
+                 (p == SK_MODE && live.mode) || (p >= SK_SIDE && p < SK_SIDE + 4u && ((live.sb >> (p - SK_SIDE)) & 1u));
+            can = p < SK_STORE ? project_used(p) : p >= SK_SIDE && p < SK_SIDE + 4u ? (live.alt >> (p - SK_SIDE)) & 1u :
+                  p < SK_STORE + 4u || p == SK_NAME || p == SK_MODE || p == SK_REC || p == SK_PAGE;
         } else if (l == LAYER_REC && !b && p < 1u + RL_N) {   /* the click on: lit, else it breathes; CLEAR: */
             on = p == 1u && rp_get(RP_CLICK) != 0u;    /* something to clear, not while a song plays */
             can = p ? 1u : !chain_busy() && rec_clearable();
@@ -953,6 +962,11 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             }
             return LS_OFF;
         }
+        if (p == LY_SIDE) {                             /* (FACTORY) the take that plays: B lit */
+            uint32_t on = (trk_alt.on >> song.sel) & 1u;
+            str_cpy(nm, on ? "SIDE: B" : "SIDE: A", 12);
+            return busy == LS_DIM ? busy : on ? LS_SEL : LS_OFF;
+        }
         if (p > LY_RECALL)
             return LS_OFF;
         str_cpy(nm, p == LY_INIT ? (drum_track(TSEL) ? "INIT+KIT" : "INIT") : drum_track(TSEL) ? "RCL+KIT" : "RECALL", 12);
@@ -1003,6 +1017,12 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             str_cpy(nm, "STORE A", 12);
             nm[6] = (char)('A' + p - SK_STORE);
             return (live.dirty >> (p - SK_STORE)) & 1u ? LS_WAIT : LS_OFF;
+        }
+        if (p >= SK_SIDE && p < SK_SIDE + 4u) {         /* (FACTORY) on its side B: lit; none to change to: dim */
+            uint32_t k = p - SK_SIDE;
+            str_cpy(nm, "SIDE A", 12);
+            nm[5] = (char)('A' + k);
+            return !((live.alt >> k) & 1u) ? LS_DIM : (live.sb >> k) & 1u ? LS_SEL : LS_OFF;
         }
         str_cpy(nm, p == SK_MODE ? (live.mode ? "SONG" : "LOOP") : p == SK_REC ? "SONG REC" : p == SK_PAGE ? "ARRANGE" :
                     p == SK_NAME ? "NAME" : "", 12);
@@ -1289,14 +1309,14 @@ static void draw_layer(void)
     else if (l == LAYER_SAVE)
         sig += (uint32_t)(live.cur + 1) * 31u + (uint32_t)(live.req + 1) * 131u + live.srec * 7u + live.mode * 11u +
                live.dirty * 977u + lys.nqc * 4099u + (chain.running ? chain.row * 13u + chain.remaining * 17u : 0u) +
-               (lys.song * 8u + song_cur) * 65537u;
+               (lys.song * 8u + song_cur) * 65537u + (live.alt | live.sb << 4) * 2654435761u;
     else if (l == LAYER_MACRO)
         sig += macro_sig();
     else if (l == LAYER_SEQ)
         sig += (uint32_t)drum_track(TSEL) * 31u + ui.lane * 5u + (uint32_t)chain_busy() * 3u + (uint32_t)TSEL->p[P_E0] * 131u + song.sel * 977u;
     else
         sig += snd_id() * 31u + (uint32_t)chain_busy() * 3u + (uint32_t)(project_recall_slot() + 1) * 5u + dx_mute * 7919u +
-               (uint32_t)drum_track(TSEL) * 11u + up_gen * 101u;
+               (uint32_t)drum_track(TSEL) * 11u + up_gen * 101u + ((trk_alt.on >> song.sel) & 1u) * 40503u;
     sig += ui.lylv * 0x9E3779B1u + (ui.lylv == 1u ? str_hash(7u, ly_card[0].v) + str_hash(9u, ly_card[1].v) * 3u +
                                      str_hash(11u, ly_card[2].v) * 5u + str_hash(13u, ly_card[3].v) * 7u : 0u);
     if (ui.force || sig != ui.layer_sig) {

@@ -278,19 +278,15 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
     return (int)h.len;
 }
 
-/* save into copy `to` (0 A, 1 B; -1: the one that is not the current copy, as st_save) */
-static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
+/* write copy `to` (0 A, 1 B) of obj with the sequence `seq` */
+static int st_put(uint32_t obj, const void *src, uint32_t len, uint32_t to, uint32_t seq, uint32_t mark)
 {
-    uint32_t seq, base, off;
-    int cur, rc;
+    uint32_t base, off;
+    int rc;
     st_hdr_t h;
-    if (obj >= OBJ_COUNT || len > ST_PAYLOAD_MAX || to > 1)
+    if (obj >= OBJ_COUNT || len > ST_PAYLOAD_MAX || to > 1u)
         return -1;
-    cur = st_current(obj, &h);
-    seq = cur < 0 ? 0u : h.seq;
-    if (to < 0)
-        to = cur == 0 ? 1 : 0;                        /* write the other copy */
-    base = st_sector(obj, (uint32_t)to);
+    base = st_sector(obj, to);
     for (off = 0; off < len; off++)
         st_buf[off] = ((const uint8_t *)src)[off];    /* the driver wants RAM sources */
     if ((rc = st_erase(base)) != 0)
@@ -303,20 +299,82 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
     h.magic = ST_MAGIC;
     h.type = (uint16_t)obj;
     h.slot = (uint16_t)to;
-    h.seq = seq + 1u;
+    h.seq = seq;
     h.len = len;
     h.crc = st_crc32(st_buf, len);
-    h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
+    h.rsv[0] = mark;
+    h.rsv[1] = 0xFFFFFFFFu;
     h.hcrc = st_crc32(&h, sizeof h - 4u);
     if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */
         return rc;
     {   /* read back: a write-protected or failing part must not report SAVED */
         st_hdr_t chk;
-        uint32_t c = (uint32_t)to;
-        if (st_head(obj, c, &chk) || memcmp(&chk, &h, sizeof h) || st_body(obj, c, &chk))
+        if (st_head(obj, to, &chk) || memcmp(&chk, &h, sizeof h) || st_body(obj, to, &chk))
             return -7;
     }
     return 0;
 }
+#define ST_MARK_NONE 0xFFFFFFFFu
+#define ST_MARK_B 0xFFFFFFFEu                  /* (FACTORY) a section's current copy is its SIDE B (st_side_save) */
+
+/* save into copy `to` (0 A, 1 B; -1: the one that is not the current copy, as st_save) */
+static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
+{
+    st_hdr_t h;
+    int cur;
+    if (obj >= OBJ_COUNT || len > ST_PAYLOAD_MAX || to > 1)
+        return -1;
+    cur = st_current(obj, &h);
+    if (to < 0)
+        to = cur == 0 ? 1 : 0;                        /* write the other copy */
+    return st_put(obj, src, len, (uint32_t)to, (cur < 0 ? 0u : h.seq) + 1u, ST_MARK_NONE);
+}
 
 static int st_save(uint32_t obj, const void *src, uint32_t len) { return st_save_to(obj, src, len, -1); }
+
+/* (FACTORY) A section's SIDES: the copy that is not the current one is what the section held before its last save, so
+ * it is its SIDE B, at no cost in flash. A save (st_save) writes over it: the new one is side A, the one it replaced
+ * side B. Changing sides makes the older copy the newest again, marked (ST_MARK_B: only a label, firmware before
+ * reads the store as ever). */
+/* the copy that is not the current one is valid: its number (*h its header), else -1. *cur the current one's header */
+static int st_other(uint32_t obj, st_hdr_t *cur, st_hdr_t *h)
+{
+    int c = st_current(obj, cur);
+    if (c < 0 || st_head(obj, (uint32_t)(c ^ 1), h) || st_body(obj, (uint32_t)(c ^ 1), h))
+        return -1;
+    return c ^ 1;
+}
+/* the other side's payload -> dst: its length, -1 none */
+static int st_load_other(uint32_t obj, void *dst, uint32_t max)
+{
+    st_hdr_t c, h;
+    if (st_other(obj, &c, &h) < 0 || h.len > max)
+        return -1;
+    memcpy(dst, st_buf, h.len);
+    return (int)h.len;
+}
+/* src (what the other copy holds, as it is in RAM) the current one: written over that copy. A power cut meanwhile
+ * leaves the side it was on */
+static int st_side_save(uint32_t obj, const void *src, uint32_t len)
+{
+    st_hdr_t c, h;
+    int o = st_other(obj, &c, &h);
+    if (o < 0)
+        return -1;
+    return st_put(obj, src, len, (uint32_t)o, c.seq + 1u, c.rsv[0] == ST_MARK_B ? ST_MARK_NONE : ST_MARK_B);
+}
+/* src over the CURRENT copy, the other side kept (tmp: room for it, at least ST_PAYLOAD_MAX): a rename, a save over a
+ * side just picked. The new one goes over the other copy first, then the other side back over the old one, so a power
+ * cut never loses the current side */
+static int st_save_keep(uint32_t obj, const void *src, uint32_t len, void *tmp, uint32_t mark)
+{
+    st_hdr_t c, h;
+    int o = st_other(obj, &c, &h), rc;
+    if (o < 0)
+        return st_save(obj, src, len);
+    memcpy(tmp, st_buf, h.len);
+    if ((rc = st_put(obj, src, len, (uint32_t)o, c.seq + 1u, mark)) != 0)
+        return rc;
+    (void)st_put(obj, tmp, h.len, (uint32_t)(o ^ 1), c.seq, h.rsv[0]);
+    return 0;
+}

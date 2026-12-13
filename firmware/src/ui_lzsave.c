@@ -94,6 +94,18 @@ static void graph_proj(int ar)
         GFX_HOOK_ALIGN(0, 8, 0, 19, AL_V | AL_PASS, "project section letter");
         cv_text_on(x + 6, 4, &AF_M, b, ink, c);
         cv_free_text(x + 6, 25, &AF_X, !used ? "EMPTY" : nm[0] ? nm : "USED", ink, c, 47);
+        if (used && ((live.alt >> i) & 1u)) {            /* (FACTORY) it has a side B: "A B", the one it is on in a box */
+            uint32_t on = (live.sb >> i) & 1u, j;
+            for (j = 0; j < 2u; j++) {
+                int32_t bx = x + 26 + (int32_t)j * 14;
+                uint16_t bg = j == on ? T_INK : c;
+                char l[2] = {(char)('A' + j), 0};
+                if (j == on)
+                    cv_rect(bx, 5, 12, 13, bg);
+                GFX_HOOK_ALIGN(bx, 5, bx + 12, 18, AL_HV, "section side letter centred");
+                cv_text_in(bx, 5 + CAP_IN(X, 13), 12, &AF_X, l, j == on ? c : ink, bg);
+            }
+        }
         if (live.cur == (int8_t)i && used)
             cv_text_r(x + 52, 38, &AF_X, "NOW", ink, c);
         if (pick) {                                      /* (2 px, round it) */

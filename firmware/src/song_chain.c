@@ -71,6 +71,7 @@ static struct {
     uint8_t pfx_lane[32], pfx_ltgt;   /* .. its punch-in lane (pfx.c) */
     int16_t slg[G_SL_N];              /* .. (0.6.3) its SLICER (the globals G_SLMODE ..) */
     volatile uint8_t ready;           /* main: staged; ISR: taken (0) */
+    trk_alt_t alt;                    /* .. (FACTORY) its tracks' other takes */
     uint8_t row, section;             /* the song row it is for (SEC_LIVE: a live jump), the section (0..3) */
 } sec_stage __attribute__((section(".lowbuf")));   /* (0.6.78: app.ld LOWBUF) */
 static struct {
@@ -96,7 +97,12 @@ static struct {
     scene_t rec_scene[CHAIN_ROWS];    /* .. the scene as each row began */
     uint8_t dirty;                    /* sections stored in RAM, not in flash yet (bit s) */
     uint8_t mode;                     /* 1 SONG: PLAY plays the song; 0 LOOP */
+    uint8_t alt, sb, swap;            /* (FACTORY) the sections' SIDES (bit s; song_main.c): it has a side B to change to,
+                                       * it is on it now, the change is not in flash yet */
 } live = {.req = -1, .cur = -1};
+static trk_alt_t trk_alt __attribute__((section(".lowbuf")));   /* (FACTORY) the tracks' other takes now (trk_side.c) */
+/* (the bytes in use only: the audio ISR copies one too, song_play.c) */
+static void alt_copy(trk_alt_t *d, const trk_alt_t *s) { memcpy(d, s, __builtin_offsetof(trk_alt_t, b) + s->len); }
 
 static void chain_start(void);                   /* song_play.c (end of seq.c) */
 static void chain_stop(void);

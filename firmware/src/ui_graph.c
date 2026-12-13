@@ -1217,6 +1217,7 @@ static uint32_t graph_signature(void)
         for (i = 0; i < 4u; i++)
             h ^= (uint32_t)graph_project_used(i) << (20u + i);
         h += graph_pname_sig + song_cur * 2654435761u + (uint32_t)(live.cur + 1) * 40503u + chain_config.count * 7919u;
+        h += (live.alt | live.sb << 4) * 2246822519u;   /* (FACTORY: the sections' SIDES) */
         for (i = 0; i < CHAIN_ROWS; i++)
             h = (h ^ (chain_config.row[i].slot + 4u * chain_config.row[i].bars)) * 16777619u;
     }
@@ -1291,6 +1292,7 @@ static uint32_t graph_signature(void)
         if (pg->graph == GR_SONG) {                  /* (ARRANGE: as SLOTS', the rows and where the song is) */
             for (i = 0; i < 4u; i++) h ^= (uint32_t)graph_project_used(i) << (20u + i);
             h += graph_pname_sig + (uint32_t)(live.cur + 1) * 40503u;
+            h += (live.alt | live.sb << 4) * 2246822519u;
         }
         if (pg->graph == GR_SLOTS) {
             h ^= SONG_END(&chain_config) * 2246822519u + ui.song_row * 7919u;

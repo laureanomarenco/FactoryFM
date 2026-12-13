@@ -290,6 +290,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "metronome and count-in: beats sample for sample (internal and external clock), accent, level, MASTER, not in USB, count-in timing, notes onto step 1" "$OUT/click_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/persistence_test" tests/persistence_test.c -lm
     run "persistence: deferred settings, retry and failed-save rollback" "$OUT/persistence_test"
+    # (FACTORY) the SIDES (tests/side_test.c): a section's two versions, a track's two takes
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/side_test" tests/side_test.c -lm
+    run "SIDES: a section's version before its last save, a track's other take; power cuts, damaged bytes" "$OUT/side_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/startup_test" tests/startup_test.c -lm
     run "startup: saved arrangement survives initialization and idle saving (by @workeffortwaste, #134)" "$OUT/startup_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/backup_test" tests/backup_test.c -lm

@@ -21,6 +21,7 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 5. **Nombre:** la interfaz se llama **FACTORY** (decisión del dueño: no FactoryFM). **Excepción:** la pantalla de inicio dice **FactorYell** (pedido del dueño, "por ahora solo ahí").
 6. **Filtros** (EDIT > TONE): página nueva **HP+LP** (3/8: HP CUT, HP RES, LP CUT, LP RES) antes de **FILTER** (4/8: OFF, BP, COMB con CUT y RES propios). Van uno detrás del otro: LP → HP → BP o COMB (`voice.c` `track_filter`), con el mismo dibujo en las dos páginas (`ui_lzedit.c` `graph_filter_lz`).
 7. **Perillas** (pedido del dueño): una vuelta a velocidad normal recorre todo el rango; a menos de 8 clics por segundo suma de a 1 (`ui_input.c` `accel_by`: `ACC_TURN` clics por vuelta, `ACC_FULL`, `ACC_SLOW`). El cursor del SEQ y el tempo (GLO + SELECT) siguen con la curva vieja. Se apaga con KNOB SPEEDUP. Cuántos clics tiene una vuelta real no está medido (se supuso 24).
+8. **SIDES** (pedido del dueño, 1.2.0). De una **parte**: SAVE + G4 A4 B4 C5 va entre lo que tiene y lo que tenía antes del último guardado (NAME, LOOP/SONG y SONG REC se corrieron a D5, E5, F5). De un **instrumento**: EDIT + A3 cambia entre dos tomas (notas, LEN, DIV, automatización; el sonido es el mismo). Guía para el dueño: `docs/GUIA-CANCION.md`.
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 
@@ -72,6 +73,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Rampas de color de los gráficos y seres | `ui_graph.c` `heat_col`, `ui_engvis.c` `VK_HC`, `ui_organic.c` `JIANT[]` (RGB565) |
 | Logo y nombre de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `FACE`, `EYE`, `TONGUE`, `BEAMS`; el nombre, con letras de Michroma) → `firmware/src/ui_signature.h` (polígonos); se dibuja y anima en `ui_draw.c` (`sig_fill`, `splash_mark`, `SPL_*`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
+| SIDES de partes e instrumentos | `song_main.c` `section_side`, `track_side`; `trk_side.c`; pruebas en `tests/side_test.c` |
 | ABOUT y créditos | `ui_menu.c` |
 | Leer / escribir el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (`lectura`, `escribir`, `restaurar`; PowerShell como administrador; necesita `wl82loader.bin`, ver su ayuda). Usado con éxito el 2026-12-11 en el FM-1 del dueño (chip `0xB36014`); su copia y los archivos están en `C:\Users\laure\FactoryFM-rescate` |
 
@@ -91,6 +93,10 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 - **La página local del instalador (`~/factoryfm-site`, `localhost:8000`) lleva su propia copia del firmware**: después de cada `./build.sh` que se vaya a instalar, regenerarla con `python3 web/make_site.py build/felucca.fwsc X.Y.Z <carpeta temporal>` y copiarla encima, borrando el `.fwsc` viejo. El 2026-12-12 todavía ofrecía el build sin el arreglo del chip: instalarlo deja al equipo sin guardar y sin aceptar más actualizaciones (`noupdate`).
 - **`P_COUNT` está en 127, el máximo:** no entra ni un parámetro de pista más (el 127 es `MOT_DJF`, y en MIDI LEARN `P_E0` quedó justo debajo de `ML_E0`). Para sumar otro hay que reutilizar un lugar libre o cambiar el formato.
 - **Filtros y proyectos viejos:** hasta la 1.0.0 había un solo filtro con TYPE (LP HP BP COMB). Al abrirlos, `flt_from_type` (`core.h`) pasa HP, BP y COMB a sus valores nuevos, con sus automatizaciones (`proj_flt_split`). Lo prueba `tests/filter_test.c` con un proyecto escrito por la 1.0.0 real. **Al revés no:** la 1.0.0 no abre proyectos guardados con esta versión.
+- **SIDE B de una parte = la otra copia del flash** (`storage.c` `st_other`): cada parte ya se guardaba en dos sectores alternados. Por eso nada debe llamar a `st_save` sobre una parte sin querer correr los lados: para no tocar el otro, `st_save_keep` (así renombra `project_rename`). Guardar lo mismo no escribe (`sec_same`). Estado en `live.alt/sb/swap` (`song_chain.c`), escritura en `sec_flush` (`project.c`), acción en `section_side` (`song_main.c`).
+- **Tomas de los instrumentos** (`trk_side.c`, `track_side` en `song_main.c`): van empaquetadas en `trk_alt` y en el bloque `'T' 'S'`, el **último** de FUNC. Firmwares anteriores abren el proyecto sin ellas. Si no entran en la parte, se guarda sin ellas y avisa (`NO ROOM FOR T SIDES`). Si se cambia `project_t` después de capturar, recalcular `sum` (`proj_sum`).
+- **Memoria al 1.2.0:** quedan ~4 KB de programa y ~10 KB de POOL (el mínimo es 8). `.bss` tiene ~13 KB libres: lo nuevo, ahí.
+- `docs/MANUAL*.md`, el mapa de navegación y las hojas de `tools/gen_cheatsheets.py` son de JIANT: todavía dicen C5 NAME, D5 LOOP/SONG, E5 SONG REC.
 - ENV y LFO → FILTER mueven el LP; si el LP está abierto del todo, mueven el BP, y si no hay BP, el HP (`tf_swept`).
 - **Versión propia:** `FELUCCA_VERSION` en `felucca.c` (desde 1.0.0; la base es JIANT v0.9.18).
 - **Los FM-1 con logo en el frente** traen el chip de memoria `0xB36014`. La base `fb95ab4` no lo reconocía (el arreglo de JIANT V10.6z está en otra rama): FACTORY quedaba solo en RAM (`SAVED (NO FLASH)`) y rechazaba toda actualización (`noupdate`). Arreglado en `project.c` `persist_boot`, pero un equipo con el FACTORY viejo no puede recibirlo por MIDI: hay que escribirlo por el modo boot.

@@ -610,6 +610,9 @@ static void motion_at(motion_event_t *e, uint32_t place, int16_t v)   /* place: 
     e->value = (int16_t)(v ^ (int32_t)(((place >> 8) & 1u) << 12));
 }
 _Static_assert(sizeof(motion_store_t) == 260u, "motion disk layout");
+/* (FACTORY) the tracks' other takes (SIDES), packed: trk_side.c */
+#define TRK_ALT_MAX 2048u
+typedef struct { uint16_t len; uint8_t on, has; uint8_t b[TRK_ALT_MAX]; } trk_alt_t;
 #define CHAIN_ROWS 16u
 typedef struct { uint8_t slot, bars; } chain_row_t;   /* a song row: section A..D (a project slot), 1..CHAIN_BARS bars */
 #define CHAIN_BARS 64u

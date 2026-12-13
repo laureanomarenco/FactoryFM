@@ -31,6 +31,7 @@ static void sec_apply(void)
         spill_stop(t);                              /* (0.9.18) a RATCH's spill: none into the new section */
     }
     motion = sec_stage.motion;
+    alt_copy(&trk_alt, &sec_stage.alt);               /* (FACTORY) */
     memcpy(dx_kit, sec_stage.dx, sizeof dx_kit);
     dx_mute_set(sec_stage.dx_mute);
     memcpy(pfx_lane, sec_stage.pfx_lane, sizeof pfx_lane);
