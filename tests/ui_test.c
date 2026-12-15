@@ -437,7 +437,8 @@ static int test_sound_loads(void)
     bad += check("PRESETS on HOME loads the sound: steps, LEN, DIV untouched", t->preset == (uint8_t)((before.preset + 1u) % ENGINES[0]->npresets) &&
                  !memcmp(t->step, before.step, sizeof t->step) && t->p[P_SLEN] == 32 && t->p[P_SDIV] == 1);
     bad += check("..ARP, SCL, the SLICER and the mix stay the track's", t->p[P_AMODE] == 2 && t->p[P_AOCT] == 3 && t->p[P_SCALE] == 2 &&
-                 t->p[P_TRANS] == 5 && t->p[P_SLCR] == SL_GATE && t->p[P_SLPAT] == 4 && t->p[P_LEVEL] == 90);
+                 t->p[P_TRANS] == 5 && t->p[P_SLCR] == SL_GATE && t->p[P_SLPAT] == 4 &&
+                 t->p[P_LEVEL] == 90 + (int32_t)preset_level(trk_eng(t), t->preset) - (int32_t)preset_level(trk_eng(t), before.preset));   /* (FACTORY: the LEVEL by the sounds' difference, ui.c lvl_follow) */
     bad += check("..and no warning about the sequence", !msg_is("T1 SEQ REPLACED"));
     for (i = 0; i < ENGINES[0]->npresets; i++)
         if (str_eq(ENGINES[0]->presets[i].name, "RAVE"))
@@ -1832,7 +1833,9 @@ static int test_tracks(void)
     open_family(FAM_TRK);
     before = trk[0];
     turn(EN_PRESET, 1);
-    bad += check("#94 MIXER: the PRESETS knob loads the next sound; the steps and the mix stay",
+    before.p[P_LEVEL] = (int16_t)(before.p[P_LEVEL] + (int32_t)preset_level(trk_eng(&trk[0]), trk[0].preset) -
+                                  (int32_t)preset_level(trk_eng(&before), before.preset));   /* (FACTORY: ui.c lvl_follow) */
+    bad += check("#94 MIXER: the PRESETS knob loads the next sound; the steps and the mix stay (LEVEL: by the sounds' difference)",
                  trk[0].preset != before.preset && !memcmp(trk[0].step, before.step, sizeof before.step) &&
                  trk[0].p[P_LEVEL] == before.p[P_LEVEL] && cur_page()->graph == GR_TRK);
     turn(EN_K4, 1);
@@ -12278,6 +12281,34 @@ static int test_power_on_099(void)
     for (i = 0, ok = 1; i < NTRK; i++)
         ok &= trk[i].eng_req == TRK_DEF[i][0] && trk[i].preset == TRK_DEF[i][1] && !memcmp(p0[i], trk[i].p, sizeof p0[i]);
     bad += check("  INIT SYSTEM / NEW PROJECT: the same six sounds, value for value", ok);
+    for (i = 0, ok = 1; i < NTRK; i++)                 /* (FACTORY) each at its sound's starting LEVEL */
+        ok &= trk[i].p[P_LEVEL] == (int16_t)preset_level(TRK_DEF[i][0], TRK_DEF[i][1]);
+    ok &= trk[0].p[P_LEVEL] == 104 && trk[2].p[P_LEVEL] < trk[1].p[P_LEVEL] && trk[1].p[P_LEVEL] < 104;
+    bad += check("  .. each part at its preset's starting LEVEL (engines.c PRESET_LVL: POST PUNK 104, PUNK LEAD under HOOK BASS)", ok);
+    {   /* (FACTORY) browsing: the LEVEL moves by the difference of the two sounds' (a part's own trim kept), across engines
+         * too, back where it was; off stays off; a user preset's LEVEL its own, and from one nothing moves */
+        uint32_t hb = TRK_PR_HOOK_BASS, pl = TRK_PR_PUNK_LEAD;
+        int32_t d = (int32_t)preset_level(ENGI_ANALOG, pl) - (int32_t)preset_level(ENGI_ANALOG, hb);
+        song.sel = 1;
+        TSEL->p[P_LEVEL] = (int16_t)(preset_level(ENGI_ANALOG, hb) - 6u);   /* T2 trimmed 3 dB under its sound's */
+        apply_preset(pl);
+        ok = TSEL->p[P_LEVEL] == (int16_t)(preset_level(ENGI_ANALOG, hb) - 6 + d);
+        set_engine(ENGI_PHASE);
+        ok &= TSEL->p[P_LEVEL] == (int16_t)(preset_level(ENGI_PHASE, TSEL->preset) - 6u);
+        set_engine(ENGI_ANALOG);
+        apply_preset(hb);
+        ok &= TSEL->p[P_LEVEL] == (int16_t)(preset_level(ENGI_ANALOG, hb) - 6u);
+        TSEL->p[P_LEVEL] = 0;
+        apply_preset(pl);
+        ok &= TSEL->p[P_LEVEL] == 0;
+        TSEL->p[P_LEVEL] = 90;
+        TSEL->user = 1;
+        apply_preset(hb);
+        ok &= TSEL->p[P_LEVEL] == 90 && !TSEL->user;
+        song.sel = 0;
+        bad += check("  .. a factory sound to another: LEVEL moves by their difference (trim kept, engines too); OFF stays; from a user preset it stays", ok);
+        system_init();
+    }
     ui_power_on_099();
     song.master_q12 = 4096;
     live = trk_live;

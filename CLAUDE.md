@@ -22,6 +22,8 @@ El dueño del proyecto es músico y artista visual, no programador. Respondé en
 6. **Filtros** (EDIT > TONE): página nueva **HP+LP** (3/8: HP CUT, HP RES, LP CUT, LP RES) antes de **FILTER** (4/8: OFF, BP, COMB con CUT y RES propios). Van uno detrás del otro: LP → HP → BP o COMB (`voice.c` `track_filter`), con el mismo dibujo en las dos páginas (`ui_lzedit.c` `graph_filter_lz`).
 7. **Perillas** (pedido del dueño): una vuelta a velocidad normal recorre todo el rango; a menos de 8 clics por segundo suma de a 1 (`ui_input.c` `accel_by`: `ACC_TURN` clics por vuelta, `ACC_FULL`, `ACC_SLOW`). El cursor del SEQ y el tempo (GLO + SELECT) siguen con la curva vieja. Se apaga con KNOB SPEEDUP. Cuántos clics tiene una vuelta real no está medido (se supuso 24).
 8. **SIDES** (pedido del dueño, 1.2.0). De una **parte**: SAVE + G4 A4 B4 C5 va entre lo que tiene y lo que tenía antes del último guardado (NAME, LOOP/SONG y SONG REC se corrieron a D5, E5, F5). De un **instrumento**: EDIT + A3 cambia entre dos tomas (notas, LEN, DIV, automatización; el sonido es el mismo). Guía para el dueño: `docs/GUIA-CANCION.md`.
+9. **Nivel inicial de los presets** (pedido del dueño, 1.3.0; sale de su backup `assets/ref/JIANT-backup-2026-12-15.json`, que está solo en la copia local del dueño y no se sube, donde bajaba 10..25 dB los sonidos de arranque contra la batería). Cada preset de fábrica tiene su LEVEL de partida (`engines.c` `PRESET_LVL`, `*_LVL`): todos a una misma sonoridad según su rol (bajo y pad −29 LUFS, lead −34, el resto −32, kits −23.6; tope 112). El arranque usa el suyo; al pasar de un preset de fábrica a otro el LEVEL se corre por la diferencia (`ui.c` `lvl_follow`: el ajuste propio de la pista se mantiene). Presets de usuario: no se tocan. Proyectos guardados: no cambian. Lo mide `tests/level_test.c` (`LT_SUGGEST=1` da el valor para un preset nuevo).
+10. **Caja que se apagaba con el bombo** (1.3.0). No era fase ni pico: con el procesador exigido el firmware baja el cupo de voces (`gov_cap`, hasta 4) y la regla de robo tomaba la caja (la batería suelta sus voces al golpear, y el bombo se salvaba por ser la nota más grave). Ahora un golpe fresco (~80 ms, `eng_drum.c` `drum_fresh`) es lo último que se roba, y un bombo o una caja frescos no se roban (`voice.c` `voice_victim`, `DRUM_KEEP`; `audio.c` `shed_voice`). Prueba: `tests/drum_steal_test.c`.
 
 ## Comandos (Linux x86-64 / WSL 2, sin Docker)
 
@@ -73,6 +75,8 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 | Rampas de color de los gráficos y seres | `ui_graph.c` `heat_col`, `ui_engvis.c` `VK_HC`, `ui_organic.c` `JIANT[]` (RGB565) |
 | Logo y nombre de inicio | `tools/gen_scream_logo.py` (dibujo por coordenadas: `FACE`, `EYE`, `TONGUE`, `BEAMS`; el nombre, con letras de Michroma) → `firmware/src/ui_signature.h` (polígonos); se dibuja y anima en `ui_draw.c` (`sig_fill`, `splash_mark`, `SPL_*`) |
 | Punks del HOME | `ui_lzhome.c`: `eco_step` (tamaño, velocidad del salto), `eco_punk` (cuerpo, cresta) |
+| Nivel inicial de cada preset | `engines.c` `PRESET_LVL` (`*_LVL`, `preset_level`); `ui.c` `lvl_was` / `lvl_follow`, `power_sound_of`; medición en `tests/level_test.c` |
+| Robo de voces con batería | `voice.c` `voice_victim` (`DRUM_KEEP`), `eng_drum.c` `drum_fresh`, `audio.c` `shed_voice`; `tests/drum_steal_test.c` |
 | SIDES de partes e instrumentos | `song_main.c` `section_side`, `track_side`; `trk_side.c`; pruebas en `tests/side_test.c` |
 | ABOUT y créditos | `ui_menu.c` |
 | Leer / escribir el FM-1 en modo boot desde Windows (rescate) | `tools/fm1_uboot.py` (`lectura`, `escribir`, `restaurar`; PowerShell como administrador; necesita `wl82loader.bin`, ver su ayuda). Usado con éxito el 2026-12-11 en el FM-1 del dueño (chip `0xB36014`); su copia y los archivos están en `C:\Users\laure\FactoryFM-rescate` |
@@ -80,6 +84,7 @@ Instalar: `python3 tools/fm1_install.py build/felucca.fwsc` o el instalador web 
 ## Trampas que ya aparecieron (leer antes de tocar presets)
 
 - Los presets se identifican por **número de posición**. Dependen de eso: favoritos, proyectos guardados, Program Change MIDI y las constantes `TRK_PR_*`. Si se agregan, mueven o borran presets **al principio** de una lista, actualizar esas constantes (no se verifican solas). `TRK_OLD` y las migraciones de `project.c` (`DRUM_DEF_KIT`) están desplazados por `DRUM_NGEN`/`ANALOG_NGEN`/`PHASE_NGEN`: mantenerlos al día.
+- Cada lista de presets tiene su tabla de **LEVEL inicial** en `engines.c` (`ANALOG_LVL`, …, mismo orden). El compilador verifica la cantidad, no el orden: si se agrega, mueve o borra un preset, mover su valor también (`LT_SUGGEST=1 build/host/level_test` sugiere el de uno nuevo).
 - `DRUM_PRESETS` y `DX_KITS` tienen que tener el **mismo orden y cantidad** (lo verifica el compilador con `_Static_assert`).
 - El kit **POST PUNK está duplicado** a propósito: en `DX_KITS` y en las macros `DX_KIT_INIT` / `DX_LAY_INIT` / `DX_SND_INIT` (es el kit de arranque). Cambiarlo en los dos lugares.
 - DRUM-X tiene **un solo kit por sección**: si hay dos pistas DRUM-X, el firmware bloquea cambiar de kit desde la lista de presets ("KIT OF Tn KEPT").
@@ -116,6 +121,8 @@ No renombrar sin preguntar y probar el instalador, el editor web y el guardado:
 
 ## Pendiente / ideas
 
+- Escuchar en el equipo (1.3.0): los LEVEL iniciales (sobre todo los presets que no usaste) y la caja con el bombo con muchas pistas sonando. Con cupo 4 (procesador muy exigido) el arreglo de la caja puede pasar el cupo por 1 voz un momento; el guardián de sobrecarga sigue activo. Si aparecen chasquidos con canciones muy cargadas, avisar.
+- El generador (GEN) todavía usa sus propios niveles por rol (`gen.c` `gen_mix`), sin el LEVEL inicial de cada preset.
 - Escuchar en el equipo: proyectos viejos y GEN con el DRUM-X original (antes usaban POST PUNK por error), y el golpe GHOST del hat cerrado en POST PUNK (57 % del nivel; en el DRUM-X original las pruebas piden menos de 55 %).
 - Mirar el logo nuevo (FactorYell) y su animación en la pantalla real.
 - Rama `bombos-sin-clic`: bombos más suaves para los 4 kits propios (menos barrido de tono). El dueño decidió no usarla por ahora.

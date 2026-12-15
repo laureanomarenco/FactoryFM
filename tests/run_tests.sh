@@ -224,6 +224,12 @@ if [ -f build/gen/felucca_tables.h ]; then
     # (FACTORY) EDIT > HP+LP and FILTER (tests/filter_test.c): the responses, and a project FACTORY 1.0.0 wrote
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/filter_test" tests/filter_test.c -lm
     run "HP+LP and FILTER: at once, no steps, bounded; a 1.0.0 project converts" "$OUT/filter_test"
+    # (FACTORY) the factory presets' starting LEVEL (tests/level_test.c): each alone at one loudness for its role
+    $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/level_test" tests/level_test.c -lm
+    run "starting LEVEL: every factory preset within 3 dB of its role's loudness" "$OUT/level_test"
+    # (FACTORY) the voice budget with a kit (tests/drum_steal_test.c): a fresh kick or snare is not given up
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/drum_steal_test" tests/drum_steal_test.c -lm
+    run "voice budget: a snare struck with the kick is not given up for another note" "$OUT/drum_steal_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/project_test" tests/project_test.c -lm
     run "project formats (FUN1..FUN5 -> FUN6, the grid and song chain; DIGITAL tracks -> FM6, SAMPLE PERC -> DRUM)" "$OUT/project_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/motion_test" tests/motion_test.c -lm

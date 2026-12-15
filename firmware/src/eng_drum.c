@@ -223,6 +223,19 @@ static drum_lane_t *drum_lane_of(track_t *t, const voice_t *v)
     L = &K[(uint32_t)v->s[0] & (DV_NLANE - 1u)];
     return L->owner == i + 1u ? L : 0;
 }
+/* (FACTORY) a hit still in its first ~80 ms (DRUM_FRESH blocks of 32 samples). A drum voice is let go as soon as it is
+ * struck (seq.c seq_release: a one-shot rings on), so the voice budget (voice.c voice_victim, audio.c shed_voice) took
+ * it as a released tail, before any held note: with the budget low (the load governor's gov_cap, LOAD ECO) a snare
+ * struck with the kick was given up a few ms in (the kick, the part's lowest note, was spared). While fresh it counts
+ * as held */
+#define DRUM_FRESH 110u
+static int drum_fresh(track_t *t, const voice_t *v)
+{
+    const drum_lane_t *L;
+    if (t->engine != ENGI_DRUM || !(L = drum_lane_of(t, v)))
+        return 0;
+    return L->age < DRUM_FRESH;
+}
 
 #if FELUCCA_HOST_POWER
 #include "drum_smp.c"           /* (ports/) the lanes' sample layer: SMORPH, BLEND, SLOT, MAP, SLEVEL */

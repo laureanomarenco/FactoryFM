@@ -191,12 +191,16 @@ static __attribute__((noinline)) uint32_t shed_check(uint32_t all)
 static void shed_voice(void)
 {
     uint32_t p, i;
-    voice_t *best = 0;
+    voice_t *best = 0, *fresh = 0;
     for (p = 0; p < NPART; p++)
         for (i = 0; i < NVOICE; i++) {
             voice_t *v = &trk[p].v[i];
-            if (v->active && !v->gate && v->stage != 4u && (!best || v->env < best->env))
-                best = v;
+            if (v->active && !v->gate && v->stage != 4u) {
+                if (drum_fresh(&trk[p], v))            /* (FACTORY) a drum hit's first ~80 ms: the last choice */
+                    fresh = fresh ? fresh : v;
+                else if (!best || v->env < best->env)
+                    best = v;
+            }
         }
     if (best) {
         voice_kill(best);
@@ -215,6 +219,8 @@ static void shed_voice(void)
             }
         }
     }
+    if (!best)
+        best = fresh;
     if (best) {
         voice_kill(best);
         shed_count++;

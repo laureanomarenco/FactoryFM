@@ -245,3 +245,82 @@ static const uint8_t TRK_OLD[NPART][3] = {{0, 4 + ANALOG_NGEN, 0}, {ENGI_FM6, 4,
                                           {ENGI_DRUM, 0 + DRUM_NGEN, 0}, {2, 0 + PHASE_NGEN, 0}, {7, 0, 0}};
 static uint32_t trk_old_engine(uint32_t i) { return TRK_OLD[i % NPART][0]; }
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }
+
+/* (FACTORY) each factory preset's starting LEVEL (0..127, about 0.5 dB a step; 104 is LEVEL's default), in its
+ * list's order: what brings it to one loudness with the others, as a part alone, before the master (tests/level_test.c
+ * measures it: K-weighted, LUFS). The targets come from the owner's own mixes (assets/ref's backup of 2026-12-15,
+ * where the start sounds were turned down 10..25 dB against the drums): bass and pad -29, lead -34, the rest -32, the
+ * kits -23.6 (POST PUNK at 104). Raised at most to 112 (+4 dB; ANIMAL's DOVE, which the measure does not play
+ * right, kept at 104). ui.c: the power-on parts start at theirs, and moving a part from one factory sound to another
+ * moves its LEVEL by the difference (preset_level). A preset added, moved or removed: its value here too (the count
+ * is checked below, the order is not) */
+static const uint8_t ANALOG_LVL[] = {
+     88, 112,  69, 101,  76,  80,   /* POP BASS, MORODER, POP LEAD, POP STAB, PUNK BASS, SYNC BUZZ */
+     58, 101,  83,  90,  66,  65,   /* PUNK LEAD, PUNK STAB, POST BASS, HOOK BASS, COLD PAD, ICE LEAD */
+     91,  77,  56,  67,  64,  62,   /* EBM BASS, IND GRIND, IND SIREN, FACTORY PAD, SAW LEAD, SOFT PAD */
+     86,  63,  94,  75,  64,  75,   /* SQR BASS, PWM STR, ACID, SINE KEY, RAVE, SUB BASS */
+     80,  73,  59,  60,  63,  72,   /* PLUCK, BRASS, WIND, STRINGS, SYNC LEAD, RING BELL */
+     91,  65,  88,  63,  92,  68,   /* FAT BASS, JUNO PAD, REESE, HOOVER, DUB STAB, CELLO */
+     91,  64,  63,  70,  69,        /* ARP PLUCK, MOOG LEAD, DARK PAD, GLASS KEYS, ORGAN SQR */
+};
+static const uint8_t PHASE_LVL[] = {
+     81,  80,  64,  59,  57,  55,   /* COLD BASS, EBM BUZZ, NEW WAVE, DARK GLASS, BRASS, ORGAN */
+     56,  82,  71,  68,  73,  81,   /* STRING, RESO, BELL, WIRE, GROWL, FB BASS */
+     65,  59,  81,  83,  59,  64,   /* CZ PIANO, GLASS PAD, DIGI STAB, SYN BASS, VOX PAD, HARP */
+     62,  70,                       /* PD LEAD, RING KEYS */
+};
+static const uint8_t LOFI_LVL[] = {
+     86,  85,  98,  75,  95,  78,   /* BYTEBEAT, BYTE VAR, BYTE BENT, PULSE LD, WAVE BASS, 8BIT KEYS */
+     81,  70,  88,  85,  95,  80,   /* WAVE LEAD, STEP LEAD, BYTE TONE, FLOAT FM, FLOAT ARP, FLOAT PAD */
+     69, 105,  90,  77,  82,        /* CHIP PAD, GB ARP, TRI BASS, SOFT CHIP, SAW CHIP */
+};
+static const uint8_t FORMANT_LVL[] = {
+     76,  61,  82,  66,  62,  51,   /* CHOIR AAH, VOX LEAD, WOW BASS, WHISPER, OOH PAD, CHANT */
+     73,  63,  66,  63,  64,  61,   /* TALK BOX, CANTOR ES, CANTORA ES, SINGER EN, UTA JA, WORD CHOIR */
+     65,  70,  76,                  /* SCAT EN, ROBOT EN, WHISPER JA */
+};
+static const uint8_t WHEEL_LVL[] = {
+     73,  74,  70,  75,  67,  70,   /* FULL ORGAN, JAZZ PERC, GOSPEL, SOFT FLUTE, ROCK DRIVE, DUB ORGAN */
+     70,  80,  68,  82,             /* SOFT KEYS, CHURCH, WAVE ORGAN, REED BASS */
+};
+static const uint8_t DRUM_LVL[] = {
+    101, 108, 104, 103, 103, 100,   /* SYNTH POP, ELECTROPUNK, POST PUNK, EBM FACTORY, DRUM-X, 909 CLUB */
+    100, 112, 102, 105, 103, 104,   /* 808 BOOM, LOFI DUST, INDUSTRIAL, ACOUSTIC, DUB ROOTS, TECHNO RAW */
+    105,                            /* BREAKS */
+};
+static const uint8_t NOISE_LVL[] = {
+    103, 108,  82,  80,  88, 112,   /* IND CLANG, WIND, RAIN, ARCADE, METAL, SEA */
+     75, 110,  99,                  /* HISS PAD, CRACKLE, TAPE AIR */
+};
+static const uint8_t FM6_LVL[] = {
+     69,  70,  88,  72,  82,  89,   /* TINE EP, BELL, FM BASS, BRASS, PAD, MARIMBA */
+     86,  84,  74,  70,  84,  75,   /* ORGAN, PLUCK, ICE BELL, DX KEYS, FM PLUCK, SOFT BELL */
+     82,  90,  89,                  /* FM STRINGS, HARD BASS, WOOD */
+};
+static const uint8_t ANIMAL_LVL[] = {
+     76,  75,  69,  80,  78,  75,   /* CMOS BIRD, CMOS TRILL, CMOS MONKEY, CMOS BUG, CRICKET, TREE CRICKT */
+     95,  77,  76,  77,  86,  72,   /* KATYDID, CICADA, TREEFROG, TOAD, BULLFROG, CANARY */
+     68, 104,  83,  67,  82,  97,   /* CARDINAL, DOVE, OWL, PEEPER, BAT, MOSQUITO */
+    100,  98,  81,  87,  86,  84,   /* BEE, FLY, WOLF, DOG BARK, ROAR, PURR */
+};
+_Static_assert(sizeof ANALOG_LVL == sizeof ANALOG_PRESETS / sizeof ANALOG_PRESETS[0], "ANALOG_LVL: one LEVEL per preset");
+_Static_assert(sizeof PHASE_LVL == sizeof PHASE_PRESETS / sizeof PHASE_PRESETS[0], "PHASE_LVL: one LEVEL per preset");
+_Static_assert(sizeof LOFI_LVL == sizeof LOFI_PRESETS / sizeof LOFI_PRESETS[0], "LOFI_LVL: one LEVEL per preset");
+_Static_assert(sizeof FORMANT_LVL == sizeof FORMANT_PRESETS / sizeof FORMANT_PRESETS[0], "FORMANT_LVL: one LEVEL per preset");
+_Static_assert(sizeof WHEEL_LVL == sizeof WHEEL_PRESETS / sizeof WHEEL_PRESETS[0], "WHEEL_LVL: one LEVEL per preset");
+_Static_assert(sizeof DRUM_LVL == sizeof DRUM_PRESETS / sizeof DRUM_PRESETS[0], "DRUM_LVL: one LEVEL per preset");
+_Static_assert(sizeof NOISE_LVL == sizeof NOISE_PRESETS / sizeof NOISE_PRESETS[0], "NOISE_LVL: one LEVEL per preset");
+_Static_assert(sizeof FM6_LVL == sizeof FM6_PRESETS / sizeof FM6_PRESETS[0], "FM6_LVL: one LEVEL per preset");
+_Static_assert(sizeof ANIMAL_LVL == sizeof ANIMAL_PRESETS / sizeof ANIMAL_PRESETS[0], "ANIMAL_LVL: one LEVEL per preset");
+static const struct { const engine_t *e; const uint8_t *lvl; } PRESET_LVL[] = {
+    {&ENG_ANALOG, ANALOG_LVL}, {&ENG_PHASE, PHASE_LVL}, {&ENG_LOFI, LOFI_LVL}, {&ENG_FORMANT, FORMANT_LVL}, {&ENG_WHEEL, WHEEL_LVL}, {&ENG_DRUM, DRUM_LVL}, {&ENG_NOISE, NOISE_LVL}, {&ENG_FM6, FM6_LVL}, {&ENG_ANIMAL, ANIMAL_LVL}};
+#define PRESET_LVL_DEF 104u      /* params.c: LEVEL's default (an engine without a table: ports/, DIGITAL) */
+static uint32_t preset_level(uint32_t e, uint32_t pi)
+{
+    const engine_t *en = ENGINES[e % NENGINES];
+    uint32_t k;
+    for (k = 0; k < sizeof PRESET_LVL / sizeof PRESET_LVL[0]; k++)
+        if (PRESET_LVL[k].e == en)
+            return pi < en->npresets ? PRESET_LVL[k].lvl[pi] : PRESET_LVL_DEF;
+    return PRESET_LVL_DEF;
+}

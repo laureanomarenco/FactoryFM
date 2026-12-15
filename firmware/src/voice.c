@@ -341,10 +341,19 @@ static uint32_t lowest_held(const track_t *t)           /* index of the lowest h
 
 /* the voice to give up for a new one (see the top); soft: only released voices and
  * extra voices of other non-POLY parts (also ones left after a mode change).
- * Returns its index, *pp its part; NVOICE = none */
+ * Returns its index, *pp its part; NVOICE = none.
+ * (FACTORY) a drum hit in its first ~80 ms (eng_drum.c drum_fresh) is the last choice: the kit's voices are let go as
+ * soon as they are struck, and its lowest note (the kick) was the one spared, so with the budget low (the load governor,
+ * LOAD ECO) a snare struck with the kick was given up for the bass or a pluck on the same step. Now, after the three
+ * kinds above: the asking part's own spared voice (a pluck replaces its last pluck), then the fresh hits, hats and
+ * percussion before the clap (DRUM_KEEP), the oldest first. A fresh kick or snare is spared as a part's bass is, for
+ * any part and its own kit's other hits: with nothing else to give up the budget is passed for a moment, as it was
+ * when every part held its one voice (audio.c shed_voice, the overload guard, still takes one, last) */
+static const uint8_t DRUM_KEEP[8] = {7, 6, 5, 0, 1, 4, 2, 3};   /* KICK SNARE CLAP HATC HATO TOM RIM BELL: higher, kept
+                                                                 * longer; 6 and up (kick, snare): spared */
 static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
 {
-    uint32_t p, i, best = NVOICE, cat = 4;
+    uint32_t p, i, best = NVOICE, cat = 6, keep = 0;
     for (p = 0; p < NPART; p++) {
         track_t *t = &trk[p];
         uint32_t mode = trk_vmode(t);
@@ -353,19 +362,27 @@ static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
             continue;
         for (i = 0; i < NVOICE; i++) {
             const voice_t *v = &t->v[i];
-            uint32_t c;
+            uint32_t c, k = 0;
+            int fresh;
             if (!v->active || v->stage == 4u)
                 continue;
-            if (!v->gate)
+            fresh = drum_fresh(t, v);
+            if (!v->gate && !fresh)
                 c = 1;                                  /* released */
             else if (mode != V_POLY && i > 0)
                 c = 2;                                  /* extra UNISON, or a voice left by a mode / cap change */
-            else if (!soft && mode == V_POLY && i != low)
+            else if (!soft && mode == V_POLY && i != low && !fresh)
                 c = 3;                                  /* held, not the bass */
-            else
+            else if (!soft && t == self && !fresh)
+                c = 4;                                  /* (FACTORY) the asking part's own spared voice */
+            else if (!soft && fresh && DRUM_KEEP[(uint32_t)v->s[0] & 7u] < 6u) {
+                c = 5;                                  /* (FACTORY) a fresh drum hit (not the kick, not the snare) */
+                k = DRUM_KEEP[(uint32_t)v->s[0] & 7u];
+            } else
                 continue;
-            if (c < cat || (c == cat && v->age < (*pp)->v[best].age)) {
+            if (c < cat || (c == cat && (k < keep || (k == keep && v->age < (*pp)->v[best].age)))) {
                 cat = c;
+                keep = k;
                 best = i;
                 *pp = t;
             }

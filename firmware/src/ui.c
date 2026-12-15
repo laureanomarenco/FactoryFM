@@ -1445,9 +1445,23 @@ static uint32_t drum_elsewhere(const track_t *t)
             return k + 1u;
     return 0;
 }
+/* (FACTORY) a factory sound's starting LEVEL (engines.c preset_level): from one factory sound to another a part's LEVEL
+ * moves by the difference of theirs, so the new sound comes in as loud as the old one did (the part's own trim kept);
+ * engine change then preset add up (A to B to C moves it as A to C). Off (LEVEL 0) stays off; a user preset keeps its
+ * LEVEL as before (upreset.c up_load: param_kept), and from one the LEVEL is left as it is */
+static int32_t lvl_was(const track_t *t) { return t->user ? -1 : (int32_t)preset_level(trk_eng(t), t->preset); }
+static void lvl_follow(track_t *t, int32_t was)
+{
+    int32_t v = t->p[P_LEVEL];
+    if (was < 0 || t->user || !v)
+        return;
+    t->p[P_LEVEL] = (int16_t)clamp(v + (int32_t)preset_level(trk_eng(t), t->preset) - was, 1, TP[P_LEVEL].max);
+}
 static void apply_preset(uint32_t pi)                 /* the selected track's sound (browsing, the editor, PROGRAM CHANGE) */
 {
+    int32_t was = lvl_was(TSEL);                      /* (FACTORY) */
     apply_preset_to(TSEL, pi);
+    lvl_follow(TSEL, was);
     if (trk_eng(TSEL) == ENGI_DRUM) {      /* (0.7.2) DRUM: the preset is a factory kit, into the section's kit
                                                        * (drumx_voice.c DX_KITS; a project load or an engine switch keeps the
                                                        * section's kit: apply_preset_to alone) */
@@ -1462,7 +1476,12 @@ static void apply_preset(uint32_t pi)                 /* the selected track's so
         }
     }
 }
-static void set_engine(uint32_t ei) { set_engine_of(TSEL, ei); }
+static void set_engine(uint32_t ei)
+{
+    int32_t was = lvl_was(TSEL);                      /* (FACTORY) its LEVEL follows the sound */
+    set_engine_of(TSEL, ei);
+    lvl_follow(TSEL, was);
+}
 /* (0.6.46) INIT SOUND, NEW PROJECT, (0.6.49) the power-on: the engine's own defaults (its EDIT values as the engine
  * declares them, not its first preset's colour; the envelope, VOICE and the filter envelope as a new track has them),
  * dry (no DIST CHOR DLY REV send: the effects are the player's to add), on FM6 the init voice */
@@ -1493,6 +1512,7 @@ static void power_sound_of(track_t *t, uint32_t i)
     apply_preset_to(t, TRK_DEF[i % NPART][1]);
     for (k = 0; k < 4u; k++)
         t->p[P_DIST + k] = 0;
+    t->p[P_LEVEL] = (int16_t)preset_level(trk_eng(t), t->preset);   /* (FACTORY) its sound's starting LEVEL */
 }
 
 static void track_defaults(track_t *t)

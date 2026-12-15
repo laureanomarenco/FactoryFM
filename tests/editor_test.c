@@ -657,13 +657,14 @@ static int live_sync(void)
     bad += check("WATCH after a USB reset starts over", !sync_pass());
 
     /* PRESET */
-    TSEL->p[P_LEVEL] = 33;                               /* pending; a sound load keeps P_LEVEL */
+    TSEL->p[P_PAN] = 33;                                 /* pending; a sound load keeps P_PAN ((FACTORY) not P_LEVEL: it
+                                                         * follows the sound's starting LEVEL, ui.c lvl_follow) */
     a[0] = 0; a[1] = 2;
     request(ED_PRESET, a, 2);
     sync_pass();
     bad += check("the editor's own PRESET: no RELOAD, no CHANGED for what it loaded, a pending CHANGED stays",
                  TSEL->preset == 2 && !wire_frames(ED_RELOAD, 0) && wire_frames(ED_CHANGED, &x) == 1u &&
-                 x[1] == P_LEVEL && !sync_pass());
+                 x[1] == P_PAN && !sync_pass());
     for (i = 0; i < 3u; i++) {                           /* any preset of any engine */
         a[0] = (uint8_t)(i ? 12u : 4u); a[1] = (uint8_t)i;
         request(ED_PRESET, a, 2);
