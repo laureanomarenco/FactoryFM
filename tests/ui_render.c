@@ -1494,7 +1494,7 @@ static void setup(int s)
     case S_LAYER_LOCK: go_title("ENV"); ui.layer = LAYER_EDIT; break;   /* (TONIC: no lock; the map as held) */
     case S_LAYER_LOCK_FX: go_title("ENV"); ui.layer = LAYER_FX; break;
     /* JIANT: the song layer, section B playing, SONG mode, SONG REC on; then a quick chain being tapped */
-    case S_LAYER_SONG: go_home(); ui.layer = LAYER_SAVE; live.cur = 1; live.mode = 1; live.srec = 2; live.dirty = 4; live.alt = 7; live.sb = 2; live.full = 1; break;   /* (FACTORY: SIDES: A full, B on it, C empty, D none) */
+    case S_LAYER_SONG: go_home(); ui.layer = LAYER_SAVE; live.cur = 1; live.mode = 1; live.srec = 2; live.dirty = 4; live.alt = 7; live.sb = 2; break;   /* (FACTORY: SIDES) */
     case S_LAYER_SONG_CHAIN:
         go_home(); ui.layer = LAYER_SAVE; live.cur = 0; live.req = 2;
         lys.nqc = 4; lys.qc[0] = 0; lys.qc[1] = 1; lys.qc[2] = 1; lys.qc[3] = 2;
