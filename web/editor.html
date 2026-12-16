@@ -1766,7 +1766,7 @@ const FM6 = (() => {
     [99,99,99,99,99,99,99,0,39,0,0,0,56,0,0,2,0,99,99,99,99,99,99,99,0,39,0,0,0,56,0,0,2,0,99,75,40,60,99,30,0,0,39,0,0,0,58,12,68,2,0,99,60,40,60,99,30,0,0,39,0,0,0,66,8,74,4,0,99,70,40,60,99,40,0,0,39,0,0,0,58,16,76,6,0,99,45,30,60,99,60,0,0,39,0,0,0,58,8,98,2,0,99,99,99,99,50,50,50,50,4,8,35,0,0,0,1,24,78,89,76,79,78,32,80,73,67,75],   /* PLUCK */
   ];
   const init = () => unpack(INIT_PK);
-  const factory = (k) => unpack(FACTORY_PK[k]);
+  const factory = (k) => unpack(YELL_PK[k]);
   return { OP, VOICE, OPI, VI, NAME, SIZE, PACKED, max, at, sanitize, unpack, pack, name, setName, checksum, parseSysex,
     singleSysex, bankSysex, ALG, carriers, feedbackOp, freqText, INIT_PK, FACTORY_PK, init, factory,
     TARGET: { TRACK: 0, BANK: 1, FACTORY: 2, USER: 3 } };
@@ -4435,7 +4435,7 @@ const LAYOUT = (pe0) => [
   { t: "EDIT", engine: true, pages: [["EDIT 1", 0, [pe0, pe0 + 1, pe0 + 2, pe0 + 3]], ["EDIT 2", 0, [pe0 + 4, pe0 + 5, pe0 + 6, pe0 + 7]],
     ...(pe0 >= 91 && engName() === "DRUM" ? [["LANES", 0, P_LANES.slice(0, 4)], ["LANES 2", 0, P_LANES.slice(4)]] : []),   /* lane levels 83..90 */
     ...hpPages(pe0)] },   /* (ports/) SAMPLE's TRIG REC, GRAIN's TRAVEL SOURCE PITCH, DRUM-X's SAMPLES */
-  ...(pe0 >= 119 ? [{ t: "FILTER", pages: [["HP+LP", 0, [115, 116, 113, 114]], ["FILTER", 0, [112, 117, 118]]] }] :   /* (FACTORY) HP CUT RES, LP CUT RES (ANALOG's LP: EDIT 2); TYPE (OFF BP COMB) CUT RES */
+  ...(pe0 >= 119 ? [{ t: "FILTER", pages: [["HP+LP", 0, [115, 116, 113, 114]], ["FILTER", 0, [112, 117, 118]]] }] :   /* (YELL) HP CUT RES, LP CUT RES (ANALOG's LP: EDIT 2); TYPE (OFF BP COMB) CUT RES */
     pe0 >= 115 ? [{ t: "FILTER", pages: [["FILTER", 0, [112, 113, 114]]] }] : []),   /* (JIANT 0.5) TYPE CUT RES (P_FTYPE ..) */
   ...(pe0 >= 81 && engName() === "DIGITAL" ? [{ t: "OP ENV", pages: [   /* P_FM1_ATK 61: ATK DEC SUS REL LVL per operator (a
                                                     FELUCCA_FM4=1 firmware only: DIGITAL retired, its engine is "-") */

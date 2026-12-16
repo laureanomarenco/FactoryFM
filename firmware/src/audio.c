@@ -196,7 +196,7 @@ static void shed_voice(void)
         for (i = 0; i < NVOICE; i++) {
             voice_t *v = &trk[p].v[i];
             if (v->active && !v->gate && v->stage != 4u) {
-                if (drum_fresh(&trk[p], v))            /* (FACTORY) a drum hit's first ~80 ms: the last choice */
+                if (drum_fresh(&trk[p], v))            /* (YELL) a drum hit's first ~80 ms: the last choice */
                     fresh = fresh ? fresh : v;
                 else if (!best || v->env < best->env)
                     best = v;

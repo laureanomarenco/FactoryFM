@@ -424,7 +424,7 @@ int main(void)
     {
         static const int16_t OLD_KIT[8] = {4, 64, 70, 64, 64, 100, 0, 0};   /* PHYS DRUM KIT before 1.0 */
         static const int16_t E0[8] = {4, 70, 80, 60, 50, 110, 100, 70}, E1[8] = {2, 10, 20, 30, 40, 50, 60, 70};
-        const preset_t *dk = &ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT];   /* (FACTORY: the factory DRUM-X, after the genre kits) */
+        const preset_t *dk = &ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT];   /* (YELL: the factory DRUM-X, after the genre kits) */
         q.t[0].engine = ENGI_PHYS;                      /* MODEL DRUM, PERC 70 (CYM), KICK 100 (ROUND) */
         q.t[0].preset = 9;
         q.t[1].engine = ENGI_PHYS;                      /* MEMB (2: DUST only before phys 1) */
@@ -844,7 +844,7 @@ int main(void)
                     (c).t[1].engine == ENGI_PHYS_TO)
         ok = proj_pack_vb(&st, &a) && proj_import(&c, &st, sizeof st);
         bad += check("FUN8 with a SAMPLE PERC track: DRUM's kit, the rest of the sound and the steps kept; SAMPLE tracks ANALOG", ok && PERC_OK(c) &&
-                     str_eq(ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT].name, "DRUM-X") &&   /* (FACTORY: after the genre kits) */
+                     str_eq(ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT].name, "DRUM-X") &&   /* (YELL: after the genre kits) */
                      !memcmp(ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT].e, (int8_t[8])DRUM_KIT_E, 8));
         bad += check("  its motion on CUT goes, the retired SAMPLE track's too (ANALOG now); a send's stays",
                      c.motion.count == 1u && c.motion.event[0].param == P_REV && motion_valid(&c.motion) && proj_ok(&c));

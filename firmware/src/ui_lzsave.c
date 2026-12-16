@@ -94,7 +94,7 @@ static void graph_proj(int ar)
         GFX_HOOK_ALIGN(0, 8, 0, 19, AL_V | AL_PASS, "project section letter");
         cv_text_on(x + 6, 4, &AF_M, b, ink, c);
         cv_free_text(x + 6, 25, &AF_X, !used ? "EMPTY" : nm[0] ? nm : "USED", ink, c, 47);
-        if (used && ((live.alt >> i) & 1u)) {            /* (FACTORY) it has a side B: "A B", the one it is on in a box */
+        if (used && ((live.alt >> i) & 1u)) {            /* (YELL) it has a side B: "A B", the one it is on in a box */
             uint32_t on = (live.sb >> i) & 1u, j;
             for (j = 0; j < 2u; j++) {
                 int32_t bx = x + 26 + (int32_t)j * 14;

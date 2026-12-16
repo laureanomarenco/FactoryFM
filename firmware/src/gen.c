@@ -24,7 +24,7 @@
  * genres' last section a whole step up (a real modulation, its SCALE page stored with it). Every pitched note is in the
  * key but the rules' chromaticism (tests/gen_test.c measures it).
  * (0.8.6) GENRE's first choice, and where the screen always opens: EXPLORE, no genre, every rule broken (gx_genre).
- * (FACTORY) The GEN screen (HOME's GEN 1..3, HOME + SELECT) and the whole piece it made (the sounds, the kits, the mix,
+ * (YELL) The GEN screen (HOME's GEN 1..3, HOME + SELECT) and the whole piece it made (the sounds, the kits, the mix,
  * the form, EXPLORE's budget) are removed, to make room in the flash: what is left is the core SEQ + SELECT dices a
  * track's sequence with (dice_seq: the genres, the harmony, each role's part). */
 
@@ -1565,5 +1565,5 @@ static const char *dice_seq(track_t *t)
     gp.seed = s0;
     return RN[r];
 }
-/* (FACTORY) the GEN screen (HOME's GEN 1..3) and what only it used are removed: what is left is the generator's core
+/* (YELL) the GEN screen (HOME's GEN 1..3) and what only it used are removed: what is left is the generator's core
  * that SEQ + SELECT dices a track's sequence with (dice_seq) */

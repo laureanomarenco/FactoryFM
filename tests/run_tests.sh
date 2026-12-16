@@ -150,7 +150,7 @@ export AC79_SDK="${AC79_SDK:-$HOME/fw-AC79_AIoT_SDK}"
 cd "$(dirname "$0")/.."
 OUT=build/host
 mkdir -p "$OUT"
-# (FACTORY) GCC 14+ (and clang 16+) make a call before its declaration an error; some tests include a part of the
+# (YELL) GCC 14+ (and clang 16+) make a call before its declaration an error; some tests include a part of the
 # firmware whose callee comes later or from a file they leave out, written when it was a warning: a warning again
 CC="${CC:-cc} -O1 -Wall -Wno-unused-function -Wno-error=implicit-function-declaration"
 fail=0
@@ -221,16 +221,16 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "DSP render (ANALOG preset 0)" "$OUT/hostsim" 0 0 1 "$OUT/render.wav"
     mkdir -p build/tracks_demo
     run "TRACKS: 4-track pattern, live recording (lengths, swing), voice budget, engine switch, cost" env TRACKS=build/tracks_demo "$OUT/hostsim" 0 0 1 "$OUT/tracks.wav"
-    # (FACTORY) EDIT > HP+LP and FILTER (tests/filter_test.c): the responses, and a project FACTORY 1.0.0 wrote
+    # (YELL) EDIT > HP+LP and FILTER (tests/filter_test.c): the responses, and a project FACTORY 1.0.0 wrote
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/filter_test" tests/filter_test.c -lm
     run "HP+LP and FILTER: at once, no steps, bounded; a 1.0.0 project converts" "$OUT/filter_test"
-    # (FACTORY) the factory presets' starting LEVEL (tests/level_test.c): each alone at one loudness for its role
+    # (YELL) the factory presets' starting LEVEL (tests/level_test.c): each alone at one loudness for its role
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/level_test" tests/level_test.c -lm
     run "starting LEVEL: every factory preset within 3 dB of its role's loudness" "$OUT/level_test"
-    # (FACTORY) the voice budget with a kit (tests/drum_steal_test.c): a fresh kick or snare is not given up
+    # (YELL) the voice budget with a kit (tests/drum_steal_test.c): a fresh kick or snare is not given up
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/drum_steal_test" tests/drum_steal_test.c -lm
     run "voice budget: a snare struck with the kick is not given up for another note" "$OUT/drum_steal_test"
-    # (FACTORY) FX > COMP, a part's compressor (tests/comp_test.c)
+    # (YELL) FX > COMP, a part's compressor (tests/comp_test.c)
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/comp_test" tests/comp_test.c -lm
     run "FX > COMP: off bit for bit (presets, old projects), the curve, SPEED, saved" "$OUT/comp_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/project_test" tests/project_test.c -lm
@@ -242,7 +242,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/micro_test" tests/micro_test.c -lm
     run "MICRO in 64ths (0.9.1): recorded within 1/64 of a step at any tempo / division, played there, REC Q 50 %, old projects, 'M' 'F'" "$OUT/micro_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/gen_test" tests/gen_test.c -lm
-    run "(FACTORY) the dice GEN left: SEQ + SELECT on every track (in its scale, rarely the same twice), EDIT + SELECT; no GEN on HOME" "$OUT/gen_test"
+    run "(YELL) the dice GEN left: SEQ + SELECT on every track (in its scale, rarely the same twice), EDIT + SELECT; no GEN on HOME" "$OUT/gen_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/stems_test" tests/stems_test.c -lm
     run "STEMS (0.9.8): DICE songs, each stem = its track's solo render (FULL LITE ECO, CORES 1 / 2), the sum = the mix, the SLICER" "$OUT/stems_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ratchet_test" tests/ratchet_test.c -lm
@@ -299,7 +299,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "metronome and count-in: beats sample for sample (internal and external clock), accent, level, MASTER, not in USB, count-in timing, notes onto step 1" "$OUT/click_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/persistence_test" tests/persistence_test.c -lm
     run "persistence: deferred settings, retry and failed-save rollback" "$OUT/persistence_test"
-    # (FACTORY) the SIDES (tests/side_test.c): a section's two versions, a track's two takes
+    # (YELL) the SIDES (tests/side_test.c): a section's two versions, a track's two takes
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/side_test" tests/side_test.c -lm
     run "SIDES: a section's version before its last save, a track's other take; power cuts, damaged bytes" "$OUT/side_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/startup_test" tests/startup_test.c -lm

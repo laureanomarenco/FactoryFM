@@ -45,7 +45,7 @@ static const char *const N_PFXRES[] = {"1/8", "1/16", "1/32"};     /* (0.6.99) F
  * they play (seq.c seq_step; the steps keep what was written). Append-only: older projects hold 0..2 */
 static const char *const N_QUANT[] = {"OFF", "SNAP", "WHITE", "SEQ"};
 static const char *const N_DTYPE[] = {"SOFT", "HARD", "FOLD", "CRUSH", "RECT", "AMP"};   /* (JIANT) fx.c DT_*; 0.7.8 AMP */
-static const char *const N_FTYPE[] = {"OFF", "HP", "BP", "COMB"};   /* (JIANT 0.5) P_FTYPE: eng_analog.c FT_*; (FACTORY) LP and HP
+static const char *const N_FTYPE[] = {"OFF", "HP", "BP", "COMB"};   /* (JIANT 0.5) P_FTYPE: eng_analog.c FT_*; (YELL) LP and HP
                                                          * have a page of their own: 0 is OFF, 1 (once HP) passed over (enum_orig) */
 static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI"};   /* V_POLY .. V_UNISON */
 static const char *const N_GLMODE[] = {"RATE", "TIME"};
@@ -160,10 +160,10 @@ static const param_desc_t TP[P_COUNT] = {
     MSTEP(0), MSTEP(1), MSTEP(2), MSTEP(3), MSTEP(4), MSTEP(5), MSTEP(6), MSTEP(7),
     MSTEP(8), MSTEP(9), MSTEP(10), MSTEP(11), MSTEP(12), MSTEP(13), MSTEP(14), MSTEP(15),
 #undef MSTEP
-    [P_FTYPE] = PE("TYPE", N_FTYPE, 0),         /* (JIANT 0.5) the filter: (FACTORY) OFF BP COMB */
+    [P_FTYPE] = PE("TYPE", N_FTYPE, 0),         /* (JIANT 0.5) the filter: (YELL) OFF BP COMB */
     [P_FCUT] = PD("CUT", F_CUTOFF, 0, 127, 127),  /* .. the other engines' (on the part): open, */
     [P_FRES] = PD("RES", F_PCT, 0, 127, 0),       /* no resonance: out of the chain (its drive: DIST, the part's) */
-    [P_HCUT] = PD("HP CUT", F_CUTOFF, 0, 127, 0),   /* (FACTORY) EDIT > HP+LP: the high-pass, 0 out of the chain */
+    [P_HCUT] = PD("HP CUT", F_CUTOFF, 0, 127, 0),   /* (YELL) EDIT > HP+LP: the high-pass, 0 out of the chain */
     [P_HRES] = PD("HP RES", F_PCT, 0, 127, 0),
     [P_BCUT] = PD("F.CUT", F_CUTOFF, 0, 127, 64),   /* .. the BP's, the COMB's (FILTER's CUT, RES: page_desc) */
     [P_BRES] = PD("F.RES", F_PCT, 0, 127, 30),
@@ -256,7 +256,7 @@ static const param_desc_t HUM_DESC[3] = {                /* (0.6.87) SEQ > HUMAN
                                                          * one amount, P_HVEL; TIME and GATE stay stored, 127) */
 static const param_desc_t RECQ_DESC = {"REC Q", F_PCT, 0, 127, 127, 0, 0};   /* (0.6.88) P_HRQ: 100 % on the grid */
 static const param_desc_t DRIFT_DESC = {"DRIFT", F_PCTINV, 0, 127, 127, 0, 0};   /* (0.7.8) P_DRIFT: 127 = 0 % */
-static const param_desc_t COMP_DESC[2] = {               /* (FACTORY) FX > COMP: P_COMP (127 = 0 %, off), P_CSPD */
+static const param_desc_t COMP_DESC[2] = {               /* (YELL) FX > COMP: P_COMP (127 = 0 %, off), P_CSPD */
     {"COMP", F_PCTINV, 0, 127, 127, 0, 0}, {"SPEED", F_PCT, 0, 127, 0, 0, 0}};
 static const param_desc_t WROT_DESC[2] = {               /* (0.7.8) WHEEL's ROTOR: P_WRDEP (127 = 100 %, as before), P_WDUST */
     {"DEPTH", F_PCT, 0, 127, 127, 0, 0}, {"DUST", F_PCTINV, 0, 127, 127, 0, 0}};
@@ -320,7 +320,7 @@ static const param_desc_t *param_desc_of(uint32_t e, uint32_t id)
  * -> the value v stands for */
 static int32_t enum_orig(const param_desc_t *d, int32_t v)
 {
-    return d->names == N_FTYPE && v == 1 ? 0 : v;      /* (FACTORY) the FILTER's HP: OFF (EDIT > HP+LP has it) */
+    return d->names == N_FTYPE && v == 1 ? 0 : v;      /* (YELL) the FILTER's HP: OFF (EDIT > HP+LP has it) */
 }
 
 /* a stored value as the parameter takes it (projects, user presets, motion): inside d's range. FM6's SLOT is never
@@ -391,7 +391,7 @@ static uint32_t name_of(const param_desc_t *d, int32_t v, uint32_t *k)
     *k = n;
     return (uint32_t)(clamp(v, d->min, d->max) - d->min) * n / (uint32_t)(d->max - d->min + 1);
 }
-/* (FACTORY) a value turned across 0 stops there once (PAN's middle, as the DJ FILTER's: a detent is several steps) */
+/* (YELL) a value turned across 0 stops there once (PAN's middle, as the DJ FILTER's: a detent is several steps) */
 static int32_t zero_stop(int32_t v, int32_t to) { return (v < 0 && to > 0) || (v > 0 && to < 0) ? 0 : to; }
 static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
 {
@@ -626,7 +626,7 @@ static const page_t PAGES[] = {
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},    /* FM6 only: KNOB 1 the operator, then its */
     {"OP ENV", FAM_EDIT, SC_TRACK, GR_FMENV, {0xFF, 0xFF, 0xFF, 0xFF}},     /* bytes of the track's patch (ui_fm6op.c): */
     {"OPERATOR 2", FAM_EDIT, SC_TRACK, GR_FMOP2, {0xFF, 0xFF, 0xFF, 0xFF}}, /* CRS FINE LEVEL / STG RATE LEVEL / MODE DTUN VEL */
-    /* (FACTORY) HP+LP: the high-pass and the low-pass at once, before the FILTER (OFF BP COMB), which works on what they
+    /* (YELL) HP+LP: the high-pass and the low-pass at once, before the FILTER (OFF BP COMB), which works on what they
      * let through. ANALOG's LP is its own, a voice each (CUT RES: EDIT 2's too) */
     {"HP+LP", FAM_EDIT, SC_TRACK, GR_NONE, {P_HCUT, P_HRES, P_E4, P_E5}},
     {"HP+LP", FAM_EDIT, SC_TRACK, GR_NONE, {P_HCUT, P_HRES, P_FCUT, P_FRES}},
@@ -695,7 +695,7 @@ static const page_t PAGES[] = {
                                                          * modifiers (ui_live.c, seq_live.c) */
     {"RIELES", FAM_GLO, SC_GLOBAL, GR_LIVE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* .. the six sequences as rails, four knobs */
     {"LFO 2", FAM_LFO, SC_TRACK, GR_LFO, {ID_LPHS, 0xFF, 0xFF, 0xFF}},   /* (0.9.18) PHASE: where TRIG starts (FREE: dimmed) */
-    {"COMPRESS", FAM_FX, SC_TRACK, GR_NONE, {P_COMP, P_CSPD, 0xFF, 0xFF}},   /* (FACTORY) the part's compressor (fx.c
+    {"COMPRESS", FAM_FX, SC_TRACK, GR_NONE, {P_COMP, P_CSPD, 0xFF, 0xFF}},   /* (YELL) the part's compressor (fx.c
                                                          * track_comp; "COMP" is SEQ's step components) */
 #if FELUCCA_HOST_POWER
     /* (ports/) the sample engines' pages beyond EDIT 1 / 2 (their values in other engines' slots: engines.c hp_xdesc),
@@ -772,7 +772,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     if (id == P_APRATE && TSEL->p[P_APSYNC])         /* (0.6.9) AUTO PAN on the tempo: a division */
         return &AP_BEAT;
     if (pg->fam == FAM_EDIT && (pg->id[0] == P_HCUT ? slot >= 2u : pg->id[0] == P_FTYPE && (slot - 1u) < 2u)) {
-        static param_desc_t fd[2];                    /* (FACTORY) the page's names: LP CUT, LP RES; FILTER's CUT, RES */
+        static param_desc_t fd[2];                    /* (YELL) the page's names: LP CUT, LP RES; FILTER's CUT, RES */
         static const char *const FN[4] = {"LP CUT", "LP RES", "CUT", "RES"};
         uint32_t k = pg->id[0] == P_HCUT ? slot - 2u : slot - 1u;
         fd[k] = *track_desc(TSEL, id);

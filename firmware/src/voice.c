@@ -81,7 +81,7 @@ static __attribute__((noinline)) void track_comb(track_t *t, int32_t *out, uint3
 /* (JIANT 0.5) the FILTER of every engine but ANALOG (its own, per voice): state-variable filters on the part's sum, at
  * CUT (moved by the LFO and the loudest voice's envelope through LFO DEST / ENV DEST FLT) and RES. LP open (127), no
  * RES: out of the chain.
- * (FACTORY) they were one filter of a TYPE (LP HP BP COMB); now one after another, each with its own CUT RES: the LP
+ * (YELL) they were one filter of a TYPE (LP HP BP COMB); now one after another, each with its own CUT RES: the LP
  * (P_FCUT P_FRES; ANALOG's and LOFI's their own, a voice each), the HP (P_HCUT P_HRES; CUT 0: none), then the BP or the
  * COMB (P_FTYPE, P_BCUT P_BRES: the comb's CUT about the newest note, RES its feedback) on what those let through.
  * (JIANT 0.6.8, the crackles turning CUT / RES) going in and out of the chain each crossfades, the state taken from the
@@ -342,7 +342,7 @@ static uint32_t lowest_held(const track_t *t)           /* index of the lowest h
 /* the voice to give up for a new one (see the top); soft: only released voices and
  * extra voices of other non-POLY parts (also ones left after a mode change).
  * Returns its index, *pp its part; NVOICE = none.
- * (FACTORY) a drum hit in its first ~80 ms (eng_drum.c drum_fresh) is the last choice: the kit's voices are let go as
+ * (YELL) a drum hit in its first ~80 ms (eng_drum.c drum_fresh) is the last choice: the kit's voices are let go as
  * soon as they are struck, and its lowest note (the kick) was the one spared, so with the budget low (the load governor,
  * LOAD ECO) a snare struck with the kick was given up for the bass or a pluck on the same step. Now, after the three
  * kinds above: the asking part's own spared voice (a pluck replaces its last pluck), then the fresh hits, hats and
@@ -374,9 +374,9 @@ static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
             else if (!soft && mode == V_POLY && i != low && !fresh)
                 c = 3;                                  /* held, not the bass */
             else if (!soft && t == self && !fresh)
-                c = 4;                                  /* (FACTORY) the asking part's own spared voice */
+                c = 4;                                  /* (YELL) the asking part's own spared voice */
             else if (!soft && fresh && DRUM_KEEP[(uint32_t)v->s[0] & 7u] < 6u) {
-                c = 5;                                  /* (FACTORY) a fresh drum hit (not the kick, not the snare) */
+                c = 5;                                  /* (YELL) a fresh drum hit (not the kick, not the snare) */
                 k = DRUM_KEEP[(uint32_t)v->s[0] & 7u];
             } else
                 continue;
@@ -1081,7 +1081,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         m.cutoff = ((lfo * p[P_LD_FLT]) >> 7) + ((m.envq15 * p[P_ED_FLT]) >> 7) + dcut;
         if ((p[P_FTYPE] || p[P_HCUT]) && (e == &ENG_ANALOG ? tf_swept(p, p[P_E4], p[P_E5]) :
                                           e == &ENG_LOFI ? tf_swept(p, p[P_FCUT], p[P_FRES]) : TF_LP) != TF_LP)
-            m.cutoff = dcut;                            /* (FACTORY) the voices' LP open: the sweep is the BP's, the HP's
+            m.cutoff = dcut;                            /* (YELL) the voices' LP open: the sweep is the BP's, the HP's
                                                          * (track_filter) */
         if (v->vel > 110)                               /* accent opens the filter with the env */
             m.cutoff += (m.envq15 * 24) >> 7;

@@ -25,7 +25,7 @@ static int ev_id_ok(const track_t *t, uint32_t id)
         return 1;
     if (id >= P_COUNT || !motion_param(id) || (id >= P_FM1_ATK && id <= P_FM4_LEVEL && id != P_TCHAN && id != P_MORPH && id != P_DXIMG &&
                                                               id != P_HVEL && id != P_HTIM && id != P_HGAT && id != P_HRQ &&
-                                                              id != P_COMP && id != P_CSPD))   /* (FACTORY: COMP) */
+                                                              id != P_COMP && id != P_CSPD))   /* (YELL: COMP) */
         return 0;
     if (id >= P_LN0 && id <= P_LN7)
         return drum_track(t);

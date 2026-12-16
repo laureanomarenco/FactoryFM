@@ -14,7 +14,7 @@ static void lcd_power(uint32_t s) { (void)s; }   /* (MENU > SCREEN OFF: lcd.c) *
 static void lcd_wake_now(void) {}
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 { (void)x; (void)y; (void)w; (void)h; (void)p; }
-static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)   /* (FACTORY: gfx.c calls it; an
+static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)   /* (YELL: gfx.c calls it; an
                                                   * implicit declaration is an error since GCC 14, and stopped the suite) */
 { (void)x; (void)y; (void)w; (void)h; (void)c; }
 #include "../firmware/src/gfx.c"

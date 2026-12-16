@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (FACTORY) Host test of FX > COMP, a part's compressor (fx.c track_comp; run by tests/run_tests.sh):
+ * (YELL) Host test of FX > COMP, a part's compressor (fx.c track_comp; run by tests/run_tests.sh):
  * 1. off (COMP 0 %, stored 127): the part untouched, bit for bit; every factory preset, a project of 1.0.0 and a new
  *    project start with it off;
  * 2. on: a loud steady tone loses what the curve says (the ratio between two levels above the threshold), a quiet one

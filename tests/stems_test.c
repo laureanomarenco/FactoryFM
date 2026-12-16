@@ -37,7 +37,7 @@ static void song_from(uint32_t seed, uint32_t load)
     ui_rec_prefs |= PREF_SIX >> 8;
     ui_load = (uint8_t)load;
     rp_apply();                                          /* TRACKS 6, LOAD */
-    test_song(seed);                                     /* (FACTORY: GEN removed, a diced song) */
+    test_song(seed);                                     /* (YELL: GEN removed, a diced song) */
     (void)k;
     song.g[G_DJF] = 0;                                   /* (the sum is checked before the master: these off) */
     song.g[G_CLIP] = 0;

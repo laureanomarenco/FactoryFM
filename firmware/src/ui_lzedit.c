@@ -97,7 +97,7 @@ static void graph_sound_lz(const track_t *t)
     if (n)
         cv_text(x + 2, ty + 63 + 52 + 3 - AF_X_CAP_Y, &AF_X, b, T_DIM);
 }
-/* HP+LP, FILTER (FACTORY: one picture on both pages): a resonance's bump at d px from the cut, res 0..127 */
+/* HP+LP, FILTER (YELL: one picture on both pages): a resonance's bump at d px from the cut, res 0..127 */
 static int32_t ed_bump(int32_t d, int32_t res) { return (res * 46 / 127) * 64 / (64 + d * d / 2); }
 /* y of the response at x (px, 10..226): the LP's cut at xl, the HP's at xh (0: none), the unity line at y 62; unclamped */
 static int32_t ed_resp(int32_t x, int32_t xl, int32_t rl, int32_t xh, int32_t rh)

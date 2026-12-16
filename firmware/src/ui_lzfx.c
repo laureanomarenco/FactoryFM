@@ -273,7 +273,7 @@ static void fxg_pan(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h
     }
     fxg_label(x + 12, y, b, T_MID, 0);
 }
-/* (FACTORY) COMP: its transfer curve in a box (36 dB in, the 1:1 line dim, the knee where the threshold is), the
+/* (YELL) COMP: its transfer curve in a box (36 dB in, the 1:1 line dim, the knee where the threshold is), the
  * level now a dot on it while it sounds; at the right the threshold, the ratio, the attack and release, and a meter of
  * what it takes off now (fx.c comp_curve: the audio's own numbers) */
 static void fxg_comp(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h)
@@ -367,7 +367,7 @@ static void graph_fx_lz(const track_t *t, const page_t *pg)
     if (lv == FXL_TRACK) {
         int32_t k = fx_trk_k(ui.page);
         char tn[3] = {'T', (char)('1' + song.sel % NTRK), 0};
-        fx_dots(4, (uint32_t)k, k == 0 ? "FX" : PAGES[ui.page].title, tn);   /* (FACTORY: COMP the fourth) */
+        fx_dots(4, (uint32_t)k, k == 0 ? "FX" : PAGES[ui.page].title, tn);   /* (YELL: COMP the fourth) */
         if (k == 0) fxg_sends(t, 8, 12, 224, 70);
         else if (k == 1) fxg_dist(t, 8, 12, 224, 70);
         else if (k == 3) fxg_comp(t, 8, 12, 224, 70);

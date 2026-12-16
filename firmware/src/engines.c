@@ -220,7 +220,7 @@ static const struct {
 #define PHASE_NGEN 4u
 #define NOISE_NGEN 1u
 #define DRUM_DEF_KIT 2u          /* POST PUNK (eng_drum.c / drumx_voice.c): the start kit, DX_KIT_DEF */
-/* (FACTORY) the factory DRUM-X kit, what an older project's drums were (a project of before the genre kits, or of a
+/* (YELL) the factory DRUM-X kit, what an older project's drums were (a project of before the genre kits, or of a
  * format with no kit of its own: project.c's migrations; 1.4.0: GEN, which built its kits from it, removed): DRUM's
  * preset DRUM_NGEN, DX_KITS' too. Never the start kit: an old project sounds as it did */
 #define DRUM_OLD_KIT DRUM_NGEN
@@ -245,7 +245,7 @@ static const uint8_t TRK_OLD[NPART][3] = {{0, 4 + ANALOG_NGEN, 0}, {ENGI_FM6, 4,
 static uint32_t trk_old_engine(uint32_t i) { return TRK_OLD[i % NPART][0]; }
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }
 
-/* (FACTORY) each factory preset's starting LEVEL (0..127, about 0.5 dB a step; 104 is LEVEL's default), in its
+/* (YELL) each factory preset's starting LEVEL (0..127, about 0.5 dB a step; 104 is LEVEL's default), in its
  * list's order: what brings it to one loudness with the others, as a part alone, before the master (tests/level_test.c
  * measures it: K-weighted, LUFS). The targets come from the owner's own mixes (assets/ref's backup of 2026-12-15,
  * where the start sounds were turned down 10..25 dB against the drums): bass and pad -29, lead -34, the rest -32, the

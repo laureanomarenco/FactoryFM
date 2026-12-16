@@ -46,9 +46,9 @@ static void quick_chain(const uint8_t *s, uint32_t n);
 static void song_rec_toggle(void);
 static int song_select(uint32_t n);
 static int project_used(uint32_t slot);
-static void section_side(uint32_t s);                   /* (FACTORY) the SIDES: a section's, a track's (song_main.c) */
+static void section_side(uint32_t s);                   /* (YELL) the SIDES: a section's, a track's (song_main.c) */
 static void track_side(void);
-static int track_side_full(void);                       /* (FACTORY) the take it goes to has notes (song_main.c) */
+static int track_side_full(void);                       /* (YELL) the take it goes to has notes (song_main.c) */
 enum { LK_HOLD, LK_SET };
 typedef struct {
     uint8_t btn, kind, fam;            /* the button, HOLD / SET, the family whose first page KNOB 1..4 edit */
@@ -75,7 +75,7 @@ static const page_t *ly_page(uint32_t l) { return l == LAYER_SCL ? &LY_SCL : l =
 #define LY_OPEN 2u                     /* ui.ly_t0: the map opened (no tap any more) */
 #define LY_COMBO 4u                    /* .. by a combo */
 #define LY_DEAD 8u                     /* .. pressed where there is no layer: does nothing */
-enum { LY_INIT, LY_RECALL, LY_SIDE }; /* EDIT: the white keys F3 G3, (FACTORY) A3 the track's SIDE */
+enum { LY_INIT, LY_RECALL, LY_SIDE }; /* EDIT: the white keys F3 G3, (YELL) A3 the track's SIDE */
 static const khint_t FX_LATCH_FOOT[3] = {{KC_KEYS, "ON / OFF"}, {KC_K14, "MACROS"}, {KC_OCTDN, "ALL OFF"}};
 static const khint_t MAC_LATCH_FOOT[3] = {{KC_K14, "M1-M4"}, {KC_SELECT, "DICE"}, {KC_LFO, "DONE"}};   /* (MACRO latched) */
 
@@ -421,12 +421,12 @@ static void rec_key(uint32_t p)
 }
 
 /* SAVE, the song layer (song_chain.c): white key p. 1..4 (F3..B3) play section A..D (on the next bar; tapped in a row
- * in one hold: a quick chain, layer_let_go), 5..8 (C4..F4) store the music into A..D, (FACTORY) 9..12 (G4..C5) change
+ * in one hold: a quick chain, layer_let_go), 5..8 (C4..F4) store the music into A..D, (YELL) 9..12 (G4..C5) change
  * A..D's SIDE, 13 (D5) NAME, 14 (E5) LOOP / SONG (what PLAY plays), 15 (F5) SONG REC, 16 (G5) the SONG page */
 #define SK_PLAY 0u                                       /* the song layer's keys (white key places) */
 #define SK_STORE 4u
-#define SK_SIDE 8u                                       /* (FACTORY) .. 11 */
-#define SK_MODE 13u                                      /* (FACTORY: NAME, LOOP, SONG REC one key to the right) */
+#define SK_SIDE 8u                                       /* (YELL) .. 11 */
+#define SK_MODE 13u                                      /* (YELL: NAME, LOOP, SONG REC one key to the right) */
 #define SK_REC 14u
 #define SK_PAGE 15u
 #define SK_NAME 12u                                     /* (0.9.2) D5: NAME, the slot's rename (EDIT's until 0.9.1) */
@@ -450,7 +450,7 @@ static void song_key(uint32_t p)
         }
     } else if (p < SK_STORE + 4u) {
         section_store(p - SK_STORE);
-    } else if (p >= SK_SIDE && p < SK_SIDE + 4u) {      /* (FACTORY) */
+    } else if (p >= SK_SIDE && p < SK_SIDE + 4u) {      /* (YELL) */
         section_side(p - SK_SIDE);
     } else if (p == SK_MODE) {
         live.mode ^= 1u;
@@ -857,7 +857,7 @@ static const char *const PF_NAME[PF_M1] = {"RPT 1/8", "RPT 1/16", "RPT 1/32", "G
 static const char W_NOTE[16] = {'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'};
 static const char B_NOTE[11] = {'F', 'G', 'A', 'C', 'D', 'F', 'G', 'A', 'C', 'D', 'F'};   /* black keys 1..11: F# G# .. F#5 */
 static const uint8_t PK_BLK[11] = {1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15};   /* a black key: left of white key n */
-enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE, LS_LITE };   /* (FACTORY) LS_LITE: the SIDE key, its take empty */
+enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE, LS_LITE };   /* (YELL) LS_LITE: the SIDE key, its take empty */
 static const char *const GLO_GROUP[4] = {"KICK", "SNARE", "HAT", "PERC"};
 static const char *const TL_NAME[TL_N] = {"CLEAR", "REVERSE", "SHIFT <", "SHIFT >", "RANDOM", "COOK", "BEAT", "CLR AUTO",
     "CLR", "REV", "FILL", "RND"};
@@ -962,7 +962,7 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             }
             return LS_OFF;
         }
-        if (p == LY_SIDE) {                             /* (FACTORY) the take it goes to: on A "SIDE: B", on B "SIDE: A" */
+        if (p == LY_SIDE) {                             /* (YELL) the take it goes to: on A "SIDE: B", on B "SIDE: A" */
             uint32_t on = (trk_alt.on >> song.sel) & 1u;   /* never lit: the keyboard's grey if that take has notes, a */
             str_cpy(nm, on ? "SIDE: A" : "SIDE: B", 12);   /* light one if it is empty (ta_add keeps only non-empty) */
             return busy == LS_DIM ? busy : track_side_full() ? LS_OFF : LS_LITE;
@@ -1018,7 +1018,7 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             nm[6] = (char)('A' + p - SK_STORE);
             return (live.dirty >> (p - SK_STORE)) & 1u ? LS_WAIT : LS_OFF;
         }
-        if (p >= SK_SIDE && p < SK_SIDE + 4u) {         /* (FACTORY) on its side B: lit; none to change to: dim */
+        if (p >= SK_SIDE && p < SK_SIDE + 4u) {         /* (YELL) on its side B: lit; none to change to: dim */
             uint32_t k = p - SK_SIDE;
             str_cpy(nm, "SIDE A", 12);
             nm[5] = (char)('A' + k);
@@ -1043,7 +1043,7 @@ static uint16_t pk_fill(uint32_t st, int blk, int n, uint16_t *ink)
     if (st == LS_HELD) { *ink = T_INK; return T_ACCENT; }
     if (st == LS_SEL || st == LS_WAIT) { *ink = T_INK; return st == LS_WAIT ? ux_mix(T_RAISE, T_THEME, 55) : T_THEME; }
     if (st == LS_MUTE) { *ink = T_INK; return T_KEY; }
-    if (st == LS_LITE) return ux_mix(T_BG, T_TEXT, 34);   /* (FACTORY) the SIDE key: the take it goes to empty */
+    if (st == LS_LITE) return ux_mix(T_BG, T_TEXT, 34);   /* (YELL) the SIDE key: the take it goes to empty */
     if (!n)
         return blk ? T_BG : ux_mix(T_BG, T_TEXT, 7);
     return blk ? ux_mix(T_BG, T_THEME, 34) : ux_mix(T_BG, T_TEXT, 17);

@@ -41,7 +41,15 @@ static struct {
     uint8_t init;
 } eco_fc;
 enum { EF_SHUT = 1, EF_SLEEP = 2, EF_UP = 4 };
-#define ECO_HOP(c) eco_fc.ms[(c) + ECO_N]               /* (FACTORY) the pogo's phase, in the room the 36 slots leave over the 6 used */          /* (0.9.7) the face's: eyes shut (a hit), asleep, looking up */
+#define ECO_HOP(c) eco_fc.ms[(c) + ECO_N]               /* (YELL) the pogo's phase, in the room the 36 slots leave over the 6 used */          /* (0.9.7) the face's: eyes shut (a hit), asleep, looking up */
+/* (YELL 1.5.0) the cast, a track each (the owner's sheets): PUNK (a yellow mohawk), LIBERTY (pink spikes), CHELSEA
+ * (shaved, a fringe), ROCKABILLY (a red quiff), BOB (bangs), GORRO (an orange beanie); 4 bits a track: bit 0 a woman,
+ * bits 1..3 the haircut (ui_yface.c YC_*) */
+#define ECO_CAST_OF(w, h) ((uint32_t)(w) | (uint32_t)(h) << 1)
+#define ECO_CAST (ECO_CAST_OF(0, YC_MOHAWK) | ECO_CAST_OF(1, YC_SPIKES) << 4 | ECO_CAST_OF(1, YC_FRINGE) << 8 | \
+                  ECO_CAST_OF(0, YC_QUIFF) << 12 | ECO_CAST_OF(1, YC_BOB) << 16 | ECO_CAST_OF(0, YC_BEANIE) << 20)
+static const uint16_t ECO_HAIR[ECO_N] = {0xF742u, YF_PINK, 0x8410u, YF_RED, 0x9A66u, YF_ORANGE};   /* (yellow, pink,
+                                                         * grey stubble, red, chestnut, orange) */
 static int eco_off(uint32_t c) { return trk[c].p[P_MUTE] || c >= trk_live; }   /* (muted, or asleep: TRACKS 4) */
 static const genome_t *eco_genome(uint32_t c)
 {
@@ -82,7 +90,7 @@ static uint32_t eco_step(void)
     eco.f0 = ui.frame;
     for (c = 0; c < ECO_N; c++) {
         track_t *t = &trk[c];
-        int32_t v = t->peak * 256 / 7000, r = (c == song.sel ? 9 : 7) * 16, rad, sp;   /* (FACTORY: the head's radius; the punk's body below) */
+        int32_t v = t->peak * 256 / 7000, r = (c == song.sel ? 9 : 7) * 16, rad, sp;   /* (YELL: the head's radius; the punk's body below) */
         if (v > 256) v = 256;
         eco.pen[c] = eco.en[c];
         if (dt) {                                       /* (once a frame: a redraw in the same frame draws the same) */
@@ -104,9 +112,9 @@ static uint32_t eco_step(void)
                                  ((uint16_t)((uint16_t)fm1_ms - eco_fc.ms[c]) < 100u && eco.en[c] > 77 ? EF_SHUT : 0u));
         if (eco.en[c] > 2) eco.tm[c] += dt * (uint32_t)(200 + eco.en[c] * 5);
         else eco.tm[c] += dt * 60u;                     /* (silent: it still breathes, slowly) */
-        if (eco.en[c] > 2 && !eco_off(c))               /* (FACTORY) the pogo's phase: faster as it is louder (16 bits = a hop) */
+        if (eco.en[c] > 2 && !eco_off(c))               /* (YELL) the pogo's phase: faster as it is louder (16 bits = a hop) */
             ECO_HOP(c) = (uint16_t)(ECO_HOP(c) + dt * (uint32_t)(900 + eco.en[c] * 10));
-        r = r * (256 + eco.en[c] * 3 / 10 + (bg_sin(eco.tm[c] / 3u) >> 11)) / 256;   /* (FACTORY: swells to 1.3 x, was 2.2) */
+        r = r * (256 + eco.en[c] * 3 / 10 + (bg_sin(eco.tm[c] / 3u) >> 11)) / 256;   /* (YELL: swells to 1.3 x, was 2.2) */
         eco.r[c] = r;
         rad = r >> 4;
         sp = 256 + eco.en[c] * 6;
@@ -117,7 +125,7 @@ static uint32_t eco_step(void)
             eco.vy[c] = clamp(eco.vy[c], -110, 110);
             eco.sx[c] += eco.vx[c] * sp >> 8;
             eco.sy[c] += eco.vy[c] * sp >> 8;
-            {   /* (FACTORY) the punk's room: the arms to the sides, the crest above the hip, the feet under it */
+            {   /* (YELL) the punk's room: the arms to the sides, the crest above the hip, the feet under it */
                 int32_t wx = rad * 5 / 2 + 6, up = rad * 6 + 2, dn = rad * 17 / 10 + 2;
                 if (eco.sx[c] < wx << 8) { eco.sx[c] = wx << 8; eco.vx[c] = -eco.vx[c]; }
                 if (eco.sx[c] > (232 - wx) << 8) { eco.sx[c] = (232 - wx) << 8; eco.vx[c] = -eco.vx[c]; }
@@ -214,7 +222,17 @@ static void eco_head(uint32_t c, int32_t cx, int32_t cy, int32_t rq, int32_t kx)
     }
     eco_face(cx, cy, rr, 159, en, eco_fc.fl[c]);
 }
-/* (FACTORY) a thick line (Q4): two a half pixel apart */
+/* (YELL 1.5.0) track c's head (ui_yface.c) at (cx, cy) Q4, radius R: its mouth yells with its level, its haircut the
+ * cast's (ECO_CAST), its line col; muted asleep */
+static void eco_yhead(uint32_t c, int32_t cx, int32_t cy, int32_t R, uint16_t col, uint32_t t)
+{
+    int off = eco_off(c);
+    uint32_t fl = eco_fc.fl[c], f = (off ? YF_SLEEP : 0u) | ((fl & EF_SHUT) ? YF_SHUT : 0u) | ((fl & EF_UP) ? YF_UP : 0u) |
+                                   ((ECO_CAST >> (c * 4u)) & 1u ? YF_WOMAN : 0u);
+    yf_head(cx, cy, R, off ? 0 : eco.en[c] * 333 >> 8, (ECO_CAST >> (c * 4u + 1u)) & 7u, off ? yf_c(T_DIM) : col,
+            off ? T_DIM : ECO_HAIR[c], f, t);
+}
+/* (YELL) a thick line (Q4): two a half pixel apart */
 static void pk_limb(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
 {
     og_line(x0, y0, x1, y1, c);
@@ -222,7 +240,7 @@ static void pk_limb(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
 }
 /* an angle in degrees as the 16 bits og_sin takes */
 #define PK_DEG(d) ((uint32_t)(d) * 65536u / 360u)
-/* (FACTORY) track c as a punk at (cx, cy) Q4, the hip, its head of radius R Q4: the being as it was (eco_head, smaller) on a
+/* (YELL) track c as a punk at (cx, cy) Q4, the hip, its head of radius R Q4: the being as it was (eco_head, smaller) on a
  * body that pogoes: it hops as high as it is loud (ECO_HOP's phase: |sin|, a hop each cycle), the legs bent at the ground and
  * straight in the air, the arms thrown up as it leaves it (a hit: fists up); a mohawk of five spikes on the head, long as
  * it is loud, whose tips lag the hop (down as it rises, up as it falls) and the swim; a shadow on the floor. Muted: the
@@ -262,9 +280,15 @@ static void eco_punk(uint32_t c, int32_t cx, int32_t cy, int32_t R)
         og_line(hx - wa, sh, hx + wa, sh, c1);
         og_line(hx - wh, hipy, hx + wh, hipy, c1);
         og_line(hx, sh, hx, hipy, ux_mix(T_BG, c1, 55));
+        if ((ECO_CAST >> (c * 4u)) & 1u) {               /* (YELL) the women: a skirt over the hips */
+            uint16_t sk = off ? T_DIM : yf_c(YF_PINK);
+            for (i = 0; i <= 4; i++)
+                og_line(hx - wh + i * wh / 2, hipy, hx - wh * 150 / 100 + i * wh * 3 / 4, hipy + R * 70 / 100, sk);
+            og_line(hx - wh * 150 / 100, hipy + R * 70 / 100, hx + wh * 150 / 100, hipy + R * 70 / 100, sk);
+        }
         for (d = -1; d <= 1; d += 2) {                   /* the arms: shoulder, elbow, hand; down at the floor, up in the air */
             int32_t sx = hx + d * wa, ay = sh + R * 10 / 100, a1, a2, ex, ey;
-            int32_t ang = (fl & EF_SHUT) && !off ? 150 : 25 + (95 * frac >> 8) + (off ? 0 : (int32_t)(d * (og_sin(ph) >> 11)));
+            int32_t ang = ((fl & EF_SHUT) || en > 150) && !off ? 150 : 25 + (95 * frac >> 8) + (off ? 0 : (int32_t)(d * (og_sin(ph) >> 11)));
             a1 = ang;
             a2 = ang + 40;
             ex = sx + d * (R * 80 / 100 * og_sin(PK_DEG(a1)) >> 15);
@@ -273,23 +297,14 @@ static void eco_punk(uint32_t c, int32_t cx, int32_t cy, int32_t R)
             pk_limb(ex, ey, ex + d * (R * 80 / 100 * og_sin(PK_DEG(a2)) >> 15), ey + (R * 80 / 100 * og_cos(PK_DEG(a2)) >> 15), c1);
         }
     }
-    {   /* the mohawk: five spikes on the head's top, the tips lagging */
-        int32_t len = off ? R * 35 / 100 : R * (65 + en * 85 / 256) / 100, lagy = off ? R / 5 : dhn * amp >> 11, lagx = -(eco.vx[c] * R) >> 9;
-        for (i = -2; i <= 2; i++) {
-            uint32_t a = PK_DEG(i * 22);
-            int32_t bx = hx + (R * og_sin(a) >> 15), by = hy - (R * og_cos(a) >> 15);
-            int32_t l = len * (i == 0 ? 125 : (i == 1 || i == -1) ? 108 : 88) / 100, hw = R * 18 / 100;
-            int32_t tx = bx + (l * og_sin(a) >> 16) + lagx, ty = by - (l * og_cos(a) >> 15) + lagy;
-            og_line(bx - hw, by, tx, ty, c2);
-            og_line(bx + hw, by, tx, ty, c2);
-            og_line(bx, by, tx, ty, c2);
-        }
-    }
-    sy = hy;
-    eco_head(c, hx, sy, R, 1);
+    eco_yhead(c, hx, hy, R, c2, ph + (uint32_t)(eco.vx[c] << 6));
+    (void)sy;
 }
 
-static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq) { eco_head(c, cx, cy, rq, 4); }   /* (the organism, as it was: ROUTES) */
+static void eco_being(uint32_t c, int32_t cx, int32_t cy, int32_t rq)   /* (YELL 1.5.0: ROUTES, the track's punk's head; was its organism, eco_head) */
+{
+    eco_yhead(c, cx, cy, rq, eco.en[c] > 2 ? eco_fc.c2[c] : ux_mix(T_BG, T_TEXT, 75), eco.tm[c]);
+}
 
 /* (0.8.5) a gauge, as the mock-up's: an arc of 270 degrees (from 7:30, clockwise) round (cx, cy) px, radius r, w px
  * thick, the value f (0..1000) in vc over the track tc; antialiased lines (og_line), 24 a turn */
@@ -333,7 +348,7 @@ static void eco_draw(int32_t x0, int32_t y0, int words)
     (void)bg_energy();                                  /* (the output's level kept as it was read: once a frame) */
     char b[16];
     cv_oy = -y0;
-    for (k = 0; k < 22u; k++) {                         /* the cytoplasm: granules drifting */
+    for (k = 0; YELL_FLY && k < 22u; k++) {            /* the cytoplasm: granules drifting (YELL 1.5.0: off, core.h YELL_FLY) */
         uint32_t h = k * 2654435761u;
         int32_t gx = 10 + (int32_t)((h >> 8) % 220u + ui.frame * (1u + (h >> 28)) / 6u) % 220;
         int32_t gy = 6 + (int32_t)(((h >> 16) % (uint32_t)(bot + 6)) + (still ? 0 : (uint32_t)(bg_sin((uint32_t)(ui.frame * 300u + h)) >> 13))) %
@@ -442,10 +457,9 @@ static void graph_home_being(void)
         eco_feat(c, &f, 2);
         if (vx_draw(&trk[c], cx - 73, cy - 56, 146, 112, eco_off(c) ? 0 : eco.en[c]))
             ;                                       /* (0.9.4 / 0.9.6: the engines' own creatures, ui_engvis.c) */
-        else if (eco_off(c))
-            bg_outline(g, &f, bx, by, (30 * 16), 1, eco.tm[c], T_DIM);
-        else
-            being_lines(g, &f, bx, by, (30 * 16) * (256 + eco.en[c] / 3) / 256, eco.en[c], eco.tm[c] + c * 20000u);
+        else                                        /* (YELL 1.5.0: the track's punk's head; was its organism) */
+            eco_being(c, bx, by + 8 * 16, 34 * 16);
+        (void)g; (void)f;
     }
     sound_name(&trk[c], b);
     GFX_HOOK_ALIGN(60, 0, 180, 0, AL_H, "BEING sound name centred");

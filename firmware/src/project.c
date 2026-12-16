@@ -110,7 +110,7 @@
 #define PROJ_LT 4u                             /* the tracks of every format before FUNC */
 #define PROJ_PHYS 2u                           /* project_t.phys: PHYS without DUST and DRUM (see the top) */
 #define PROJ_NAME_LEN 12u                      /* the name: FUN7 bytes PROJ_NAME_OFF.. (the reserved tail's end) */
-#include "trk_side.c"                          /* (FACTORY) the tracks' SIDES: their packed takes */
+#include "trk_side.c"                          /* (YELL) the tracks' SIDES: their packed takes */
 typedef struct {                               /* one track */
     int16_t p[P_COUNT];
     uint8_t engine, preset;
@@ -141,7 +141,7 @@ typedef struct {
     uint8_t pfx_lane[32], pfx_ltgt;            /* the punch-in lane (pfx.c), in FUN9's spare bytes (PROJ_PFX_OFF) */
     uint8_t macro[4];                          /* the macros M1..M4 (mod.c macro_v), 0..127: after the lane's tracks */
     char lyr[NTRK][LYR_LEN];                   /* (0.8.5) VOICE's lyrics (sing.c lyr_txt): FUNC's 'L' 'Y' blocks, "" before */
-    trk_alt_t alt;                             /* (FACTORY) the tracks' other takes (trk_side.c): FUNC's block 'T' 'S', the
+    trk_alt_t alt;                             /* (YELL) the tracks' other takes (trk_side.c): FUNC's block 'T' 'S', the
                                                 * last (firmware before stops there: the rest loads), none before */
     char name[PROJ_NAME_LEN];                  /* the project's name: upper-case ASCII 32..126, 0-padded; "" = none */
     uint32_t sum;
@@ -185,7 +185,7 @@ _Static_assert(sizeof(dx_lane_t[8]) == 88u && PROJ_DX_OFF == 3216u, "the kit's p
 #define G_GX_END G_SLMODE                       /* (0.6.3: the SLICER's globals after them, in their own block) */
 _Static_assert(37u + 1u + (G_GX_END - G_NSTORE) <= 48u, "the new globals in the punch-in block's spare bytes");
 _Static_assert(G_GX_END - G_NSTORE == 10u, "marker 3 holds ten new globals");
-#define PROJ_NP_VB FLT_NP_OLD                    /* (FACTORY) FUNB's parameters: JIANT 0.5's, the last it was written with */
+#define PROJ_NP_VB FLT_NP_OLD                    /* (YELL) FUNB's parameters: JIANT 0.5's, the last it was written with */
 _Static_assert(68u + PROJ_LT * (PROJ_NP_VB + 2u + NSTEP * 9u) + sizeof(chain_config_t) + sizeof(motion_store_t) <= PROJ_PFX_OFF,
                "the punch-in lane after the serialized part");
 typedef struct {                               /* a track of format 4, read only */
@@ -345,7 +345,7 @@ static void proj_phys(project_t *q)
             continue;
         if (drum_from_phys(d->engine, &d->p[P_E0])) {
             d->engine = ENGI_DRUM;
-            d->preset = DRUM_OLD_KIT;                 /* (FACTORY) the kit it had: the factory DRUM-X */
+            d->preset = DRUM_OLD_KIT;                 /* (YELL) the kit it had: the factory DRUM-X */
         }
     }
     q->phys = PROJ_PHYS;
@@ -448,7 +448,7 @@ static void proj_perc(project_t *q)
             continue;
         d->engine = ENGI_DRUM;
         if (d->preset < PROJ_DEF_KEEP)
-            d->preset = DRUM_OLD_KIT;                 /* (FACTORY) the kit it had: the factory DRUM-X */
+            d->preset = DRUM_OLD_KIT;                 /* (YELL) the kit it had: the factory DRUM-X */
         hit |= 1u << k;
     }
     if (!hit)
@@ -557,7 +557,7 @@ static void proj_fm6_init(project_t *q)
     uint32_t t;
     for (t = 0; t < NTRK; t++)
         memcpy(q->fm6[t], FM6_INIT, FM6_PACKED);
-    memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);           /* (FACTORY) the factory DRUM-X, not the start kit */
+    memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);           /* (YELL) the factory DRUM-X, not the start kit */
     q->dx_mute = 0;
     memset(q->dx_mot, 0, sizeof q->dx_mot);
     q->dx_tone = 0;
@@ -586,7 +586,7 @@ static int proj_engines_ok(const project_t *q)
  * (its mode, pattern, rate, depth), the tracks whose SLICER was on go in, the effects' returns not (the old one cut the
  * dry sound before the sends); none on: the bus at its defaults (OFF, everything in) */
 static uint8_t proj_sl_found;                           /* proj_unpack_c read the SLICER's block */
-/* (FACTORY) a project of before HP+LP (np <= FLT_NP_OLD): a track's HP, BP or COMB to its own CUT RES (core.h
+/* (YELL) a project of before HP+LP (np <= FLT_NP_OLD): a track's HP, BP or COMB to its own CUT RES (core.h
  * flt_from_type), the automation and the locks of the old CUT RES with them */
 static uint8_t proj_flt_old;
 static void proj_flt_split(project_t *q)
@@ -760,7 +760,7 @@ static uint32_t proj_name_get(char *d, const uint8_t *s)   /* its length */
 #define PROJC_GX_OFF (PROJC_PFX_OFF + 37u)
 #define PROJC_PMAP ((P_COUNT + 7u) / 8u)
 static uint8_t proj_full;                               /* the last proj_pack failed for room (not for a value) */
-static uint8_t proj_alt_lost;                           /* (FACTORY) .. did not fail, but the tracks' SIDES did not fit */
+static uint8_t proj_alt_lost;                           /* (YELL) .. did not fail, but the tracks' SIDES did not fit */
 static uint32_t proj_alt_size(const project_t *q) { return q->alt.on | q->alt.has ? 6u + q->alt.len : 0u; }
 static int proj_step_empty(const step_t *s)
 {
@@ -1044,7 +1044,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
             }
         }
     }
-    if (proj_alt_size(q)) {                             /* (FACTORY) 'T' 'S', the last: the tracks' other takes, when they fit */
+    if (proj_alt_size(q)) {                             /* (YELL) 'T' 'S', the last: the tracks' other takes, when they fit */
         if (pos + proj_alt_size(q) > PROJC_PFX_OFF)
             proj_alt_lost = 1;
         else {
@@ -1088,7 +1088,7 @@ static int proj_pack_vb(project_store_t *out, const project_t *q)
     memcpy(b + 8, q->g, G_NSTORE * 2u); b[62] = q->sel; b[63] = q->parts; b[64] = q->phys; b[66] = PROJ_NP_VB;
     for (t = 0; t < PROJ_LT; t++) {
         for (i = 0; i < P_COUNT; i++) {
-            if (i >= P_HCUT && i < P_E0) continue;      /* (FACTORY: HP+LP's, none then) */
+            if (i >= P_HCUT && i < P_E0) continue;      /* (YELL: HP+LP's, none then) */
             if (q->t[t].p[i] < -64 || q->t[t].p[i] > 127) return 0;
             b[pos++] = (uint8_t)(q->t[t].p[i] + 64);
         }
@@ -1241,7 +1241,7 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
     if (q->motion.count > MOTION_MAX || pos + q->motion.count * sizeof q->motion.event[0] > room) return 0;
     memcpy(q->motion.event, b + pos, q->motion.count * sizeof q->motion.event[0]);
     pos += q->motion.count * sizeof q->motion.event[0];
-    if (!proj_motion_ids(&q->motion, np)) return 0;     /* (FACTORY) fewer parameters: E0..E7's ids moved up */
+    if (!proj_motion_ids(&q->motion, np)) return 0;     /* (YELL) fewer parameters: E0..E7's ids moved up */
     proj_flt_old = np <= FLT_NP_OLD;
     if (!chain_valid(&q->chain) || !motion_valid(&q->motion)) return 0;
     if (pos + 2u + G_SL_N <= room && b[pos] == 'S' && b[pos + 1u] == 'L') {   /* (0.6.3) the SLICER's globals */
@@ -1344,7 +1344,7 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
             }
         }
     }
-    if (pos + 6u <= room && b[pos] == 'T' && b[pos + 1u] == 'S' && np == P_COUNT) {   /* (FACTORY) the tracks' other takes: */
+    if (pos + 6u <= room && b[pos] == 'T' && b[pos + 1u] == 'S' && np == P_COUNT) {   /* (YELL) the tracks' other takes: */
         uint32_t n = b[pos + 4u] | (uint32_t)b[pos + 5u] << 8;   /* damaged: none, the rest loads */
         if (n <= TRK_ALT_MAX && pos + 6u + n <= room) {
             q->alt.on = b[pos + 2u]; q->alt.has = b[pos + 3u]; q->alt.len = (uint16_t)n;
@@ -1487,7 +1487,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
             if (q->t[t].engine == 3u && q->t[t].p[P_E1] >= 5)
                 q->t[t].p[P_E4] = 64, q->t[t].p[P_E5] = 0;
     if (!va) {
-        memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);       /* (FACTORY) the kit it sounded with: the factory DRUM-X */
+        memcpy(q->dx, DX_KIT_OLD, sizeof q->dx);       /* (YELL) the kit it sounded with: the factory DRUM-X */
         q->dx_mute = 0;
         memset(q->dx_mot, 0, sizeof q->dx_mot);
         q->dx_tone = 0;
@@ -1511,7 +1511,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
 static void proj_legacy_drums(track_t *t)
 {
     static const uint8_t FX_DEF[4] = {0, 24, 28, 36};
-    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT];   /* (FACTORY) the factory DRUM-X */
+    const preset_t *pr = &ENGINES[ENGI_DRUM]->presets[DRUM_OLD_KIT];   /* (YELL) the factory DRUM-X */
     uint32_t i;
     t->eng_req = ENGI_DRUM;
     t->preset = DRUM_OLD_KIT;
@@ -1585,7 +1585,7 @@ static void proj_bound(project_t *q)
     q->sum = proj_sum(q);
 }
 
-/* (FACTORY) section s's SIDES as the flash has them: another side to change to, the one it is on (live.alt, live.sb) */
+/* (YELL) section s's SIDES as the flash has them: another side to change to, the one it is on (live.alt, live.sb) */
 static void sec_scan(uint32_t s)
 {
     uint32_t b = 1u << (s & 3u);
@@ -1597,7 +1597,7 @@ static void sec_scan(uint32_t s)
         st_hdr_t h[2];
         uint32_t obj = proj_obj(s);
         int va = st_head(obj, 0, &h[0]) == 0, vb = st_head(obj, 1, &h[1]) == 0;
-        if (va && vb && h[0].len && h[1].len)       /* (FACTORY: an empty record is no side) */
+        if (va && vb && h[0].len && h[1].len)       /* (YELL: an empty record is no side) */
             live.alt |= (uint8_t)b;
         if ((va || vb) && h[vb && (!va || (h[1].seq != h[0].seq && h[1].seq - h[0].seq < 0x80000000u))].rsv[0] == ST_MARK_B)
             live.sb |= (uint8_t)b;
@@ -1703,7 +1703,7 @@ static void project_capture(project_t *p)
             }
     }
     memcpy(p->pfx_lane, pfx_lane, sizeof p->pfx_lane);
-    alt_copy(&p->alt, &trk_alt);                        /* (FACTORY) the tracks' other takes */
+    alt_copy(&p->alt, &trk_alt);                        /* (YELL) the tracks' other takes */
     p->pfx_ltgt = pfx_ltgt;
     memcpy(p->macro, macro_v, sizeof p->macro);
     for (i = 0; i < NTRK; i++)                          /* (0.8.5) VOICE's lyrics */
@@ -1722,7 +1722,7 @@ static int project_save_as(uint32_t slot, const char *name)
         ui_message("STOP TO SAVE");                     /* sequencer (storage_hw.c): only while stopped */
         return 1;
     }
-    (void)sec_flush(slot & 3u);                         /* (FACTORY) a side just changed: in flash first */
+    (void)sec_flush(slot & 3u);                         /* (YELL) a side just changed: in flash first */
     project_capture(p);
     if (name) {
         memset(p->name, 0, sizeof p->name);
@@ -1744,7 +1744,7 @@ static int project_save_as(uint32_t slot, const char *name)
         live.cur = (int8_t)(slot & 3u);                 /* (0.6.12: the section playing, SAVE > PROJECT shows it) */
         live.dirty &= (uint8_t)~(1u << (slot & 3u));    /* (stored in flash now) */
         ui_message("SAVED");
-        if (proj_alt_lost) str_cpy(ui.msg2, "NO ROOM FOR T SIDES", sizeof ui.msg2);   /* (FACTORY) */
+        if (proj_alt_lost) str_cpy(ui.msg2, "NO ROOM FOR T SIDES", sizeof ui.msg2);   /* (YELL) */
         return 0;
     }
 #endif
@@ -1778,7 +1778,7 @@ static int project_rename(uint32_t slot, const char *name)
         ui_message("STOP TO SAVE");
         return 1;
     }
-    (void)sec_flush(slot & 3u);                         /* (FACTORY) */
+    (void)sec_flush(slot & 3u);                         /* (YELL) */
     if (!proj_import(p, &proj_slot[slot & 3u], sizeof(project_store_t))) {
         ui_message("EMPTY SLOT");
         return 1;
@@ -1788,7 +1788,7 @@ static int project_rename(uint32_t slot, const char *name)
     proj_wire_gen++;
     if (!proj_pack(&proj_wire, p)) { ui_message(proj_full ? "SECTION FULL" : "SAVE FORMAT ERROR"); return 2; }
 #if FELUCCA_FLASH
-    if (flash_ok) {                                     /* (FACTORY: the side it is on renamed, the other one kept) */
+    if (flash_ok) {                                     /* (YELL: the side it is on renamed, the other one kept) */
         char nm[PROJ_NAME_LEN];
         int rc;
         memcpy(nm, p->name, sizeof nm);
@@ -1860,7 +1860,7 @@ static void sound_put(project_t *p, uint32_t k)
         fm6_adopt(k % NTRK);
     }
     if (e == ENGI_DRUM) {
-        memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_OLD, sizeof dx_kit);   /* (FACTORY: no kit: an old one's) */
+        memcpy(dx_kit, dx_kit_ok(p->dx) ? p->dx : DX_KIT_OLD, sizeof dx_kit);   /* (YELL: no kit: an old one's) */
         memcpy(dx_mot, p->dx_mot, sizeof dx_mot);
         dx_tone = p->dx_tone;
         dx_hands = p->dx_hands & 15u;
@@ -1913,7 +1913,7 @@ static int project_restore_runtime(const project_t *input)
     memcpy(dx_snd, p->dx_snd, sizeof dx_snd);           /* (0.6.48: its SENDs) */
     memcpy(dx_lay, p->dx_lay, sizeof dx_lay);           /* (0.6.49: its LAYERs) */
     fg_load(p);                                         /* (0.6.52: its FUGUE) */
-    alt_copy(&trk_alt, &p->alt);                        /* (FACTORY) its tracks' other takes */
+    alt_copy(&trk_alt, &p->alt);                        /* (YELL) its tracks' other takes */
     memcpy(pfx_lane, p->pfx_lane, sizeof pfx_lane);    /* (the section's punch-in lane) */
     pfx_ltgt = p->pfx_ltgt > 2u ? 0u : p->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -2021,7 +2021,7 @@ static void system_init(void)
     memcpy(dx_snd, DX_SND_DEF, sizeof dx_snd);          /* (genres) the start kit's SENDs: the snare into the reverb */
     memcpy(dx_lay, DX_LAY_DEF, sizeof dx_lay);
     memset(fg_set, 0, sizeof fg_set);                   /* (0.6.52) no FUGUE */
-    trk_alt.len = trk_alt.on = trk_alt.has = 0;         /* (FACTORY) no SIDES */
+    trk_alt.len = trk_alt.on = trk_alt.has = 0;         /* (YELL) no SIDES */
     live_return((1u << NTRK) - 1u);                     /* (0.9.11) no LIVE modifier (ui_live.c) */
     dx_mute_set(0);
     fm6_init();
@@ -2048,7 +2048,7 @@ static void system_init(void)
  * SOUND: the engine's eight values and the filter, its envelope, DEC, REL and the sends (never LEVEL, PAN, MUTE; FM6's
  * SLOT stays); a list value now and then. PATTERN: notes up / down the scale, accents, a note added off the beat or
  * one taken (never on a beat); DRUM: hits on and off, never the kick. GLO + A4 freezes them all; main loop only */
-static project_store_t mut_anchor;                      /* (FACTORY: .bss, was the pool: the SIDES took its room) */
+static project_store_t mut_anchor;                      /* (YELL: .bss, was the pool: the SIDES took its room) */
 static struct { uint8_t ok, playing, moved, ask, stale; uint32_t en, done, sig[NTRK]; } mut;   /* sig: each track's steps
                                                          * as the anchor or the last mutation left them (0.6.68); (0.9.3)
                                                          * moved: the tracks mutated since the anchor, ask: those turned
@@ -2317,7 +2317,7 @@ static void mutate_poll(void)
     for (k = 0; k < NTRK; k++)
         mut.sig[k] = steps_sig(&trk[k]);
 }
-static uint8_t undo_nalt;                               /* (FACTORY) .. without the tracks' SIDES (no room): UNDO keeps them as they are */
+static uint8_t undo_nalt;                               /* (YELL) .. without the tracks' SIDES (no room): UNDO keeps them as they are */
 static void undo_mark(void)
 {
     project_capture(&proj_scratch);
@@ -2407,7 +2407,7 @@ static void persist_boot(void)                    /* before settings_init / pane
     uint32_t id = FL_FAR(fl_jedec_ram)();
     flash_ok = FELUCCA_SMK_FLASH && FL_JEDEC_OK(id);
 #else
-    {                                                   /* (FACTORY, from JIANT V10.6z ac455d65) a 1 MiB part, else
+    {                                                   /* (YELL, from JIANT V10.6z ac455d65) a 1 MiB part, else
                                                          * stay RAM-only: Puya's 0x856014, or 0xB36014 (another
                                                          * maker's, the same type and capacity) in the units sold from
                                                          * late 2026 (the logo on the front). The driver uses only
@@ -2441,7 +2441,7 @@ static void persist_boot(void)                    /* before settings_init / pane
         for (i = 0; i < 4u; i++)
             if (!proj_import(&proj_scratch, &proj_slot[i], sizeof(project_store_t)))
                 proj_fetch(i);
-        for (i = 0; i < 4u; i++)                   /* (FACTORY: the RAM copies a reset keeps: their SIDES too) */
+        for (i = 0; i < 4u; i++)                   /* (YELL: the RAM copies a reset keeps: their SIDES too) */
             sec_scan(i);
     }
     song_index_boot();                             /* the current song's rows */
@@ -2477,7 +2477,7 @@ static uint32_t lib_scan(uint32_t n, char *b)
             continue;
         c = vb && (!va || (hb.seq != ha.seq && hb.seq - ha.seq < 0x80000000u));
         if (!(c ? hb.len : ha.len))
-            continue;                               /* (FACTORY) an empty record (a backup's empty section): not stored */
+            continue;                               /* (YELL) an empty record (a backup's empty section): not stored */
         m |= 1u << k;
         if (!k && (c ? hb.len : ha.len) == PROJ_STORE_SIZE) {
             uint8_t nm[PROJ_NAME_LEN];
@@ -2582,7 +2582,7 @@ static uint32_t autosave_sig(void)
     h = as_mix(h, &motion, sizeof motion);
     h = as_mix(h, &chain_config, sizeof chain_config);
     h = as_mix(h, lyr_txt, sizeof lyr_txt);             /* (0.8.5) VOICE's lyrics */
-    if (trk_alt.on | trk_alt.has)                       /* (FACTORY) the tracks' other takes */
+    if (trk_alt.on | trk_alt.has)                       /* (YELL) the tracks' other takes */
         h = as_mix(h, &trk_alt, __builtin_offsetof(trk_alt_t, b) + trk_alt.len);
     return as_mix(h, proj_name, sizeof proj_name);
 }

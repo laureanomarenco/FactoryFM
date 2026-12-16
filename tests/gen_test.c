@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant)
  * JIANT (0.6.91) the song generator (firmware/src/gen.c) measured, on the host build of the UI tests.
- * (FACTORY) GEN, its screen and the whole piece it made are removed: what is left is the core SEQ + SELECT dices a
+ * (YELL) GEN, its screen and the whole piece it made are removed: what is left is the core SEQ + SELECT dices a
  * track's sequence with (gen.c dice_seq). Measured here on the power-on project: each track diced 20 times, every note
  * in the track's scale, the same sequence twice running rarely, the DRUM track's hits on the lanes (no step RATCH on a
  * kit); EDIT + SELECT never the same preset twice running; HOME + SELECT opens nothing, HOME has no GEN pages.
@@ -66,13 +66,13 @@ int main(void)
         for (pr = 0; pr < 30u; pr++) { host_ticks += 700000u; sound_dice_of(&trk[1], 1); rep += trk[1].preset == last; last = trk[1].preset; }
         bad += gcheck("EDIT + SELECT: never the same preset twice running (FM6 x 30)", !rep);
     }
-    {   /* (FACTORY) no GEN: HOME's pages ECO MACROS BEING ROUTES; HOME + SELECT opens nothing */
+    {   /* (YELL) no GEN: HOME's pages ECO MACROS BEING ROUTES; HOME + SELECT opens nothing */
         uint32_t n = 0;
         uint8_t v[16];
         ui_power_on();
         n = nav_list(SEC_HOME, v);
         held_turn(B_HOME, 1); frames(400);
-        bad += gcheck("(FACTORY) HOME: four pages, no GEN; HOME + SELECT opens nothing", n == 4u && !ui.confirm);
+        bad += gcheck("(YELL) HOME: four pages, no GEN; HOME + SELECT opens nothing", n == 4u && !ui.confirm);
     }
     printf(bad ? "gen: %d FAILED\n" : "gen: all passed\n", bad);
     return bad ? 1 : 0;

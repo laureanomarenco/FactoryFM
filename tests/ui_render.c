@@ -1243,7 +1243,7 @@ static void setup(int s)
         break;
     }
     case S_ED_FILTER: go_title("FILTER"); TSEL->p[P_E5] = 90; break;   /* (0.8.5) EDIT's lens: TONE, FILTER (ANALOG) */
-    case S_ED_HPLP: go_title("HP+LP"); TSEL->p[P_HCUT] = 40; TSEL->p[P_HRES] = 70; TSEL->p[P_E4] = 92; TSEL->p[P_E5] = 50;   /* (FACTORY) */
+    case S_ED_HPLP: go_title("HP+LP"); TSEL->p[P_HCUT] = 40; TSEL->p[P_HRES] = 70; TSEL->p[P_E4] = 92; TSEL->p[P_E5] = 50;   /* (YELL) */
         TSEL->p[P_FTYPE] = 2; ui.hot_col = 0; ui.hot_t = 30; break;
     case S_ED_HPLP_OFF: eng(7); go_title("HP+LP"); break;
     case S_ED_FILTER_COMB: go_title("FILTER"); TSEL->p[P_FTYPE] = 3; TSEL->p[P_BCUT] = 70; TSEL->p[P_BRES] = 80; TSEL->p[P_HCUT] = 40; break;
@@ -1488,14 +1488,14 @@ static void setup(int s)
         ui.hot_col = 0; ui.hot_t = 30; break;
     case S_EDIT_DRUM: eng(ENGI_DRUM); go_home(); dx_mute_set(DXM_LANE(2) | DXM_LANE(6)); ui.layer = LAYER_EDIT; break;
     case S_EDIT_USER: song.playing = 0; eng(7); up_store(6, "MY LONG WHEEL NAME"); up_load(6); favorite_set(NENGINES, 6, 1);
-        TSEL->step[0] = (step_t){{64}, 1, ST_NOTE, 0, 96, 0, 0}; track_side();   /* (FACTORY: on B, "SIDE: A" with notes) */
+        TSEL->step[0] = (step_t){{64}, 1, ST_NOTE, 0, 96, 0, 0}; track_side();   /* (YELL: on B, "SIDE: A" with notes) */
         go_home(); ui.layer = LAYER_EDIT; break;
     case S_LAYER_HINT: go_page(GR_TRK); ui.msg_t = 0; layer_tap(LAYER_GLO); break;
     /* #83: locked open by a double tap (the lock after the header's name): EDIT and FX */
     case S_LAYER_LOCK: go_title("ENV"); ui.layer = LAYER_EDIT; break;   /* (TONIC: no lock; the map as held) */
     case S_LAYER_LOCK_FX: go_title("ENV"); ui.layer = LAYER_FX; break;
     /* JIANT: the song layer, section B playing, SONG mode, SONG REC on; then a quick chain being tapped */
-    case S_LAYER_SONG: go_home(); ui.layer = LAYER_SAVE; live.cur = 1; live.mode = 1; live.srec = 2; live.dirty = 4; live.alt = 7; live.sb = 2; break;   /* (FACTORY: SIDES) */
+    case S_LAYER_SONG: go_home(); ui.layer = LAYER_SAVE; live.cur = 1; live.mode = 1; live.srec = 2; live.dirty = 4; live.alt = 7; live.sb = 2; break;   /* (YELL: SIDES) */
     case S_LAYER_SONG_CHAIN:
         go_home(); ui.layer = LAYER_SAVE; live.cur = 0; live.req = 2;
         lys.nqc = 4; lys.qc[0] = 0; lys.qc[1] = 1; lys.qc[2] = 1; lys.qc[3] = 2;
@@ -1671,7 +1671,7 @@ static void setup(int s)
         ui.msg_t = 0;
         break;
     }
-    case S_FXL_COMP: case S_FXL_COMP_OFF:               /* (FACTORY) FX > COMP: 60 %, SPEED 40 %, the level now on it */
+    case S_FXL_COMP: case S_FXL_COMP_OFF:               /* (YELL) FX > COMP: 60 %, SPEED 40 %, the level now on it */
         if (s == S_FXL_COMP) {
             TSEL->p[P_COMP] = 127 - 76; TSEL->p[P_CSPD] = 51;
             comp_lv[song.sel % NTRK] = COMP_FS - 300; comp_gr[song.sel % NTRK] = 260; song.playing = 1; TSEL->peak = 9000;
@@ -1701,7 +1701,7 @@ static void setup(int s)
         ui.uslot = 0; ui.song_row = 0; ui.msg_t = 0; ui.frame += 7u;   /* (the sections' cache read again) */
         if (s == S_SAVE_LIB) { nav_scene(SEC_SAVE, "PROJECTS"); ui.act = 4; }
         else if (s == S_SAVE_TOOLS) { nav_scene(SEC_SAVE, "TOOLS"); ui.act = 1; }
-        else if (s == S_SAVE_PROJ) { nav_scene(SEC_SAVE, "SECTIONS"); ui.act = 4; live.alt = 7; live.sb = 2; }   /* (FACTORY: SIDES) */
+        else if (s == S_SAVE_PROJ) { nav_scene(SEC_SAVE, "SECTIONS"); ui.act = 4; live.alt = 7; live.sb = 2; }   /* (YELL: SIDES) */
         else if (s == S_SAVE_ARR) nav_scene(SEC_SAVE, "ARRANGE");
         else if (s == S_SAVE_SOUND) { nav_scene(SEC_SAVE, "USER"); ui.act = 4; }
         else nav_scene(SEC_SAVE, "PRESETS");
@@ -1914,7 +1914,7 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = FELUCCA_VERSION;   /* (FACTORY: under the name, itself drawn as shapes; the credits live in ABOUT) */
+        static const char WANT[] = FELUCCA_VERSION;   /* (YELL: under the name, itself drawn as shapes; the credits live in ABOUT) */
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
@@ -2344,6 +2344,19 @@ static void al_table(void)
             al_count, al_nst, al_fail, al_lost);
 }
 
+/* (YELL) UR_ONLY's list, names split by commas */
+static int only_has(const char *list, const char *n)
+{
+    size_t l = strlen(n);
+    for (const char *p = list; *p; ) {
+        const char *e = strchr(p, ',');
+        size_t k = e ? (size_t)(e - p) : strlen(p);
+        if (k == l && !strncmp(p, n, l)) return 1;
+        if (!e) break;
+        p = e + 1;
+    }
+    return 0;
+}
 int main(int argc, char **argv)
 {
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
@@ -2407,6 +2420,8 @@ int main(int argc, char **argv)
             uint32_t k;
             if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
                 continue;                           /* (DIGITAL's own screens: FELUCCA_FM4=1 only) */
+            if (getenv("UR_ONLY") && !only_has(getenv("UR_ONLY"), S_NAME[s]))
+                continue;                           /* (YELL) UR_ONLY=a,b,c: those screens only, the first pass only */
             snprintf(name, sizeof name, "%s/%s", UI_PALETTES[p].name, S_NAME[s]);
             cur_name = name;
             setup((int)s);
@@ -2419,6 +2434,10 @@ int main(int argc, char **argv)
             for (k = 0; k < sizeof SHOW / sizeof SHOW[0]; k++)
                 if (!strcmp(UI_PALETTES[p].name, SHOW[k])) write_ppm(out, SHOW[k], S_NAME[s]);
         }
+    if (getenv("UR_ONLY")) {                        /* (YELL) a quick look: the screens asked for, linted, then out */
+        printf("ui_render: UR_ONLY: %u lint findings\n", nfind);
+        return nfind != 0;
+    }
     {   /* STYLE LINE (gfx.c ST_*): every screen in every palette, linted (GREY: gray, MONO: neutral); GREY MONO NIGHT
          * PAPER as OUTDIR/ppm/<STYLE>_<PALETTE>_<screen>.ppm (ui_render.py: sheet_<STYLE>_<PALETTE>.png) */
         static const char *const ST_N[2] = {"FLAT", "LINE"}, *const ST_PAL[] = {"GREY", "MONO", "NIGHT", "PAPER"};

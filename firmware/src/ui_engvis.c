@@ -108,7 +108,7 @@ static struct {
 /* DRUM-X's beings in the thermal ramp of the mock-up the kit was chosen from (cyan blue violet red orange yellow white:
  * the 0.6's, the JIANT palette); every other palette as the beings (bg_col) */
 static const uint8_t VK_HP[8] = {0, 26, 51, 82, 118, 154, 200, 255};
-static const uint16_t VK_HC[8] = {0x29ADu, 0x42B3u, 0x5D1Bu, 0x7DAAu, 0xF742u, 0xEC63u, 0xE2B2u, 0xFFFFu};   /* (FACTORY: the
+static const uint16_t VK_HC[8] = {0x29ADu, 0x42B3u, 0x5D1Bu, 0x7DAAu, 0xF742u, 0xEC63u, 0xE2B2u, 0xFFFFu};   /* (YELL: the
                                                          * cover's indigo sky green yellow orange magenta, white) */
 static uint16_t vx_col(int32_t h)
 {
@@ -1852,7 +1852,7 @@ static VX_CODE void vx_lofi(const track_t *t, const int32_t *A, int32_t en_home)
     L.tr = BF ? 0 : p[P_E7];
     L.loop = BF ? p[P_E7] : 0;
     L.lp = L.loop > 2 ? 8 >> (L.loop * 4 / 127 < 3 ? L.loop * 4 / 127 : 3) : 8;
-    L.ft = p[P_FTYPE] > 1 ? p[P_FTYPE] & 3 : p[P_HCUT] > 24;   /* (FACTORY) BP, COMB; else the high-pass up as the HP looked */
+    L.ft = p[P_FTYPE] > 1 ? p[P_FTYPE] & 3 : p[P_HCUT] > 24;   /* (YELL) BP, COMB; else the high-pass up as the HP looked */
     L.cut = p[P_FCUT];
     L.res = p[P_FRES];
     L.dist = p[P_DIST];

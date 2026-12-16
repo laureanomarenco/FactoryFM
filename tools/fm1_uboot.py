@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# (FACTORY) FactoryFM's own tool.
+# (YELL) FactoryFM's own tool.
 # The UBOOT1.00 / LoaderV2 protocol as rescue/firmware/src/jieli_uboot.c has it (a fork of Leo Kuroshita's FM-1
 # Transporter, MIT), itself ported from kagaimiq's jl-uboot-tool (MIT); the .fwsc parsing as rescue/builder.js
 # (after Quixotic7's MvaveFM1Unbricker, MIT).

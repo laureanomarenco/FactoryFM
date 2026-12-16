@@ -152,7 +152,7 @@ static void host_legacy_sample_perc(track_t *t)
 }
 /* the drums of the render tests: DRUM's kit (the power-on track 4; until 1.0.2 these used SAMPLE PERC) */
 static void host_drums(track_t *t) { host_preset(t, ENGI_DRUM, 0); }
-/* (FACTORY) JIANT's preset numbers and its factory DRUM-X kit, for the tests measured on them: the genre presets
+/* (YELL) JIANT's preset numbers and its factory DRUM-X kit, for the tests measured on them: the genre presets
  * come first in ANALOG, PHASE, DRUM and NOISE (engines.c *_NGEN), the start kit is POST PUNK (DX_KIT_DEF) */
 static uint32_t host_old_pi(uint32_t e, uint32_t pi)
 {

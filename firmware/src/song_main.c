@@ -90,7 +90,7 @@ static int song_stage(uint32_t s, uint32_t row)
     memcpy(sec_stage.pfx_lane, p->pfx_lane, sizeof sec_stage.pfx_lane);
     memcpy(sec_stage.slg, &p->g[G_SLMODE], sizeof sec_stage.slg);   /* (0.6.3) the section's SLICER */
     sec_stage.pfx_ltgt = p->pfx_ltgt > 2u ? 0u : p->pfx_ltgt;
-    alt_copy(&sec_stage.alt, &p->alt);                /* (FACTORY) its tracks' other takes */
+    alt_copy(&sec_stage.alt, &p->alt);                /* (YELL) its tracks' other takes */
     sec_stage.row = (uint8_t)row;
     sec_stage.section = (uint8_t)(s & 3u);
     RING_PUBLISH();
@@ -200,17 +200,17 @@ static void section_store(uint32_t s)
         return;
     }
     proj_wire_gen++;
-    if (!((live.swap >> s) & 1u) || memcmp(&proj_slot[s], &proj_wire, sizeof proj_slot[s]))   /* (FACTORY: the side just */
+    if (!((live.swap >> s) & 1u) || memcmp(&proj_slot[s], &proj_wire, sizeof proj_slot[s]))   /* (YELL: the side just */
         live.dirty |= (uint8_t)(1u << s);             /* changed to, stored as it is: nothing new) */
     memcpy(&proj_slot[s], &proj_wire, sizeof proj_slot[s]);
     live.cur = (int8_t)s;
     if ((live.dirty >> s) & 1u)
-        live.sb &= (uint8_t)~(1u << s);               /* (FACTORY) the new one is side A, the one it replaced side B */
+        live.sb &= (uint8_t)~(1u << s);               /* (YELL) the new one is side A, the one it replaced side B */
     ui_say("STORED ", b);
     if (proj_alt_lost)
         str_cpy(ui.msg2, "NO ROOM FOR T SIDES", sizeof ui.msg2);
 }
-/* (FACTORY) SAVE held, G4 A4 B4 C5: section s changes sides, between what it holds and what it held before its last save
+/* (YELL) SAVE held, G4 A4 B4 C5: section s changes sides, between what it holds and what it held before its last save
  * (storage.c st_other). The one playing goes in as a jump does (stopped: now; playing: on the next bar; UNDO: the
  * music as it was); another only waits for its turn. While playing the change is RAM's, in flash once stopped
  * (sec_flush) */
@@ -279,9 +279,9 @@ static void section_side(uint32_t s)
     (void)bit;
     ui_message("NO FLASH");
 }
-/* (FACTORY) the selected track's other take (the one EDIT + A3 goes to) has notes: only a non-empty one is kept */
+/* (YELL) the selected track's other take (the one EDIT + A3 goes to) has notes: only a non-empty one is kept */
 static int track_side_full(void) { return ta_find(&trk_alt, song.sel) >= 0; }
-/* (FACTORY) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
+/* (YELL) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
  * (none yet: an empty one, to record): stopped or playing, REC as it is. Again: back */
 static void track_side(void)
 {

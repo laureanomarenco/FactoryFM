@@ -219,7 +219,7 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
-/* (FACTORY) FX > COMP: each part's compressor, after DIST. COMP (P_COMP, stored 127 - it: 127, every project and preset
+/* (YELL) FX > COMP: each part's compressor, after DIST. COMP (P_COMP, stored 127 - it: 127, every project and preset
  * before it, off) lowers the threshold from -1.5 to -28.5 dB under the part's full scale and raises the ratio from 2:1 to
  * 6:1 with it, a 6 dB soft knee; the level made up by half the reduction at full scale. SPEED (P_CSPD): attack 25 .. 0.5
  * ms, release 400 .. 40 ms. A peak follower a block (CTL samples), the gain worked out in log2 (Q8, 256 an octave:
@@ -2039,7 +2039,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         if ((duck_g0 < 32767 || duck_g1 < 32767) && ENGINES[t->engine] != &ENG_DRUM)   /* DUCK: the kick's */
             lq = duck_ramp(l0 >> 8, mp_lvl[ti] >> 8, &dl);
         track_dist(t, b, n);
-        track_comp(t, b, n);                            /* (FACTORY) FX > COMP */
+        track_comp(t, b, n);                            /* (YELL) FX > COMP */
 #if FELUCCA_HOST_POWER
         smp_track_tap(ti, b, n);                        /* (ports/) the recorder's track source */
 #endif

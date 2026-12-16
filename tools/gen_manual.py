@@ -32,7 +32,7 @@ SHOTS = OUT / 'shots'
 
 # the screen each page of the map opens (tests/ui_render.c's scene names; the breadcrumb of each checked by hand)
 PAGE_SHOT = {
-    'HOME': {'ECO': 'home', 'MACROS': 'home_macros', 'BEING': 'home_being', 'ROUTES': 'home_routes'},   # (FACTORY: GEN removed)
+    'HOME': {'ECO': 'home', 'MACROS': 'home_macros', 'BEING': 'home_being', 'ROUTES': 'home_routes'},   # (YELL: GEN removed)
     'CE_SYN': {'EDIT 1': 'edit_analog', 'EDIT 2': 'v6_analog_sqr', 'FILTER': 'ed_filter', 'MORPH': 'morph',
                'VOICE': 'voice', 'VOICE 2': 'ed_voice2', 'WORDS': 'words', 'FOCUS': 'ed_focus',
                'RETRIG': 'pg_retrig', 'ROTOR': 'pg_rotor'},

@@ -54,7 +54,7 @@ static track_t *kitx(int16_t morph, int16_t tune)
     host_tracks_init();
     lev_env = 0; lev_g = lev_cur = 32768; lev_dg = 0; lim_env = LIM_T;   /* (0.5.1: the slow leveler from rest each time) */
     memset(mp_seen, 0, sizeof mp_seen); memset(dist_w, 0, sizeof dist_w);   /* (0.6.8: the parts' LEVEL / PAN / DST blend from rest too) */
-    host_preset(t, ENGI_DRUM, DRUM_OLD_KIT);         /* (FACTORY: the factory DRUM-X; its kit set once, main) */
+    host_preset(t, ENGI_DRUM, DRUM_OLD_KIT);         /* (YELL: the factory DRUM-X; its kit set once, main) */
     t->p[P_E0] = morph;
     t->p[P_E1] = tune;
     for (i = 0; i < 4u; i++)
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
     char nm[64];
     uint32_t l, i;
     int ok;
-    host_jiant_kit();                                  /* (FACTORY) the factory DRUM-X kit, not the start one (POST PUNK) */
+    host_jiant_kit();                                  /* (YELL) the factory DRUM-X kit, not the start one (POST PUNK) */
 
     /* 1 */
     for (l = 0; l < 8u; l++) {

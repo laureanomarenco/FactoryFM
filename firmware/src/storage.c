@@ -315,7 +315,7 @@ static int st_put(uint32_t obj, const void *src, uint32_t len, uint32_t to, uint
     return 0;
 }
 #define ST_MARK_NONE 0xFFFFFFFFu
-#define ST_MARK_B 0xFFFFFFFEu                  /* (FACTORY) a section's current copy is its SIDE B (st_side_save) */
+#define ST_MARK_B 0xFFFFFFFEu                  /* (YELL) a section's current copy is its SIDE B (st_side_save) */
 
 /* save into copy `to` (0 A, 1 B; -1: the one that is not the current copy, as st_save) */
 static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
@@ -332,7 +332,7 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
 
 static int st_save(uint32_t obj, const void *src, uint32_t len) { return st_save_to(obj, src, len, -1); }
 
-/* (FACTORY) src as the object's only copy: written over the other copy, then the old current one erased (a power cut
+/* (YELL) src as the object's only copy: written over the other copy, then the old current one erased (a power cut
  * between: both valid, the new one current). len 0: none, both copies erased. A backup's restored section: no side B of
  * what the flash held before it, and an empty one not a stored section */
 static int st_save_only(uint32_t obj, const void *src, uint32_t len)
@@ -349,7 +349,7 @@ static int st_save_only(uint32_t obj, const void *src, uint32_t len)
     return c < 0 ? -7 : st_erase(st_sector(obj, (uint32_t)(c ^ 1)));
 }
 
-/* (FACTORY) A section's SIDES: the copy that is not the current one is what the section held before its last save, so
+/* (YELL) A section's SIDES: the copy that is not the current one is what the section held before its last save, so
  * it is its SIDE B, at no cost in flash. A save (st_save) writes over it: the new one is side A, the one it replaced
  * side B. Changing sides makes the older copy the newest again, marked (ST_MARK_B: only a label, firmware before
  * reads the store as ever). */

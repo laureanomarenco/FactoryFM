@@ -593,7 +593,7 @@ static int page_visible(uint32_t i)
         return trk_engp(TSEL) == &ENG_LOFI && TSEL->p[P_E1] >= RW_BYTE;
     if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] == P_FTYPE)   /* (JIANT 0.5) FILTER: ANALOG's, or the part's */
         return (trk_eng(TSEL) == ENGI_ANALOG) == (PAGES[i].id[3] == P_E6);
-    if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] == P_HCUT)   /* (FACTORY) HP+LP: the same */
+    if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] == P_HCUT)   /* (YELL) HP+LP: the same */
         return (trk_eng(TSEL) == ENGI_ANALOG) == (PAGES[i].id[2] == P_E4);
     return !(PAGES[i].fam == FAM_EDIT && PAGES[i].id[0] >= P_FM1_ATK &&
              PAGES[i].id[0] <= P_FM4_LEVEL) || (FELUCCA_FM4 && trk_eng(TSEL) == ENGI_DIGITAL);
@@ -634,7 +634,7 @@ static uint32_t fx_page(const char *title)
 }
 static int32_t fx_trk_k(uint32_t i)                     /* page i's place among TRACK's pages, -1 none */
 {
-    static const char *const FX_TRK[4] = {"FX", "DIST", "AUTO PAN", "COMPRESS"};   /* (FACTORY: COMPRESS) */
+    static const char *const FX_TRK[4] = {"FX", "DIST", "AUTO PAN", "COMPRESS"};   /* (YELL: COMPRESS) */
     uint32_t k;
     for (k = 0; k < 4u; k++)
         if (PAGES[i].fam == FAM_FX && str_eq(PAGES[i].title, FX_TRK[k]))
@@ -1445,7 +1445,7 @@ static uint32_t drum_elsewhere(const track_t *t)
             return k + 1u;
     return 0;
 }
-/* (FACTORY) a factory sound's starting LEVEL (engines.c preset_level): from one factory sound to another a part's LEVEL
+/* (YELL) a factory sound's starting LEVEL (engines.c preset_level): from one factory sound to another a part's LEVEL
  * moves by the difference of theirs, so the new sound comes in as loud as the old one did (the part's own trim kept);
  * engine change then preset add up (A to B to C moves it as A to C). Off (LEVEL 0) stays off; a user preset keeps its
  * LEVEL as before (upreset.c up_load: param_kept), and from one the LEVEL is left as it is */
@@ -1459,7 +1459,7 @@ static void lvl_follow(track_t *t, int32_t was)
 }
 static void apply_preset(uint32_t pi)                 /* the selected track's sound (browsing, the editor, PROGRAM CHANGE) */
 {
-    int32_t was = lvl_was(TSEL);                      /* (FACTORY) */
+    int32_t was = lvl_was(TSEL);                      /* (YELL) */
     apply_preset_to(TSEL, pi);
     lvl_follow(TSEL, was);
     if (trk_eng(TSEL) == ENGI_DRUM) {      /* (0.7.2) DRUM: the preset is a factory kit, into the section's kit
@@ -1478,7 +1478,7 @@ static void apply_preset(uint32_t pi)                 /* the selected track's so
 }
 static void set_engine(uint32_t ei)
 {
-    int32_t was = lvl_was(TSEL);                      /* (FACTORY) its LEVEL follows the sound */
+    int32_t was = lvl_was(TSEL);                      /* (YELL) its LEVEL follows the sound */
     set_engine_of(TSEL, ei);
     lvl_follow(TSEL, was);
 }
@@ -1512,7 +1512,7 @@ static void power_sound_of(track_t *t, uint32_t i)
     apply_preset_to(t, TRK_DEF[i % NPART][1]);
     for (k = 0; k < 4u; k++)
         t->p[P_DIST + k] = 0;
-    t->p[P_LEVEL] = (int16_t)preset_level(trk_eng(t), t->preset);   /* (FACTORY) its sound's starting LEVEL */
+    t->p[P_LEVEL] = (int16_t)preset_level(trk_eng(t), t->preset);   /* (YELL) its sound's starting LEVEL */
 }
 
 static void track_defaults(track_t *t)

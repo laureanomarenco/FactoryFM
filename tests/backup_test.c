@@ -298,7 +298,7 @@ int main(void)
         si.version = 7;
         bad += check("  an index of another version is refused", put_all(10u, &si, sizeof si, st_crc32(&si, sizeof si)) == 2);
     }
-    {   /* (FACTORY) a restored section is the flash's only copy: no SIDE B of what was there before; an empty one (size 0)
+    {   /* (YELL) a restored section is the flash's only copy: no SIDE B of what was there before; an empty one (size 0)
          * erases both copies, so SAVE > LIBRARY and the SIDE keys see nothing stored (it showed every section stored) */
         char nm[PROJ_NAME_LEN + 1];
         st_hdr_t c, h;

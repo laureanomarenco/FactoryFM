@@ -1789,9 +1789,9 @@ static void draw_columns(void)
 #define SPL_SY 8                                    /* the mark's canvas on the screen (240 x SIG_H + 12) */
 #define SPL_TY 146                                  /* the lines under it */
 #define SPL_RED 0xE8E4u                             /* the scream's red (#ED1C24) */
-static const char *const SPLASH_LINES[] = {FELUCCA_VERSION};   /* (FACTORY) under the name (SIG_FACTOR SIG_YELL); the credits live in ABOUT */
+static const char *const SPLASH_LINES[] = {FELUCCA_VERSION};   /* (YELL) under the name (SIG_YE SIG_LL); the credits live in ABOUT */
 static uint8_t spl_anim;                            /* main.c: 1 = the signature to be written (splash_write) */
-/* (FACTORY) part of the mark (SIG_*) solid in c, its edges antialiased, its corner at x0, y0 (px) of the canvas: each pixel
+/* (YELL) part of the mark (SIG_*) solid in c, its edges antialiased, its corner at x0, y0 (px) of the canvas: each pixel
  * row four scans, a scan's spans between the contours' crossings (even-odd: holes) to 1/16 px. grow 0..256: the part drawn
  * towards its first two points' middle (a beam leaving the mouth; 256 whole); rows above top (1/16 px) left out */
 static void sig_fill(uint32_t part, int32_t x0, int32_t y0, uint16_t c, int32_t grow, int32_t top)
@@ -1872,7 +1872,7 @@ static void splash_beings(uint32_t ms, int32_t w)
         being_lines(g, &f, cx, cy, r, en, ms * 220u + k * 20000u);
     }
 }
-/* (FACTORY) the mark at w (0..256, 256 whole), ms after the start, the beings behind it: the factory rises from the ground,
+/* (YELL) the mark at w (0..256, 256 whole), ms after the start, the beings behind it: the factory rises from the ground,
  * the tongue out of its mouth, then the four beams burst from it one after another */
 static void splash_mark(int32_t w, uint32_t ms)
 {
@@ -1880,13 +1880,13 @@ static void splash_mark(int32_t w, uint32_t ms)
     uint16_t red = mono ? T_MID : SPL_RED;
     int32_t x0 = (240 - SIG_W) / 2, k;
     cv_begin(240, SIG_H + 12, T_BG);
-    if (!mono)
+    if (!mono && YELL_FLY)                           /* (YELL 1.5.0: the creatures that fly, off: core.h YELL_FLY) */
         splash_beings(ms, w);
     sig_fill(SIG_FACE, x0, 6, T_TEXT, 256, SIG_H * 16 - (w < 110 ? w * 45 * 16 / 110 : SIG_H * 16));   /* (the face ~43 px high) */
     if (w > 110)
         sig_fill(SIG_TONGUE, x0, 6, red, 256, w < 145 ? SIG_H * 16 - (w - 110) * 56 * 16 / 35 : 0);
-    for (k = 0; k < SIG_FACTOR - SIG_BEAM; k++) {
-        int32_t g = (w - 145 - k * 22) * 256 / 45;       /* (45 of w each, 22 after the one before: the last at 256) */
+    for (k = 0; k < SIG_YE - SIG_BEAM; k++) {          /* (YELL 1.5.0: five beams, 16 apart: the last at 254) */
+        int32_t g = (w - 145 - k * 66 / (SIG_YE - SIG_BEAM - 1)) * 256 / 45;   /* (45 of w each, after the one before) */
         if (g > 0)
             sig_fill((uint32_t)(SIG_BEAM + k), x0, 6, red, g > 256 ? 256 : g, 0);
     }
@@ -1897,8 +1897,8 @@ static void draw_splash(void)
     uint32_t k;
     lcd_fill(0, 0, 240, 240, T_BG);
     cv_begin(240, 70, T_BG);
-    sig_fill(SIG_FACTOR, (240 - SIG_NAME_W) / 2, 4, T_TEXT, 256, 0);
-    sig_fill(SIG_YELL, (240 - SIG_NAME_W) / 2, 4, ux.mono || settings.palette == UI_BW_INDEX ? T_MID : SPL_RED, 256, 0);
+    sig_fill(SIG_YE, (240 - SIG_NAME_W) / 2, 4, T_TEXT, 256, 0);    /* (YELL 1.5.0: YE white, LL red) */
+    sig_fill(SIG_LL, (240 - SIG_NAME_W) / 2, 4, ux.mono || settings.palette == UI_BW_INDEX ? T_MID : SPL_RED, 256, 0);
     for (k = 0; k < sizeof SPLASH_LINES / sizeof SPLASH_LINES[0]; k++)
         cv_text_in(0, 36 + (int32_t)k * 16, 240, &AF_S, SPLASH_LINES[k], k ? T_DIM : T_MID, T_BG);
     cv_blit(0, SPL_TY);

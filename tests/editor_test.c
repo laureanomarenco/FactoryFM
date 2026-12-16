@@ -657,7 +657,7 @@ static int live_sync(void)
     bad += check("WATCH after a USB reset starts over", !sync_pass());
 
     /* PRESET */
-    TSEL->p[P_PAN] = 33;                                 /* pending; a sound load keeps P_PAN ((FACTORY) not P_LEVEL: it
+    TSEL->p[P_PAN] = 33;                                 /* pending; a sound load keeps P_PAN ((YELL) not P_LEVEL: it
                                                          * follows the sound's starting LEVEL, ui.c lvl_follow) */
     a[0] = 0; a[1] = 2;
     request(ED_PRESET, a, 2);

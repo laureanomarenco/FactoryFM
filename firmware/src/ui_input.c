@@ -500,7 +500,7 @@ static void ui_leds(void)
  * ui.enc_t[role]: bits 0..23 the ms of its last read, bit 24 its direction (+1), 25..31 its ms per detent (127 slow) */
 #define ACC_GAP 60u
 #define ACC_RATE 80u
-/* (FACTORY) one turn of a knob for a whole range: from the third detent of a turn at an ordinary speed (under ACC_FULL ms
+/* (YELL) one turn of a knob for a whole range: from the third detent of a turn at an ordinary speed (under ACC_FULL ms
  * a detent) ACC_TURN detents cross the range, under ACC_SLOW ms half as fast, slower still one step a detent (fine
  * tuning); a flick keeps the curve above where that is faster. turn 0: the curve above alone (the SEQ cursor, the tempo) */
 #define ACC_TURN 22
@@ -2236,7 +2236,7 @@ static void ui_input_frame(void)
             (ps = panel_enc(EN_SELECT)) != 0) {
             uint32_t k = f == FAM_EDIT ? CF_DICE_SOUND : f == FAM_SEQ ? CF_DICE_SEQ : f == FAM_LFO ? CF_DICE_LFO :
                          f == FAM_FX ? CF_DICE_FX : 0u;
-            if (f == FAM_COUNT) {                       /* HOME held: (FACTORY) nothing (it was GEN, removed) */
+            if (f == FAM_COUNT) {                       /* HOME held: (YELL) nothing (it was GEN, removed) */
                 ui.home_t0 |= 2u;
             } else if (k) {
                 part_dice(k);

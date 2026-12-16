@@ -525,7 +525,7 @@ EXPORT uint8_t *web_anim_levels(void)
  * piece's name after */
 EXPORT void web_gen(uint32_t genre, uint32_t seed, uint32_t energy, uint32_t form)
 {
-    (void)genre; (void)seed; (void)energy; (void)form;  /* (FACTORY 1.4.0) GEN removed: nothing */
+    (void)genre; (void)seed; (void)energy; (void)form;  /* (YELL 1.4.0) GEN removed: nothing */
 }
 EXPORT const char *web_gen_last(void) { return ""; }
 EXPORT uint32_t web_gen_count(void) { return NGENRE; }

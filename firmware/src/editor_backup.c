@@ -172,13 +172,13 @@ static uint32_t ed_bk_commit(void)
     } else return 1;
 #if FELUCCA_FLASH
     if (!flash_ok || ((ed_bk_id >= 2u && ed_bk_id <= 5u) || ed_bk_id >= ED_BK_SONG ? st_save_only(obj, raw, ed_bk_len) :
-                      st_save(obj, raw, ed_bk_len))) return 4;   /* (FACTORY: a section: no SIDE B, empty: none) */
+                      st_save(obj, raw, ed_bk_len))) return 4;   /* (YELL: a section: no SIDE B, empty: none) */
 #else
     (void)obj;
 #endif
     if ((ed_bk_id >= 2u && ed_bk_id <= 5u) || (ed_bk_id >= ED_BK_SONG && (ed_bk_id - ED_BK_SONG) / 4u == song_cur)) {
         uint32_t k = ed_bk_id < ED_BK_SONG ? ed_bk_id - 2u : (ed_bk_id - ED_BK_SONG) % 4u;
-        live.dirty &= (uint8_t)~(1u << k);          /* (FACTORY) the section's SIDES as the flash has them now */
+        live.dirty &= (uint8_t)~(1u << k);          /* (YELL) the section's SIDES as the flash has them now */
         sec_scan(k);
     }
     if (ed_bk_id == 10u) {                          /* (JIANT) into RAM: the rows now, the song playing kept */

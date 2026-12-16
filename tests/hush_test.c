@@ -54,7 +54,7 @@ int main(void)
     blocks(20000);
     notes(&trk[2], 52);
     fx_lowcut = 0;
-    for (seed = 3; seed < 6u; seed++) {                  /* diced songs (FACTORY: GEN removed): PLAY, STOP, silence, PLAY, STOP */
+    for (seed = 3; seed < 6u; seed++) {                  /* diced songs (YELL: GEN removed): PLAY, STOP, silence, PLAY, STOP */
         test_song(seed);
         song.master_q12 = 4096;
         transport_req = 1; ui_input();

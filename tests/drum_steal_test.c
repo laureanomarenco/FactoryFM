@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (FACTORY) Host test of the voice budget with a drum kit (voice.c voice_victim, eng_drum.c drum_fresh; run by
+ * (YELL) Host test of the voice budget with a drum kit (voice.c voice_victim, eng_drum.c drum_fresh; run by
  * tests/run_tests.sh). The owner's report: on the POST PUNK kit a snare struck with the kick was often muted. With the
  * budget low (the load governor's gov_cap; LOAD ECO) and every part holding its one spared voice, a note on another
  * part on the same step took the snare (the kit lets its voices go as soon as they are struck, and its lowest note,

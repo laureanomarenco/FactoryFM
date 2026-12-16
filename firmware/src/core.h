@@ -27,6 +27,10 @@
 #define FELUCCA_FM4 0            /* the DIGITAL engine (eng_digital.c, four-operator FM): kept in the tree, not built
                                   * by default; replaced by FM6, its sounds convert (fm4_convert.c) */
 #endif
+#ifndef YELL_FLY
+#define YELL_FLY 0               /* (YELL 1.5.0) what flies about (the splash's creatures, the panels' drifting granules): off,
+                                  * the code kept for later (1: back as in JIANT) */
+#endif
 #define NENGINES 15              /* the stores' engine numbers 0..14 (engines.c ENGINES[], append-only; 0.8.3: 14 ANIMAL) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - 5 + 2 * !!FELUCCA_HOST_POWER)   /* (ports/: SAMPLE, GRAIN too) */   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
@@ -96,9 +100,9 @@ enum {                          /* per-track parameters */
     P_DTYPE, P_DTONE,                          /* (JIANT, FUNB) DIST's type and tone (fx.c track_dist) */
     P_MSLEN, P_MSDIV, P_MSSLW,                 /* (JIANT, FUNB) the modulation sequence (mod.c MS_STEP): its length, */
     P_MS0, P_MS15 = P_MS0 + 15,                /* rate and slew, its 16 levels */
-    P_FTYPE,                                   /* (JIANT 0.5) the filter's type: OFF BP COMB (FACTORY: was LP HP BP COMB, flt_from_type) */
-    P_FCUT, P_FRES,                            /* .. every other engine's: a filter on the part's sum (voice.c track_filter); (FACTORY) the LP's */
-    P_HCUT, P_HRES,                            /* (FACTORY) EDIT > HP+LP: a high-pass after the LP (CUT 0: none), */
+    P_FTYPE,                                   /* (JIANT 0.5) the filter's type: OFF BP COMB (YELL: was LP HP BP COMB, flt_from_type) */
+    P_FCUT, P_FRES,                            /* .. every other engine's: a filter on the part's sum (voice.c track_filter); (YELL) the LP's */
+    P_HCUT, P_HRES,                            /* (YELL) EDIT > HP+LP: a high-pass after the LP (CUT 0: none), */
     P_BCUT, P_BRES,                            /* .. EDIT > FILTER's CUT and RES: the BP's or the COMB's (P_FTYPE), on what both
                                                 * let through. P_COUNT is 127 with them: no id left (MOT_DJF is 127) */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
@@ -138,7 +142,7 @@ enum {                          /* per-track parameters */
 #define P_DRIFT P_FM3_SUS              /* EDIT > MORPH KNOB 2: each voice's pitch (and filter) wandering slowly, its own way */
 #define P_WDUST P_FM3_LEVEL            /* WHEEL's EDIT > ROTOR: an old organ's crackle and hiss */
 #define P_WRDEP P_FM4_SUS              /* .. the rotor's depth (the Leslie's swirl), 100 % as before */
-/* (FACTORY) FX > COMP, a part's compressor (fx.c track_comp), in DIGITAL's OP4 LEVEL and OP3 DEC slots: on the FM-1 no
+/* (YELL) FX > COMP, a part's compressor (fx.c track_comp), in DIGITAL's OP4 LEVEL and OP3 DEC slots: on the FM-1 no
  * engine has them (the ports' DRUM-X SLOT / BLEND and GRAIN QUANT do: FELUCCA_HOST_POWER). COMP stored the other way
  * round, 127 - the amount: 127 (OP4 LEVEL's default: every project and preset before it, a DIGITAL track converted)
  * off. SPEED 0 slow (OP3 DEC's default; 0.6.47 .. 0.9.17's C.LEN left there: only a speed, with COMP off nothing) */
@@ -218,7 +222,7 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
 
 /* engine indices the stores name (engines.c ENGINES[]: append-only) */
 #define ENGI_ANALOG 0u           /* (JIANT 0.5: named for its FILTER page) */
-/* (FACTORY) a sound of before HP+LP (a store of FLT_NP_OLD parameters or fewer, the generator's recipes): one filter of
+/* (YELL) a sound of before HP+LP (a store of FLT_NP_OLD parameters or fewer, the generator's recipes): one filter of
  * TYPE LP HP BP COMB at CUT RES (ANALOG's E5 E6, the others' P_FCUT P_FRES). LP is CUT RES still; HP, BP and COMB take
  * their values to their own CUT RES, the LP open. -> what CUT moved by (its id too: an automation's), 0 none */
 #define FLT_NP_OLD 123u
@@ -616,7 +620,7 @@ static void motion_at(motion_event_t *e, uint32_t place, int16_t v)   /* place: 
     e->value = (int16_t)(v ^ (int32_t)(((place >> 8) & 1u) << 12));
 }
 _Static_assert(sizeof(motion_store_t) == 260u, "motion disk layout");
-/* (FACTORY) the tracks' other takes (SIDES), packed: trk_side.c */
+/* (YELL) the tracks' other takes (SIDES), packed: trk_side.c */
 #define TRK_ALT_MAX 2048u
 typedef struct { uint16_t len; uint8_t on, has; uint8_t b[TRK_ALT_MAX]; } trk_alt_t;
 #define CHAIN_ROWS 16u

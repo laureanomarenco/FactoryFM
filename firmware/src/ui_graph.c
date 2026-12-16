@@ -88,6 +88,7 @@ static uint16_t heat_y(int32_t y, int32_t y0, int32_t y1, uint16_t c)
 }
 #include "ui_being.c"                                /* (JIANT 0.5) the beings: the engine pages' creatures */
 #include "ui_engvis.c"                               /* (0.9.4) VOICE's head, ANIMAL's creature, DRUM-X's kit */
+#include "ui_yface.c"                               /* (YELL 1.5.0) the face every drawing shares */
 
 /* Matches voice.c: attack is linear, decay and release are exponential
  * (env += (target - env) * k each tick, ~99 % after the set time). Time
@@ -939,11 +940,11 @@ static void page_title(char *ti)
     }
 }
 /* the strip's title: L centred (M when L lacks a glyph or is too wide) */
-/* the heat ramp (FACTORY, was JIANT's thermal one): a value 0..256 as a colour of the Factory book's cover: indigo (cold)
+/* the heat ramp (YELL, was JIANT's thermal one): a value 0..256 as a colour of the Factory book's cover: indigo (cold)
  * .. sky .. green .. yellow .. orange .. magenta .. cream (other palettes: their surface toward their accent and text) */
 static uint16_t heat_col(int32_t v)
 {
-    static const uint16_t H[7] = {0x42B3u, 0x5D1Bu, 0x7DAAu, 0xF742u, 0xEC63u, 0xE2B2u, 0xFFBDu};   /* (FACTORY: the cover's indigo sky green
+    static const uint16_t H[7] = {0x42B3u, 0x5D1Bu, 0x7DAAu, 0xF742u, 0xEC63u, 0xE2B2u, 0xFFBDu};   /* (YELL: the cover's indigo sky green
                                                          * yellow orange magenta, cream) */   /* (0.8.9, the skins' mock-up: the 0.6's
                                                          * ramp, indigo violet red orange amber cream white; was cyan blue violet
                                                          * red orange yellow white) */
@@ -1064,7 +1065,7 @@ static void page_flash_draw(void)
 static int drift_on(void)
 {
     uint32_t g = cur_page()->graph;
-    if (UI_NO_DRIFT)
+    if (UI_NO_DRIFT || !YELL_FLY)                 /* (YELL 1.5.0: nothing flies: core.h YELL_FLY) */
         return 0;
     return !ui.home && !sys_load && !(ui_prefs & PREF_ANIM_OFF) && strip_kind() == SK_NONE && !roll_view(cur_page()) && !lens_on() &&
            g != GR_ROLL && g != GR_SHAPE && g != GR_COMP && g != GR_FUGUE && g < GR_LIVE &&   /* (0.8.3: LENTE's step, the heads;
@@ -1212,7 +1213,7 @@ static uint32_t graph_signature(void)
         for (i = 0; i < 4u; i++)
             h ^= (uint32_t)graph_project_used(i) << (20u + i);
         h += graph_pname_sig + song_cur * 2654435761u + (uint32_t)(live.cur + 1) * 40503u + chain_config.count * 7919u;
-        h += (live.alt | live.sb << 4) * 2246822519u;   /* (FACTORY: the sections' SIDES) */
+        h += (live.alt | live.sb << 4) * 2246822519u;   /* (YELL: the sections' SIDES) */
         for (i = 0; i < CHAIN_ROWS; i++)
             h = (h ^ (chain_config.row[i].slot + 4u * chain_config.row[i].bars)) * 16777619u;
     }

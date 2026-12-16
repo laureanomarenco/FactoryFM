@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (FACTORY) Host test of the SIDES (run by tests/run_tests.sh), on persistence_test.c's simulated NOR flash:
+ * (YELL) Host test of the SIDES (run by tests/run_tests.sh), on persistence_test.c's simulated NOR flash:
  * 1. a section's (storage.c st_other, project.c sec_flush, song_main.c section_side): a save makes the one before side B;
  *    to it and back, over a power-off; stored twice the same, nothing pushed out; the change while playing, with a store
  *    over it; a rename keeps the other side; a power cut at any point never loses the side it was on.
@@ -259,7 +259,7 @@ static int track_tests(void)
     bad += check("  NEW PROJECT: none", !trk_alt.len && !trk_alt.on && !trk_alt.has);
     return bad;
 }
-/* (FACTORY) EDIT + A3's key (ui_layer.c): it names the take it goes to and greys by it (track_side_full: has notes) */
+/* (YELL) EDIT + A3's key (ui_layer.c): it names the take it goes to and greys by it (track_side_full: has notes) */
 static int key_tests(void)
 {
     int ok;

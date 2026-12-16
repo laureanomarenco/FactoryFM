@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (FACTORY) Host test of EDIT > HP+LP and FILTER (voice.c track_filter; run by tests/run_tests.sh):
+ * (YELL) Host test of EDIT > HP+LP and FILTER (voice.c track_filter; run by tests/run_tests.sh):
  * 1. the responses, white noise through track_filter: the HP and the LP at once, the BP after both, everything off the
  *    input untouched; no step when one comes in or goes out; nothing past the range at the extremes.
  * 2. a project FACTORY 1.0.0 wrote (tests/ref/flt_v100.fun: 123 parameters, one filter of a TYPE): LP as it was, HP and
