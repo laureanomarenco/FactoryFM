@@ -261,7 +261,7 @@ static int track_tests(void)
     return bad;
 }
 /* (FACTORY) the SIDE keys' three greys on the SAVE and EDIT layers: none to change to, the other side empty, it has notes */
-enum { LS_VOID, LS_OFF, LS_FULL, LS_SEL };             /* (song_main.c side_grey_*: what ui_layer.c shows) */
+enum { LS_VOID, LS_OFF, LS_FULL, LS_SELE, LS_SEL };  /* (song_main.c side_grey_*: what ui_layer.c shows) */
 enum { SK_SIDE = 0, LY_SIDE = 0 };
 static uint32_t side_key(uint32_t l, uint32_t p) { return l == LAYER_SAVE ? side_grey_sec(p) : side_grey_trk(); }
 static int grey_tests(void)
@@ -300,7 +300,11 @@ static int grey_tests(void)
     ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_OFF;                            /* (an empty take: nothing kept) */
     track_side(); note_at(&trk[1], 4, 44); track_side();
     ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_FULL;
-    bad += check("  a track's: no other take, the other take with notes", ok);
+    song.sel = 2;                                                             /* an empty track: to B, half lit */
+    track_side();
+    ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_SELE;
+    track_side();
+    bad += check("  a track's: no other take, the other take with notes; on B, A empty half lit", ok);
     return bad;
 }
 int main(void)

@@ -291,11 +291,11 @@ static void section_side(uint32_t s)
 static uint32_t side_grey_sec(uint32_t s)
 {
     uint32_t b = 1u << (s & 3u);
-    return !(live.alt & b) ? 0u : live.sb & b ? 3u : live.full & b ? 2u : 1u;
+    return !(live.alt & b) ? 0u : (live.full & b ? 2u : 1u) + (live.sb & b ? 2u : 0u);   /* (B: 3 A empty, 4 A has notes) */
 }
 static uint32_t side_grey_trk(void)
 {
-    return chain_busy() ? 0u : (trk_alt.on >> song.sel) & 1u ? 3u : ta_find(&trk_alt, song.sel) >= 0 ? 2u : 1u;
+    return chain_busy() ? 0u : (ta_find(&trk_alt, song.sel) >= 0 ? 2u : 1u) + ((trk_alt.on >> song.sel) & 1u ? 2u : 0u);
 }
 /* (FACTORY) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
  * (none yet: an empty one, to record): stopped or playing, REC as it is. Again: back */

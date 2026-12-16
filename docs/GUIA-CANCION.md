@@ -42,7 +42,8 @@ En la pantalla, con SAVE o EDIT mantenido, la tecla SIDE se pinta según lo que 
 | Gris más oscuro, texto apagado | No se puede cambiar: la parte no tiene lado B (o una canción está sonando) |
 | Gris de siempre | Se puede cambiar, pero el otro lado no tiene notas |
 | Gris más claro | El otro lado tiene notas |
-| Encendida (color de la paleta) | Estás en el lado B |
+| Encendida a medias, letra oscura | Estás en el lado B y el lado A no tiene notas |
+| Encendida del todo | Estás en el lado B y el lado A tiene notas |
 
 ## Armar la canción
 
