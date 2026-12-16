@@ -860,9 +860,8 @@ static const char W_NOTE[16] = {'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A'
 static const char B_NOTE[11] = {'F', 'G', 'A', 'C', 'D', 'F', 'G', 'A', 'C', 'D', 'F'};   /* black keys 1..11: F# G# .. F#5 */
 static const uint8_t PK_BLK[11] = {1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15};   /* a black key: left of white key n */
 enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE,
-       LS_VOID, LS_FULL, LS_SELE };   /* (FACTORY) a SIDE key's greys: none to change to, (LS_OFF) the other empty, it
-                                        * has notes; on side B lit: LS_SELE half (side A empty), LS_SEL full (A has notes) */
-static const uint8_t SIDE_LS[5] = {LS_VOID, LS_OFF, LS_FULL, LS_SELE, LS_SEL};   /* (side_grey_*) */
+       LS_VOID, LS_FULL };   /* (FACTORY) a SIDE key's greys: none to change to, (LS_OFF) the other empty, it has notes */
+static const uint8_t SIDE_LS[4] = {LS_VOID, LS_OFF, LS_FULL, LS_SEL};   /* (side_grey_*) */
 static const char *const GLO_GROUP[4] = {"KICK", "SNARE", "HAT", "PERC"};
 static const char *const TL_NAME[TL_N] = {"CLEAR", "REVERSE", "SHIFT <", "SHIFT >", "RANDOM", "COOK", "BEAT", "CLR AUTO",
     "CLR", "REV", "FILL", "RND"};
@@ -1046,8 +1045,7 @@ static uint16_t pk_fill(uint32_t st, int blk, int n, uint16_t *ink)
 {
     *ink = st == LS_DIM || st == LS_VOID ? T_DIM : blk ? T_TEXT : T_TEXT;
     if (st == LS_VOID) return ux_mix(T_BG, T_TEXT, 7);   /* (FACTORY) the SIDE keys' three greys, darkest to lightest */
-    if (st == LS_FULL) return ux_mix(T_BG, T_TEXT, 45);   /* (alone on the EDIT layer: it must read without a neighbour) */
-    if (st == LS_SELE) { *ink = T_INK; return ux_mix(T_BG, T_THEME, 62); }   /* (dark ink: not LS_FULL in GREY, MONO) */
+    if (st == LS_FULL) return ux_mix(T_BG, T_TEXT, 32);
     if (st == LS_HELD) { *ink = T_INK; return T_ACCENT; }
     if (st == LS_SEL || st == LS_WAIT) { *ink = T_INK; return st == LS_WAIT ? ux_mix(T_RAISE, T_THEME, 55) : T_THEME; }
     if (st == LS_MUTE) { *ink = T_INK; return T_KEY; }
