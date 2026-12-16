@@ -256,6 +256,8 @@ static const param_desc_t HUM_DESC[3] = {                /* (0.6.87) SEQ > HUMAN
                                                          * one amount, P_HVEL; TIME and GATE stay stored, 127) */
 static const param_desc_t RECQ_DESC = {"REC Q", F_PCT, 0, 127, 127, 0, 0};   /* (0.6.88) P_HRQ: 100 % on the grid */
 static const param_desc_t DRIFT_DESC = {"DRIFT", F_PCTINV, 0, 127, 127, 0, 0};   /* (0.7.8) P_DRIFT: 127 = 0 % */
+static const param_desc_t COMP_DESC[2] = {               /* (FACTORY) FX > COMP: P_COMP (127 = 0 %, off), P_CSPD */
+    {"COMP", F_PCTINV, 0, 127, 127, 0, 0}, {"SPEED", F_PCT, 0, 127, 0, 0, 0}};
 static const param_desc_t WROT_DESC[2] = {               /* (0.7.8) WHEEL's ROTOR: P_WRDEP (127 = 100 %, as before), P_WDUST */
     {"DEPTH", F_PCT, 0, 127, 127, 0, 0}, {"DUST", F_PCTINV, 0, 127, 127, 0, 0}};
 static const param_desc_t VLANG_DESC = {"LANG", F_ENUM, 0, LG_N - 1, 0, N_LANG, 0};   /* (0.8.5) VOICE's words: */
@@ -300,6 +302,8 @@ static const param_desc_t *track_desc(const track_t *t, uint32_t id)
         case P_DRIFT: return &DRIFT_DESC;
         case P_WRDEP: return &WROT_DESC[0];
         case P_WDUST: return &WROT_DESC[1];
+        case P_COMP: return &COMP_DESC[0];
+        case P_CSPD: return &COMP_DESC[1];
         default: break;
         }
     return &TP[id];
@@ -691,6 +695,8 @@ static const page_t PAGES[] = {
                                                          * modifiers (ui_live.c, seq_live.c) */
     {"RIELES", FAM_GLO, SC_GLOBAL, GR_LIVE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* .. the six sequences as rails, four knobs */
     {"LFO 2", FAM_LFO, SC_TRACK, GR_LFO, {ID_LPHS, 0xFF, 0xFF, 0xFF}},   /* (0.9.18) PHASE: where TRIG starts (FREE: dimmed) */
+    {"COMPRESS", FAM_FX, SC_TRACK, GR_NONE, {P_COMP, P_CSPD, 0xFF, 0xFF}},   /* (FACTORY) the part's compressor (fx.c
+                                                         * track_comp; "COMP" is SEQ's step components) */
 #if FELUCCA_HOST_POWER
     /* (ports/) the sample engines' pages beyond EDIT 1 / 2 (their values in other engines' slots: engines.c hp_xdesc),
      * each its engine's only (ui.c page_visible); last, so the FM-1's pages keep their indices. HP_PAGE0 the first */

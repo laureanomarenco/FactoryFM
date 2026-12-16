@@ -525,14 +525,9 @@ EXPORT uint8_t *web_anim_levels(void)
  * piece's name after */
 EXPORT void web_gen(uint32_t genre, uint32_t seed, uint32_t energy, uint32_t form)
 {
-    gp.genre = (uint8_t)(genre % (NGENRE + 2u));
-    gp.seed = (uint16_t)(seed % 10000u);
-    gp.energy = (uint8_t)(energy > 100u ? 100u : energy);
-    gp.form = (uint8_t)(form % 3u);
-    gen_go();
-    gp.sig = gen_sig();
+    (void)genre; (void)seed; (void)energy; (void)form;  /* (FACTORY 1.4.0) GEN removed: nothing */
 }
-EXPORT const char *web_gen_last(void) { return gp.last; }
+EXPORT const char *web_gen_last(void) { return ""; }
 EXPORT uint32_t web_gen_count(void) { return NGENRE; }
 EXPORT const char *web_gen_name(uint32_t i) { return GENRE[i % NGENRE].name; }
 

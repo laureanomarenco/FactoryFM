@@ -221,9 +221,8 @@ static const struct {
 #define NOISE_NGEN 1u
 #define DRUM_DEF_KIT 2u          /* POST PUNK (eng_drum.c / drumx_voice.c): the start kit, DX_KIT_DEF */
 /* (FACTORY) the factory DRUM-X kit, what an older project's drums were (a project of before the genre kits, or of a
- * format with no kit of its own: project.c's migrations) and what GEN builds its kits from (gen.c gen_kit: its
- * changes are measured from that kit): DRUM's preset DRUM_NGEN, DX_KITS' too. Never the start kit: an old project
- * sounds as it did */
+ * format with no kit of its own: project.c's migrations; 1.4.0: GEN, which built its kits from it, removed): DRUM's
+ * preset DRUM_NGEN, DX_KITS' too. Never the start kit: an old project sounds as it did */
 #define DRUM_OLD_KIT DRUM_NGEN
 #define DX_KIT_OLD (DX_KITS[DRUM_OLD_KIT].lane)
 #define DX_LAY_OLD (DX_KITS[DRUM_OLD_KIT].lay)

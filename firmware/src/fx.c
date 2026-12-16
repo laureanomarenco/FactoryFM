@@ -219,6 +219,68 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
+/* (FACTORY) FX > COMP: each part's compressor, after DIST. COMP (P_COMP, stored 127 - it: 127, every project and preset
+ * before it, off) lowers the threshold from -1.5 to -28.5 dB under the part's full scale and raises the ratio from 2:1 to
+ * 6:1 with it, a 6 dB soft knee; the level made up by half the reduction at full scale. SPEED (P_CSPD): attack 25 .. 0.5
+ * ms, release 400 .. 40 ms. A peak follower a block (CTL samples), the gain worked out in log2 (Q8, 256 an octave:
+ * 6 dB) and ramped across the block. Off (and the gain back at 1): out of the chain, the part bit for bit as before */
+#define COMP_FS (15 * 256)                              /* the part's full scale (32768), log2 Q8 */
+static int32_t comp_env[NTRK], comp_g[NTRK];            /* the follower; the gain the last block ended at (Q12; 0: 1) */
+static int16_t comp_gr[NTRK], comp_lv[NTRK];            /* the reduction and the level now, log2 Q8 (the page draws them) */
+static int32_t lg2_q8(uint32_t x)                       /* log2(x), Q8 (x >= 1) */
+{
+    int32_t e = 31 - __builtin_clz(x | 1u);
+    uint32_t m = e >= 8 ? x >> (e - 8) : x << (8 - e);  /* (256 .. 511) */
+    return e * 256 + (int32_t)m - 256;
+}
+static int32_t ex2_q12(int32_t y)                       /* 2^(y / 256), Q12; y -4096 .. 512 */
+{
+    int32_t i = y >> 8, f = y & 255, m = 4096 + ((f * (2689 + ((1407 * f) >> 8))) >> 8);   /* (2^f: within 0.3 %) */
+    return i >= 0 ? m << i : i > -15 ? m >> -i : 0;
+}
+/* COMP's curve: what an input level (log2 Q8, COMP_FS full scale) loses, a the amount (0..127); *mk the make-up */
+static int32_t comp_curve(int32_t lv, int32_t a, int32_t *mk)
+{
+    int32_t th = COMP_FS - 64 - a * 1152 / 127, sl = 128 + a * 85 / 127, ov = lv - th;   /* (sl: 1 - 1 / ratio, Q8) */
+    if (mk)
+        *mk = ((sl * (COMP_FS - th)) >> 8) / 2;
+    if (ov <= -128)
+        return 0;
+    if (ov < 128)                                       /* the knee, 6 dB wide */
+        return (sl * (((ov + 128) * (ov + 128)) >> 9)) >> 8;
+    return (sl * ov) >> 8;
+}
+static void track_comp(track_t *t, int32_t *b, uint32_t n)
+{
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, i;
+    int32_t a = 127 - clamp(t->p[P_COMP], 0, 127), v = clamp(t->p[P_CSPD], 0, 127), g0 = comp_g[ti] ? comp_g[ti] : 4096;
+    int32_t pk = 0, e = comp_env[ti], ka, kr, lv, gr, mk = 0, g1, dg;
+    if (!a && g0 == 4096) {                             /* out of the chain */
+        comp_g[ti] = 0;
+        comp_env[ti] = 0;
+        comp_gr[ti] = 0;
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        int32_t x = b[i] < 0 ? -b[i] : b[i];
+        if (x > pk)
+            pk = x;
+    }
+    ka = 937 + 24163 * v * v / (127 * 127);             /* a block's step, Q15: ~25 ms .. 0.5 ms */
+    kr = 59 + 533 * v / 127;                            /* ~400 ms .. 40 ms */
+    e += pk > e ? (((pk - e) >> 4) * ka) >> 11 : -((((e - pk) >> 4) * kr) >> 11);
+    comp_env[ti] = e;
+    lv = lg2_q8((uint32_t)(e > 0 ? e : 1));
+    gr = a ? comp_curve(lv, a, &mk) : 0;
+    g1 = clamp(ex2_q12(clamp(mk - gr, -4096, 512)), 0, 16384);   /* (at most x4) */
+    comp_gr[ti] = (int16_t)gr;
+    comp_lv[ti] = (int16_t)lv;
+    comp_g[ti] = g1;
+    dg = (g1 - g0) >> CTL_LOG2;
+    for (i = 0; i < n; i++, g0 += dg)
+        b[i] = ((b[i] >> 2) * ((g0 + dg) >> 2)) >> 8;   /* (fits 32 bits: the part under 2^18, the gain under 2^14) */
+}
+
 /* master: peak limiter in front of the soft clipper. Fast attack (~0.1 ms),
  * ~150 ms release, threshold where tanh is still nearly linear, so chords
  * get quieter instead of crushed. */
@@ -1977,6 +2039,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         if ((duck_g0 < 32767 || duck_g1 < 32767) && ENGINES[t->engine] != &ENG_DRUM)   /* DUCK: the kick's */
             lq = duck_ramp(l0 >> 8, mp_lvl[ti] >> 8, &dl);
         track_dist(t, b, n);
+        track_comp(t, b, n);                            /* (FACTORY) FX > COMP */
 #if FELUCCA_HOST_POWER
         smp_track_tap(ti, b, n);                        /* (ports/) the recorder's track source */
 #endif

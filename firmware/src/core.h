@@ -138,6 +138,12 @@ enum {                          /* per-track parameters */
 #define P_DRIFT P_FM3_SUS              /* EDIT > MORPH KNOB 2: each voice's pitch (and filter) wandering slowly, its own way */
 #define P_WDUST P_FM3_LEVEL            /* WHEEL's EDIT > ROTOR: an old organ's crackle and hiss */
 #define P_WRDEP P_FM4_SUS              /* .. the rotor's depth (the Leslie's swirl), 100 % as before */
+/* (FACTORY) FX > COMP, a part's compressor (fx.c track_comp), in DIGITAL's OP4 LEVEL and OP3 DEC slots: on the FM-1 no
+ * engine has them (the ports' DRUM-X SLOT / BLEND and GRAIN QUANT do: FELUCCA_HOST_POWER). COMP stored the other way
+ * round, 127 - the amount: 127 (OP4 LEVEL's default: every project and preset before it, a DIGITAL track converted)
+ * off. SPEED 0 slow (OP3 DEC's default; 0.6.47 .. 0.9.17's C.LEN left there: only a speed, with COMP off nothing) */
+#define P_COMP P_FM4_LEVEL
+#define P_CSPD P_FM3_DEC
 #define P_ELOOP P_ED_FX                /* (JIANT 0.4) ENV LOOP: OFF / ON (voice.c env_tick) */
 /* (JIANT 0.8.5) VOICE's words (sing.c), EDIT > WORDS, in slots of other engines' (0 there in every project and preset
  * before, on a VOICE track: OFF, TEXT): LANG OFF ES EN JA in LOFI's RTRG slot, LYRIC (TEXT, W1..W16, S1..S8) in DRUM's

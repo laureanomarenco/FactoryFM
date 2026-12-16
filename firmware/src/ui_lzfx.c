@@ -273,6 +273,69 @@ static void fxg_pan(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h
     }
     fxg_label(x + 12, y, b, T_MID, 0);
 }
+/* (FACTORY) COMP: its transfer curve in a box (36 dB in, the 1:1 line dim, the knee where the threshold is), the
+ * level now a dot on it while it sounds; at the right the threshold, the ratio, the attack and release, and a meter of
+ * what it takes off now (fx.c comp_curve: the audio's own numbers) */
+static void fxg_comp(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    uint32_t ti = song.sel % NTRK;
+    int32_t a = 127 - clamp(t->p[P_COMP], 0, 127), v = clamp(t->p[P_CSPD], 0, 127), s = h, i, py = 0, mk = 0;
+    int32_t th = COMP_FS - 64 - a * 1152 / 127, lo = COMP_FS - 1536, gr = a ? comp_gr[ti] : 0;
+    int32_t mx = x + s + 92, mh = s - 18, gh;
+    char b[24];
+    (void)w;
+    cv_frame(x, y, s, s, T_LINE);
+    for (i = 1; i < s - 1; i++)                         /* 1:1 */
+        cv_rect(x + i, y + s - 1 - i, 1, 1, T_DIM);
+    for (i = 0; i < s; i++) {
+        int32_t lv = lo + i * 1536 / (s - 1), out = lv - (a ? comp_curve(lv, a, &mk) : 0);
+        int32_t yy = clamp(y + s - 1 - (out - lo) * (s - 1) / 1536, y + 1, y + s - 2);
+        if (i)
+            cv_line_t(x + i - 1, py, x + i, yy, FXG_H(64 + a), 2);
+        py = yy;
+    }
+    if (a) {                                            /* the threshold: a tick under the box */
+        int32_t tx = x + clamp((th - lo) * (s - 1) / 1536, 0, s - 1);
+        cv_rect(tx, y + s + 2, 1, 4, T_MID);
+    }
+    if (fxg_en() && a && s > 20) {                      /* the level now, a dot on the curve */
+        int32_t lv = clamp(comp_lv[ti], lo, COMP_FS), out = lv - comp_curve(lv, a, 0);
+        int32_t px = x + (lv - lo) * (s - 1) / 1536, yy = clamp(y + s - 1 - (out - lo) * (s - 1) / 1536, y + 3, y + s - 4);
+        cv_rect(clamp(px, x + 3, x + s - 4) - 1, yy - 1, 3, 3, T_TEXT);
+    }
+    if (!a)
+        fxg_label(x + s + 8, y + 1, "OFF", T_MID, 0);
+    else {
+        int32_t db = (th - COMP_FS) * 602 / 25600, r10 = 2560 / (256 - (128 + a * 85 / 127));   /* (dB: 6.02 an octave) */
+        str_cpy(b, "THR ", sizeof b);
+        fmt_int(b + 4, db);
+        str_cpy(b + str_len(b), " DB", 4);
+        fxg_label(x + s + 8, y + 1, b, T_MID, 0);
+        str_cpy(b, "RATIO ", sizeof b);
+        fmt_int(b + 6, r10 / 10);
+        str_cpy(b + str_len(b), ".", 2);
+        fmt_int(b + str_len(b), r10 % 10);
+        str_cpy(b + str_len(b), ":1", 3);
+        fxg_label(x + s + 8, y + 15, b, T_DIM, 0);
+    }
+    {   /* SPEED: the attack and release it sets (fx.c track_comp: 25 .. 0.5 ms, 400 .. 40 ms) */
+        int32_t at = 250 - 245 * v * v / (127 * 127), rl = 400 - 360 * v / 127;   /* (attack in tenths of a ms) */
+        str_cpy(b, "ATK ", sizeof b);
+        fmt_int(b + 4, at / 10);
+        if (at < 100) { str_cpy(b + str_len(b), ".", 2); fmt_int(b + str_len(b), at % 10); }
+        str_cpy(b + str_len(b), " MS", 4);
+        fxg_label(x + s + 8, y + 29, b, T_DIM, 0);
+        str_cpy(b, "REL ", sizeof b);
+        fmt_int(b + 4, rl);
+        str_cpy(b + str_len(b), " MS", 4);
+        fxg_label(x + s + 8, y + 43, b, T_DIM, 0);
+    }
+    cv_frame(mx, y + 2, 8, mh, T_LINE);                 /* what it takes off now: 0 .. 18 dB down from the top */
+    gh = clamp(gr * (mh - 2) / 768, 0, mh - 2);
+    if (gh > 0)
+        cv_rect(mx + 1, y + 3, 6, gh, FXG_H(205));
+    fxg_label(mx + 4 - 6, y + s - 12, "GR", T_DIM, 0);
+}
 /* module m's picture */
 static void fxg_mod(uint32_t m, int32_t x, int32_t y, int32_t w, int32_t h)
 {
@@ -304,9 +367,10 @@ static void graph_fx_lz(const track_t *t, const page_t *pg)
     if (lv == FXL_TRACK) {
         int32_t k = fx_trk_k(ui.page);
         char tn[3] = {'T', (char)('1' + song.sel % NTRK), 0};
-        fx_dots(3, (uint32_t)k, k == 0 ? "FX" : PAGES[ui.page].title, tn);
+        fx_dots(4, (uint32_t)k, k == 0 ? "FX" : PAGES[ui.page].title, tn);   /* (FACTORY: COMP the fourth) */
         if (k == 0) fxg_sends(t, 8, 12, 224, 70);
         else if (k == 1) fxg_dist(t, 8, 12, 224, 70);
+        else if (k == 3) fxg_comp(t, 8, 12, 224, 70);
         else fxg_pan(t, 8, 12, 224, 70);
         fxg_dist(t, 8, 92, 224, 40);
     } else if (lv == FXL_BUSES) {

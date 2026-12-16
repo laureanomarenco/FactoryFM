@@ -634,9 +634,9 @@ static uint32_t fx_page(const char *title)
 }
 static int32_t fx_trk_k(uint32_t i)                     /* page i's place among TRACK's pages, -1 none */
 {
-    static const char *const FX_TRK[3] = {"FX", "DIST", "AUTO PAN"};
+    static const char *const FX_TRK[4] = {"FX", "DIST", "AUTO PAN", "COMPRESS"};   /* (FACTORY: COMPRESS) */
     uint32_t k;
-    for (k = 0; k < 3u; k++)
+    for (k = 0; k < 4u; k++)
         if (PAGES[i].fam == FAM_FX && str_eq(PAGES[i].title, FX_TRK[k]))
             return (int32_t)k;
     return -1;

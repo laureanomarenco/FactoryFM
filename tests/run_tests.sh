@@ -230,6 +230,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     # (FACTORY) the voice budget with a kit (tests/drum_steal_test.c): a fresh kick or snare is not given up
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/drum_steal_test" tests/drum_steal_test.c -lm
     run "voice budget: a snare struck with the kick is not given up for another note" "$OUT/drum_steal_test"
+    # (FACTORY) FX > COMP, a part's compressor (tests/comp_test.c)
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/comp_test" tests/comp_test.c -lm
+    run "FX > COMP: off bit for bit (presets, old projects), the curve, SPEED, saved" "$OUT/comp_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/project_test" tests/project_test.c -lm
     run "project formats (FUN1..FUN5 -> FUN6, the grid and song chain; DIGITAL tracks -> FM6, SAMPLE PERC -> DRUM)" "$OUT/project_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/motion_test" tests/motion_test.c -lm

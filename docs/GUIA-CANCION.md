@@ -1,4 +1,4 @@
-# Guía rápida: partes, canción y SIDES (FACTORY 1.2.0)
+# Guía rápida: partes, canción y SIDES (FACTORY 1.2.0; colores de SIDE desde la 1.4.0)
 
 Las teclas se nombran como en la pantalla: F3 es la tecla de más a la izquierda (Fa) y G5 la última (Sol).
 En la 1.1.0 no hay SIDES, y NAME, LOOP/SONG y SONG REC están una tecla más a la izquierda (C5, D5, E5).
@@ -32,6 +32,17 @@ Cada proyecto tiene 4, y hay 8 proyectos. Con **SAVE** mantenido:
   automatización. El sonido y la mezcla son los mismos en los dos.
 - La primera vez el lado B está vacío: grabá ahí. Otra vez EDIT + A3, y vuelve el A.
 - Las dos tomas se guardan con la parte.
+
+## Qué te dice el color de la tecla SIDE (1.4.0)
+
+En la pantalla, con SAVE o EDIT mantenido, la tecla SIDE se pinta según lo que hay del otro lado:
+
+| Tecla | Qué significa |
+|---|---|
+| Gris más oscuro, texto apagado | No se puede cambiar: la parte no tiene lado B (o una canción está sonando) |
+| Gris de siempre | Se puede cambiar, pero el otro lado no tiene notas |
+| Gris más claro | El otro lado tiene notas |
+| Encendida (color de la paleta) | Estás en el lado B |
 
 ## Armar la canción
 
