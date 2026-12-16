@@ -128,3 +128,17 @@ input[type=range] { min-width:0; }
 .jiant-editor .row { break-inside:avoid; }
 .jiant-editor .row.pushed .v { font-weight:600; color:var(--jiant-cyan); }
 .jiant-editor .strip .rec.on { color:var(--jiant-mag); }
+
+/* (YELL 1.5.0) YELL's identity over JIANT's: black, the cream ink, the FM-1 screen's FACTORY palette (sky blue, yellow,
+ * magenta, orange), the yell's red; the mark (the factory face) before the name, YE in cream and LL in red */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  color-scheme: dark;
+  --bg:#000; --fg:#f6f3ea; --dim:#9a968c; --line:rgba(246,243,234,.2);
+  --jiant-panel:#0e0d0c; --jiant-field:#060605; --jiant-cyan:#5ca0dc;
+  --jiant-yellow:#f7e915; --jiant-mag:#e25696; --jiant-orange:#ec8c1c; --jiant-on-accent:#000;
+  --jiant-heat:linear-gradient(90deg,#e42026,#e42026);
+}
+body { background-image:none; }
+.jiant-wordmark .fm { background:none; color:#e42026; margin-left:0; }
+.yell-name { display:inline-flex; align-items:center; gap:.35em; white-space:nowrap; }
+.yell-mark { height:1.6em; width:auto; }

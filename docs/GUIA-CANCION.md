@@ -1,4 +1,4 @@
-# Guía rápida: partes, canción y SIDES (FACTORY 1.2.0)
+# Guía rápida: partes, canción y SIDES (YELL; desde la 1.2.0)
 
 Las teclas se nombran como en la pantalla: F3 es la tecla de más a la izquierda (Fa) y G5 la última (Sol).
 En la 1.1.0 no hay SIDES, y NAME, LOOP/SONG y SONG REC están una tecla más a la izquierda (C5, D5, E5).

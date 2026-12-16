@@ -6,12 +6,12 @@ automatización y el editor web usan el **número de lugar**: por eso no se pued
 los proyectos (los guardados no abrirían igual en firmwares viejos, y al revés).
 
 Cómo leer la tabla:
-- **Qué es en el FM-1**: lo que hace ese lugar hoy en FACTORY.
+- **Qué es en el FM-1**: lo que hace ese lugar hoy en YELL.
 - **Página**: dónde se ve (sección > página). Las páginas OP1..OP4 ENV y OP LEVEL son del motor DIGITAL, que ya no
   está en el FM-1 (`FELUCCA_FM4 0`); las páginas SAMPLES, PITCH, TRAVEL, TRIG, REC y SOURCE son de la versión para
   computadora (`FELUCCA_HOST_POWER`), no del FM-1.
 - **Otros nombres**: los alias del código. Del 61 al 80 eran los 20 valores del motor DIGITAL (retirado); JIANT y
-  FACTORY los fueron reusando, por eso uno tiene varios nombres según el motor o la página.
+  YELL (antes FACTORY) los fueron reusando, por eso uno tiene varios nombres según el motor o la página.
 
 **Libres hoy en el FM-1:** ninguno. Los dos últimos que quedaban (72 y 80) son ahora el compresor (1.4.0).
 **Candidatos si hace falta otro** (con cuidado, cada uno tiene su trampa):
@@ -94,7 +94,7 @@ Cómo leer la tabla:
 | 69 | `P_FM2_REL` | (OP2 REL) MUTATE modo | EDIT > OP2 ENV; SEQ > MUTATE | P_MMODE |
 | 70 | `P_FM2_LEVEL` | (OP2 LEVEL) REC Q | EDIT > OP LEVEL; SEQ > TRACK | P_HRQ |
 | 71 | `P_FM3_ATK` | (OP3 ATK) MORPH | EDIT > MORPH; EDIT > OP3 ENV | P_MORPH |
-| 72 | `P_FM3_DEC` | (OP3 DEC) **FX > COMPRESS: SPEED** (FACTORY 1.4.0) | EDIT > OP3 ENV; EDIT > PITCH; EDIT > SAMPLES; FX > COMPRESS | P_CSPD , P_DXSBLEND (drum_smp.c), P_GXQUANT (eng_grain.c) |
+| 72 | `P_FM3_DEC` | (OP3 DEC) **FX > COMPRESS: SPEED** (1.4.0) | EDIT > OP3 ENV; EDIT > PITCH; EDIT > SAMPLES; FX > COMPRESS | P_CSPD , P_DXSBLEND (drum_smp.c), P_GXQUANT (eng_grain.c) |
 | 73 | `P_FM3_SUS` | (OP3 SUS) DRIFT | EDIT > MORPH; EDIT > OP3 ENV | P_DRIFT |
 | 74 | `P_FM3_REL` | (OP3 REL) DRUM-X IMAGE · VOICE letra | EDIT > OP3 ENV; EDIT > STEREO; EDIT > WORDS | P_DXIMG , P_VLYR |
 | 75 | `P_FM3_LEVEL` | (OP3 LEVEL) WHEEL DUST | EDIT > OP LEVEL; EDIT > ROTOR; EDIT > SAMPLES 2 | P_DXSLEVEL (drum_smp.c), P_WDUST |
@@ -102,7 +102,7 @@ Cómo leer la tabla:
 | 77 | `P_FM4_DEC` | (OP4 DEC) CHORD: voicing | EDIT > OP4 ENV; SCL > CHORD | P_CVOI |
 | 78 | `P_FM4_SUS` | (OP4 SUS) WHEEL profundidad del rotor | EDIT > OP4 ENV; EDIT > PITCH; EDIT > ROTOR; EDIT > SAMPLES | P_DXSMAP (drum_smp.c), P_GXDAMP (eng_grain.c), P_WRDEP |
 | 79 | `P_FM4_REL` | (OP4 REL) CHORD: strum | EDIT > OP4 ENV; SCL > CHORD | P_CSTR |
-| 80 | `P_FM4_LEVEL` | (OP4 LEVEL) **FX > COMPRESS: COMP** (FACTORY 1.4.0) | EDIT > OP LEVEL; EDIT > SAMPLES; FX > COMPRESS | P_COMP , P_DXSSLOT (drum_smp.c) |
+| 80 | `P_FM4_LEVEL` | (OP4 LEVEL) **FX > COMPRESS: COMP** (1.4.0) | EDIT > OP LEVEL; EDIT > SAMPLES; FX > COMPRESS | P_COMP , P_DXSSLOT (drum_smp.c) |
 | 81 | `P_SOFS` | SEQ: corrimiento de pasos (ROTATE) |  |  |
 | 82 | `P_POFS` | SEQ: corrimiento de tono | SEQ > TRACK |  |
 | 83 | `P_LN0` | DRUM-X: nivel KICK | EDIT > LEVELS; EDIT > TRAVEL; EDIT > TRIG | P_GXTRAV (eng_grain.c), P_SXTRIG (eng_sample.c) |
