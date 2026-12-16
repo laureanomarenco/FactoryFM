@@ -89,16 +89,6 @@ enum { FL_NONE, FL_ROLL, FL_TOM, FL_DROP, FL_HAT, FL_LINEAR, FL_KICK16, FL_DUB, 
  * TONE DECY NOIS DRV */
 enum { KIT_DEF, KIT_909, KIT_808, KIT_CLICK, KIT_INDUS, KIT_SOFT, KIT_DUB, KIT_BREAKS, KIT_N };
 typedef struct { int8_t d[8][5]; int8_t tone, decy, nois, drv; } gkit_t;
-static const gkit_t KIT[KIT_N] = {
-    [KIT_DEF]    = {{{0}}, 0, 0, 0, 0},
-    [KIT_909]    = {{{-2, 25, -6, 0, 25}, {0, 0, 6, 10, 10}, {0, 0, 4, 0, 0}, {4, 0, -4, 0, 6}, {4, 0, 0, 0, 6}, {0, 10, 0, 0, 10}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}}, 6, 0, 0, 6},
-    [KIT_808]    = {{{-4, -20, 22, -4, -10}, {-4, -10, -8, 10, -20}, {-2, 0, 0, 0, -10}, {-6, 0, -6, 0, -20}, {-6, 0, -4, 0, -20}, {-4, -10, 10, 0, -10}, {0, 0, 0, 0, -10}, {0, 0, 4, 0, 0}}, -10, 6, 0, 0},
-    [KIT_CLICK]  = {{{2, 10, -16, 0, 0}, {6, 0, -20, 20, 10}, {4, 0, -10, 0, 10}, {6, 0, -10, 0, 10}, {6, 0, -16, 0, 10}, {4, 0, -16, 0, 0}, {6, 0, -6, 0, 10}, {4, 0, -10, 0, 10}}, 10, -16, -6, 0},
-    [KIT_INDUS]  = {{{-2, 30, 6, 12, 40}, {0, 20, 10, 20, 30}, {0, 0, 6, 10, 20}, {0, 0, 8, 10, 20}, {0, 0, 10, 10, 20}, {0, 20, 8, 10, 30}, {0, 10, 4, 10, 20}, {0, 0, 0, 10, 20}}, 12, 6, 10, 40},
-    [KIT_SOFT]   = {{{0, -10, 6, 6, -25}, {-2, 0, 8, 14, -18}, {-2, 0, 6, 0, -20}, {-4, 0, 2, 0, -30}, {-4, 0, 6, 0, -30}, {-2, -10, 6, 6, -20}, {-2, 0, 4, 0, -20}, {-2, 0, 4, 0, -20}}, -20, 4, 4, 0},
-    [KIT_DUB]    = {{{-6, -10, 18, 0, -20}, {-6, 0, 12, 8, -10}, {-2, 0, 6, 0, -10}, {-2, 0, 0, 0, -20}, {-2, 0, 6, 0, -20}, {-4, 0, 10, 0, -10}, {-4, 0, 10, 0, 0}, {0, 0, 6, 0, -10}}, -16, 8, 0, 0},
-    [KIT_BREAKS] = {{{2, 6, -4, 8, 10}, {2, 6, 2, 16, 20}, {0, 0, 2, 4, 10}, {0, 0, 4, 6, 0}, {0, 0, 8, 6, 0}, {2, 6, 0, 8, 10}, {0, 0, 0, 4, 10}, {0, 0, 0, 0, 0}}, 4, 0, 6, 10},
-};
 
 /* ----------------------------------------------------------------------------------------------- bass archetypes --- */
 /* 16 steps a bar, a character a step: '.' rest, '=' the note before held on, 'R' root, 'r' root soft, 'x' a dead
@@ -306,71 +296,8 @@ typedef struct {
 enum { SR_SUB, SR_ACID, SR_REESE, SR_FMBASS, SR_ROCKBASS, SR_HOOK, SR_WOW, SR_PAD, SR_STRINGS, SR_CHOIR, SR_ORGAN,
        SR_EP, SR_STAB, SR_DUBCHORD, SR_PLUCK, SR_BELL, SR_LEAD, SR_VOXLEAD, SR_CHIP, SR_KEYS, SR_DRONE, SR_NOISE,
        SR_TEXTURE, SR_HOOVER, SR_WALL, SR_GTR, SR_SINEKEY, SR_EBMBASS, SR_N };
-static const grecipe_t RECIPE[SR_N] = {
-    [SR_SUB]      = {{EG_A, EG_A, EG_LO}, {"SUB BASS", "TRI BASS", "SINE"}, {0, 1}, {55, 75}, {90, 120}, {15, 35}, 0, {30, 48}, {0, 10}, {0, 10}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, 0, V_LEGATO},
-    [SR_ACID]     = {{EG_A, EG_A, EG_PH}, {"ACID", "RESO", "SQR BASS"}, {0, 2}, {38, 60}, {0, 30}, {20, 40}, 0, {40, 64}, {55, 90}, {40, 62}, {0, 0}, {0, 0}, {12, 36}, {0, 0}, 30, V_LEGATO},
-    [SR_REESE]    = {{EG_A, EG_A, EG_PH}, {"REESE", "FAT BASS", "GROWL"}, {2, 8}, {70, 90}, {100, 120}, {30, 45}, 0, {40, 62}, {15, 35}, {0, 10}, {0, 0}, {0, 0}, {10, 30}, {20, 40}, 20, V_LEGATO},
-    [SR_FMBASS]   = {{EG_FM, EG_PH, EG_LO}, {"FM BASS", "HARD BASS", "FB BASS"}, {0, 2}, {45, 70}, {40, 90}, {18, 35}, 0, {50, 80}, {10, 30}, {10, 30}, {0, 0}, {0, 0}, {0, 15}, {0, 0}, 0, V_LEGATO},
-    [SR_ROCKBASS] = {{EG_A, EG_A, EG_PH}, {"SQR BASS", "REED BASS", "FAT BASS"}, {0, 3}, {50, 75}, {70, 110}, {20, 40}, 0, {50, 76}, {10, 30}, {10, 25}, {0, 0}, {0, 0}, {15, 40}, {0, 0}, 0, V_LEGATO},
-    [SR_HOOK]     = {{EG_A, EG_A, EG_PH}, {"SQR BASS", "SYN BASS", "FAT BASS"}, {0, 2}, {60, 85}, {90, 115}, {30, 50}, 0, {60, 86}, {10, 24}, {5, 15}, {0, 0}, {0, 0}, {5, 20}, {35, 65}, 0, V_LEGATO},
-    [SR_WOW]      = {{EG_VO, EG_A, EG_PH}, {"WOW BASS", "TALK BOX", "GROWL"}, {0, 2}, {60, 75}, {60, 80}, {25, 35}, 0, {70, 100}, {10, 30}, {10, 30}, {0, 0}, {0, 0}, {10, 20}, {0, 0}, 0, V_LEGATO},
-    [SR_PAD]      = {{EG_A, EG_FM, EG_PH}, {"JUNO PAD", "GLASS PAD", "SOFT PAD"}, {55, 100}, {80, 100}, {100, 120}, {80, 115}, 0, {44, 68}, {10, 25}, {5, 20}, {8, 20}, {4, 16}, {0, 0}, {25, 60}, 0, V_POLY},
-    [SR_STRINGS]  = {{EG_A, EG_PH, EG_FM}, {"STRINGS", "FM STRINGS", "VOX PAD"}, {40, 80}, {80, 100}, {105, 125}, {70, 100}, 0, {50, 76}, {8, 20}, {0, 12}, {6, 16}, {4, 14}, {0, 0}, {40, 70}, 0, V_POLY},
-    [SR_CHOIR]    = {{EG_VO, EG_VO, EG_FM}, {"CHOIR", "OOH PAD", "CHANT"}, {60, 100}, {90, 100}, {105, 120}, {85, 115}, 0, {60, 90}, {0, 10}, {0, 8}, {6, 12}, {3, 10}, {0, 0}, {50, 80}, 0, V_POLY},
-    [SR_ORGAN]    = {{EG_WH, EG_WH, EG_PH}, {"DUB ORGAN", "JAZZ PERC", "SOFT KEYS"}, {0, 2}, {64, 64}, {127, 127}, {25, 45}, 0, {60, 90}, {0, 10}, {0, 0}, {0, 0}, {0, 0}, {0, 15}, {0, 20}, 0, V_POLY},
-    [SR_EP]       = {{EG_FM, EG_PH, EG_FM}, {"TINE EP", "DX KEYS", "CZ PIANO"}, {0, 2}, {70, 90}, {20, 50}, {50, 75}, 0, {60, 90}, {0, 15}, {5, 20}, {0, 0}, {0, 0}, {0, 0}, {10, 30}, 0, V_POLY},
-    [SR_STAB]     = {{EG_A, EG_PH, EG_FM}, {"DUB STAB", "DIGI STAB", "BRASS"}, {0, 6}, {55, 72}, {30, 70}, {25, 45}, 0, {50, 78}, {15, 40}, {15, 40}, {0, 0}, {0, 0}, {0, 15}, {15, 40}, 0, V_POLY},
-    [SR_DUBCHORD] = {{EG_A, EG_PH, EG_FM}, {"DUB STAB", "DUB ORGAN", "PWM STR"}, {0, 8}, {50, 70}, {20, 60}, {30, 50}, 2, {46, 66}, {25, 45}, {10, 30}, {0, 0}, {0, 0}, {0, 0}, {20, 50}, 0, V_POLY},
-    [SR_PLUCK]    = {{EG_A, EG_FM, EG_PH}, {"ARP PLUCK", "FM PLUCK", "PLUCK"}, {0, 3}, {40, 66}, {0, 20}, {35, 60}, 0, {58, 86}, {20, 50}, {30, 55}, {0, 0}, {0, 0}, {0, 0}, {0, 20}, 0, V_POLY},
-    [SR_BELL]     = {{EG_FM, EG_PH, EG_A}, {"SOFT BELL", "ICE BELL", "BELL"}, {0, 2}, {80, 100}, {0, 10}, {70, 100}, 0, {70, 100}, {0, 20}, {0, 10}, {0, 0}, {0, 0}, {0, 0}, {0, 20}, 0, V_POLY},
-    [SR_LEAD]     = {{EG_A, EG_PH, EG_FM}, {"MOOG LEAD", "PD LEAD", "SAW LEAD"}, {2, 20}, {50, 85}, {30, 90}, {30, 70}, 0, {56, 84}, {15, 40}, {15, 40}, {0, 14}, {6, 24}, {0, 25}, {0, 30}, 15, V_LEGATO},
-    [SR_VOXLEAD]  = {{EG_VO, EG_A, EG_FM}, {"VOX LEAD", "TALK BOX", "MOOG LEAD"}, {4, 20}, {55, 85}, {40, 95}, {35, 70}, 0, {60, 90}, {10, 30}, {10, 25}, {0, 10}, {6, 20}, {0, 10}, {10, 35}, 20, V_LEGATO},
-    [SR_CHIP]     = {{EG_LO, EG_LO, EG_PH}, {"GB ARP", "PULSE LD", "SAW CHIP"}, {0, 4}, {45, 75}, {25, 80}, {20, 50}, 0, {70, 110}, {10, 30}, {10, 30}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, 0, V_LEGATO},
-    [SR_KEYS]     = {{EG_A, EG_FM, EG_PH}, {"GLASS KEYS", "RING KEYS", "SOFT KEYS"}, {0, 4}, {65, 85}, {20, 50}, {45, 70}, 0, {60, 90}, {5, 20}, {5, 20}, {0, 0}, {0, 0}, {0, 0}, {10, 30}, 0, V_POLY},
-    [SR_DRONE]    = {{EG_A, EG_FM, EG_PH}, {"DARK PAD", "CELLO", "WIND"}, {90, 120}, {90, 100}, {120, 127}, {100, 125}, 0, {36, 60}, {15, 35}, {0, 10}, {10, 24}, {2, 8}, {0, 0}, {30, 60}, 0, V_POLY},
-    [SR_NOISE]    = {{EG_NO, EG_NO, EG_LO}, {"SEA", "TAPE AIR", "HISS PAD"}, {80, 120}, {90, 100}, {110, 127}, {80, 120}, 255, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, 0, V_POLY},
-    [SR_TEXTURE]  = {{EG_NO, EG_LO, EG_VO}, {"HISS PAD", "CRACKLE", "FLOAT PAD"}, {70, 110}, {90, 100}, {110, 127}, {90, 120}, 2, {40, 70}, {20, 50}, {0, 10}, {10, 30}, {2, 10}, {0, 0}, {20, 50}, 0, V_POLY},
-    [SR_HOOVER]   = {{EG_A, EG_A, EG_PH}, {"HOOVER", "RAVE", "PWM STR"}, {4, 12}, {60, 90}, {60, 110}, {35, 60}, 0, {60, 90}, {10, 25}, {10, 30}, {0, 0}, {0, 0}, {15, 35}, {40, 60}, 0, V_POLY},
-    [SR_WALL]     = {{EG_A, EG_A, EG_PH}, {"DARK PAD", "JUNO PAD", "STRINGS"}, {30, 60}, {90, 100}, {110, 127}, {80, 110}, 0, {50, 70}, {0, 10}, {0, 10}, {6, 14}, {3, 9}, {30, 55}, {40, 70}, 0, V_POLY},
-    [SR_GTR]      = {{EG_PH, EG_A, EG_FM}, {"HARP", "DIGI STAB", "PLUCK"}, {2, 10}, {70, 90}, {60, 100}, {50, 80}, 2, {56, 80}, {15, 35}, {5, 20}, {0, 0}, {0, 0}, {5, 25}, {20, 40}, 0, V_POLY},
-    [SR_SINEKEY]  = {{EG_A, EG_FM, EG_PH}, {"GLASS KEYS", "WOOD", "SINE KEY"}, {0, 4}, {70, 90}, {30, 60}, {50, 80}, 0, {60, 90}, {0, 15}, {0, 15}, {0, 0}, {0, 0}, {0, 0}, {0, 20}, 0, V_POLY},
-    /* (0.6.95) the EBM bass: a square, short and punchy, the filter's envelope on it, driven */
-    [SR_EBMBASS]  = {{EG_A, EG_A, EG_PH}, {"SYN BASS", "HARD BASS", "SQR BASS"}, {0, 1}, {34, 50}, {10, 40}, {12, 25}, 0, {58, 80}, {15, 35}, {25, 45}, {0, 0}, {0, 0}, {18, 40}, {0, 0}, 0, V_LEGATO},
-};
 /* (0.6.95) a throw its own: the neighbours a throw may take instead (the drum map's family, the chords' play, a role's
  * recipe), so two throws of a genre are not the same piece in another key */
-static const uint8_t DM_ALT[DM_NONE][2] = {
-    [DM_HOUSE] = {DM_DEEP, DM_TECHHOUSE}, [DM_DEEP] = {DM_HOUSE, DM_MICRO}, [DM_MICRO] = {DM_DEEP, DM_DUBTECH},
-    [DM_TECHHOUSE] = {DM_HOUSE, DM_TECHNO}, [DM_TECHNO] = {DM_DETROIT, DM_HYPNO}, [DM_DETROIT] = {DM_TECHNO, DM_HOUSE},
-    [DM_DUBTECH] = {DM_MICRO, DM_HYPNO}, [DM_HYPNO] = {DM_TECHNO, DM_DUBTECH}, [DM_HARD] = {DM_TECHNO, DM_EBM},
-    [DM_ELECTRO] = {DM_RBOX, DM_KLING}, [DM_EBM] = {DM_HARD, DM_DARKWAVE}, [DM_ITALO] = {DM_DISCO, DM_SYNTHPOP},
-    [DM_SYNTHPOP] = {DM_ITALO, DM_RBOX}, [DM_DARKWAVE] = {DM_POSTPUNK, DM_EBM}, [DM_POSTPUNK] = {DM_JOYDIV, DM_NEWORDER},
-    [DM_JOYDIV] = {DM_POSTPUNK, DM_NEWORDER}, [DM_NEWORDER] = {DM_POSTPUNK, DM_JOYDIV},
-    [DM_TRIBAL] = {DM_POSTPUNK, DM_AFRO}, [DM_RBOX] = {DM_SYNTHPOP, DM_KLING}, [DM_KLING] = {DM_RBOX, DM_MOTORIK},
-    [DM_MOTORIK] = {DM_KLING, DM_INDIE}, [DM_INDIE] = {DM_MOTORIK, DM_SHOEGAZE}, [DM_SHOEGAZE] = {DM_INDIE, DM_SPARSE},
-    [DM_FUNK] = {DM_AFRO, DM_BOOMBAP}, [DM_DISCO] = {DM_ITALO, DM_HOUSE}, [DM_BOOMBAP] = {DM_FUNK, DM_TRAP},
-    [DM_TRAP] = {DM_BOOMBAP, DM_DUBSTEP}, [DM_UKG] = {DM_BREAKS, DM_HOUSE}, [DM_DUBSTEP] = {DM_TRAP, DM_DNB},
-    [DM_BREAKS] = {DM_UKG, DM_DNB}, [DM_DNB] = {DM_BREAKS, DM_DUBSTEP}, [DM_ONEDROP] = {DM_STEPPERS, DM_ROCKERS},
-    [DM_STEPPERS] = {DM_ONEDROP, DM_ROCKERS}, [DM_ROCKERS] = {DM_ONEDROP, DM_STEPPERS}, [DM_JAZZ] = {DM_BOSSA, DM_SPARSE},
-    [DM_BOSSA] = {DM_JAZZ, DM_AFRO}, [DM_AFRO] = {DM_FUNK, DM_TRIBAL}, [DM_SPARSE] = {DM_JAZZ, DM_IDM}, [DM_IDM] = {DM_SPARSE, DM_BREAKS},
-};
-static const uint8_t CS_ALT[CS_TRANCE + 1][2] = {
-    [CS_HOLD] = {CS_SWELL, CS_PULSE}, [CS_SWELL] = {CS_HOLD, CS_PULSE}, [CS_STAB] = {CS_PULSE, CS_DUB}, [CS_PULSE] = {CS_STAB, CS_HOLD},
-    [CS_DUB] = {CS_STAB, CS_SPARSE}, [CS_SKANK] = {CS_DUB, CS_STAB}, [CS_COMP] = {CS_STAB, CS_BROKEN}, [CS_POWER] = {CS_PULSE, CS_HOLD},
-    [CS_DRONE] = {CS_HOLD, CS_SWELL}, [CS_SPARSE] = {CS_HOLD, CS_DUB}, [CS_BROKEN] = {CS_COMP, CS_STAB}, [CS_TRANCE] = {CS_PULSE, CS_STAB},
-};
-static const uint8_t SR_ALT[SR_N][2] = {
-    [SR_SUB] = {SR_FMBASS, SR_REESE}, [SR_ACID] = {SR_SUB, SR_FMBASS}, [SR_REESE] = {SR_FMBASS, SR_SUB}, [SR_FMBASS] = {SR_SUB, SR_ROCKBASS},
-    [SR_ROCKBASS] = {SR_FMBASS, SR_HOOK}, [SR_HOOK] = {SR_ROCKBASS, SR_FMBASS}, [SR_WOW] = {SR_FMBASS, SR_REESE}, [SR_PAD] = {SR_STRINGS, SR_CHOIR},
-    [SR_STRINGS] = {SR_PAD, SR_ORGAN}, [SR_CHOIR] = {SR_PAD, SR_STRINGS}, [SR_ORGAN] = {SR_EP, SR_KEYS}, [SR_EP] = {SR_KEYS, SR_ORGAN},
-    [SR_STAB] = {SR_DUBCHORD, SR_HOOVER}, [SR_DUBCHORD] = {SR_STAB, SR_PAD}, [SR_PLUCK] = {SR_BELL, SR_KEYS}, [SR_BELL] = {SR_PLUCK, SR_SINEKEY},
-    [SR_LEAD] = {SR_VOXLEAD, SR_HOOVER}, [SR_VOXLEAD] = {SR_LEAD, SR_CHOIR}, [SR_CHIP] = {SR_PLUCK, SR_LEAD}, [SR_KEYS] = {SR_EP, SR_SINEKEY},
-    [SR_DRONE] = {SR_PAD, SR_TEXTURE}, [SR_NOISE] = {SR_TEXTURE, SR_DRONE}, [SR_TEXTURE] = {SR_NOISE, SR_DRONE}, [SR_HOOVER] = {SR_STAB, SR_LEAD},
-    [SR_WALL] = {SR_STRINGS, SR_PAD}, [SR_GTR] = {SR_PLUCK, SR_KEYS}, [SR_SINEKEY] = {SR_KEYS, SR_BELL}, [SR_EBMBASS] = {SR_ROCKBASS, SR_ACID},
-};
-/* the names the song generator never picks (the cheerful, the odd), whatever the role */
-static const char *const GEN_NEVER[] = {"ARCADE", "BYTEBEAT", "GOSPEL", "ROCK DRIVE", "METAL", "BYTE VAR", "FLOAT FM",
-                                        "FLOAT ARP", "BYTE TONE"};
 
 /* -------------------------------------------------------------------------------------------------- forms --- */
 enum { FM_LOOP, FM_PARTS, FM_CLUB, FM_ARC };            /* one loop; A B A C; intro build drop break; a slow arc */
@@ -592,36 +519,11 @@ static const ggenre_t GENRE[] = {
 #define GEN_NPOS ((uint32_t)NGENRE + 2u)                /* the knob's places: EXPLORE, RANDOM, the genres */
 /* its keys: the SCALE page's modes of seven, the exotic ones likeliest (LOC too: its tonic chord a diminished one the
  * plan never takes, the other six degrees do) */
-static const uint8_t GX_SCALE[9] = {SC_MAJ, SC_MIN, SC_DOR, SC_MIX, SC_HARM, SC_PHRY, SC_LYD, 10u /* LOC */, SC_MEL};
-static const uint8_t GX_SCALE_W[9] = {4, 4, 8, 8, 13, 14, 14, 8, 13};
 /* the lead's degrees over the mode: all seven, the pentatonics, hexatonics, a gapped one, an odd five */
 static const uint8_t GX_PAL[8] = {0x7Fu, 0x5Du, 0x37u, 0x6Fu, 0x3Bu, 0x77u, 0x2Du, 0x5Bu};
-/* the recipes a role may take (beyond its usual ones: a plucked bass, a bell lead, an organ texture ..) */
-static const uint8_t GX_BASS[11] = {SR_SUB, SR_ACID, SR_REESE, SR_FMBASS, SR_ROCKBASS, SR_HOOK, SR_WOW, SR_EBMBASS, SR_PLUCK, SR_CHIP, SR_GTR};
-static const uint8_t GX_PADS[13] = {SR_PAD, SR_STRINGS, SR_CHOIR, SR_ORGAN, SR_EP, SR_STAB, SR_DUBCHORD, SR_HOOVER, SR_WALL, SR_GTR, SR_KEYS, SR_BELL, SR_DRONE};
-static const uint8_t GX_ARPS[8] = {SR_PLUCK, SR_BELL, SR_CHIP, SR_KEYS, SR_SINEKEY, SR_EP, SR_GTR, SR_STAB};
-static const uint8_t GX_LEADS[8] = {SR_LEAD, SR_VOXLEAD, SR_CHIP, SR_HOOVER, SR_BELL, SR_PLUCK, SR_WOW, SR_ORGAN};
-static const uint8_t GX_TEX[8] = {SR_NOISE, SR_TEXTURE, SR_DRONE, SR_CHOIR, SR_PAD, SR_ORGAN, SR_BELL, SR_STRINGS};
 /* any engine on any role (the weights a role, RL_BASS .. RL_TEX; NOISE never a bass, a lead or an arp: unpitched) */
 #define GX_NENG 8u
-static const uint8_t GX_ENG[GX_NENG] = {EG_A, EG_FM, EG_PH, EG_LO, EG_VO, EG_WH, EG_NO, ENGI_ANIMAL};
-static const uint8_t GX_ENG_W[RL_N][GX_NENG] = {
-    {0},
-    {20, 14, 14, 12, 8, 8, 0, 2},                       /* bass (0.9.13: ANIMAL a quarter as often) */
-    {14, 12, 12, 8, 14, 12, 4, 2},                      /* chords */
-    {14, 10, 12, 12, 16, 6, 0, 4},                      /* lead */
-    {12, 14, 14, 14, 8, 8, 0, 3},                       /* arp */
-    {8, 6, 8, 8, 14, 8, 20, 4},                         /* texture */
-};
 /* a track's own loop (polyrhythm: odd and irregular lengths against the piece's) and its DIV (N_DIV: 0 1/4, 1 1/8,
  * 2 1/16, 3 1/32, 4 8T, 5 16T); how often a role keeps the piece's loop, a role's DIV weights */
-static const uint8_t GX_LEN[24] = {5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 24, 27, 28, 30, 36, 40, 44, 48, 52, 56, 60};
-static const uint8_t GX_KEEP[RL_N] = {60, 70, 80, 45, 45, 50};
-static const uint8_t GX_DIV_W[RL_N][6] = {{0, 8, 80, 0, 0, 12}, {0, 15, 70, 0, 5, 10}, {5, 25, 60, 0, 10, 0},
-                                         {0, 20, 55, 0, 10, 15}, {0, 15, 50, 15, 0, 20}, {20, 30, 50, 0, 0, 0}};
-/* the step components it scatters (gen.c gx_comps): their weights on a melodic track */
-static const uint8_t GX_COMP[12] = {CP_RAND, CP_CLIMB, CP_BEND, CP_ECHO, CP_PULSE, CP_WALK, CP_CLIMB, CP_ARPQ, CP_ARPN,
-                                    CP_TONAL, CP_JUMP, CP_REV};
-static const uint8_t GX_COMP_W[12] = {14, 12, 8, 12, 8, 12, 6, 8, 6, 6, 4, 4};
 /* a DRUM-X sound's own way on a step (LM_X2 .. LM_FLAM) */
 static const uint8_t GX_LM_W[LM_N] = {0, 30, 14, 4, 20, 22, 10};

@@ -44,15 +44,6 @@ static int euclid(uint32_t i, uint32_t k, uint32_t n, uint32_t rot)
 
 /* ---- the sound: a factory preset of engine e whose name says the role and is not a bright one, moved a little;
  * its envelope shaped for the role and the energy; filtered for the role */
-static int dname_has(const char *s, const char *w)
-{
-    uint32_t i, j;
-    for (i = 0; s[i]; i++) {
-        for (j = 0; w[j] && s[i + j] == w[j]; j++) {}
-        if (!w[j]) return 1;
-    }
-    return 0;
-}
 /* a part that sits high plays quieter: its level down with its average note above E4 (and its highest) */
 static void dlevel(track_t *t, uint32_t len)
 {
@@ -70,7 +61,6 @@ static void dlevel(track_t *t, uint32_t len)
 
 /* (0.6.81) a track's loop, a step that starts a note, the note sounding at a step (gen.c reads them too) */
 static uint32_t dlen(const track_t *t) { uint32_t l = (uint32_t)t->p[P_SLEN]; return l >= 1u && l <= NSTEP ? l : 16u; }
-static int dstarts(const track_t *t, uint32_t i) { const step_t *s = &t->step[i % dlen(t)]; return s->time == ST_NOTE && s->n; }
 static int32_t dsounding(const track_t *t, uint32_t i)  /* the note sounding at step i of t's loop (held), -1 none */
 {
     uint32_t len = dlen(t), j;

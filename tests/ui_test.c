@@ -136,6 +136,15 @@ static uint64_t ui_sent_px;                              /* (0.9.0) pixels sent 
 #include "../firmware/src/upreset.c"
 #include "../firmware/src/project.c"
 
+/* (FACTORY) GEN removed: a test song, every live track's sequence diced from seed (gen.c dice_seq, SEQ + SELECT) */
+static const char *dice_seq(track_t *t);
+static void test_song(uint32_t seed)
+{
+    uint32_t k;
+    rng_state = seed * 2654435761u | 1u;
+    for (k = 0; k < trk_live; k++)
+        (void)dice_seq(&trk[k]);
+}
 static int check(const char *what, int ok)
 {
     printf("ui: %-74s %s\n", what, ok ? "ok" : "FAIL");
@@ -2317,22 +2326,6 @@ static int test_preset_types(void)
         bad += check("0.9.12 the LIST type kept with the settings; an unknown one: ALL", ok);
     }
     list_put(0);
-    {   /* the generator: no PT_BASS sound off the bass, whatever the genre and seed */
-        uint32_t g, sd, q;
-        ok = 1;
-        for (g = 0; g < 8u; g++)
-            for (sd = 1; sd < 4u; sd++) {
-                gp.genre = (uint8_t)g; gp.seed = (uint16_t)(sd * 7u); gp.energy = 50; gp.form = 0; gp.complex = 50;
-                gp.swing = GA_AUTO; gp.human = 30;
-                for (q = 0; q < GP_N; q++) gp.amt[q] = GA_AUTO;
-                gen_go();
-                for (q = 0; q < NTRK; q++)
-                    if (gs.role[q] < RL_N && gs.act[gs.role[q]] && gs.role[q] != RL_BASS && gs.role[q] != RL_DRUM &&
-                        !trk[q].user && ENGINES[trk[q].eng_req]->npresets)
-                        ok &= PR_TAG(&ENGINES[trk[q].eng_req]->presets[trk[q].preset % ENGINES[trk[q].eng_req]->npresets]) != PT_BASS;
-            }
-        bad += check("0.9.12 GEN: a bass sound (its type) only on the bass", ok);
-    }
     return bad;
 }
 
@@ -3190,7 +3183,6 @@ static int test_soak_cards(void)
         else if (r == 32u) { host_enc[panel.enc[EN_ALGO]] += SOAK_RND(2u) ? 1 : -1; quiet = 0; }
         else if (r == 33u) trk[SOAK_RND(NTRK)].p[P_LRATE] = (int16_t)SOAK_RND(128u);
         if (ui.confirm && SOAK_RND(6u) == 0u) {         /* (0.6.21: HOME + SELECT's dialog: now and then OK) */
-            if (ui.confirm == CF_DICE_ALL && SOAK_RND(3u) == 0u) dice_all();
             ui.confirm = 0; ui.force = 1;
         }
         fm1_ms += SOAK_RND(50u) ? 16u : 1u + SOAK_RND(200u);
@@ -7890,122 +7882,6 @@ static int test_fx_sections(void)
     return bad;
 }
 
-/* (0.6.21) HOME + SELECT: the dialog, OCT+: everything diced (one musical scale, a sequence on every track, DRUM a
- * beat); GLO + G4: UNDO puts the music back, again: forward */
-static int test_dice_all(void)
-{
-    int bad = 0, ok;
-    uint32_t k, i, sig0[NTRK], eng0[NTRK], sig1[NTRK], on;
-    ui_power_on();
-    go_home(); frames(16);
-    for (k = 0; k < NTRK; k++) { sig0[k] = steps_sig(&trk[k]); eng0[k] = trk[k].eng_req; }
-    fm1_ms += 1200u;
-    held_turn(B_HOME, 1);
-    ok = ui.confirm == CF_DICE_ALL;
-    press(B_OCTDN);
-    ok &= !ui.confirm && steps_sig(&trk[0]) == sig0[0];
-    bad += check("DICE ALL: HOME + SELECT asks first (OCT- NO: nothing changed)", ok);
-    fm1_ms += 1200u;
-    gp.page = 0;                                        /* (0.9.2: GEN opens at its page left: from GEN 1 here) */
-    held_turn(B_HOME, 1); frames(64);
-    {   /* (0.7.4) GEN's knobs and SELECT repaint their cards, never the whole body (it flickered on every turn) */
-        uint32_t f0 = host_big_fills, e0 = gp.energy, p0 = gp.page;
-        for (i = 0; i < 6u; i++) { turn(EN_K3, e0 >= 50u ? -1 : 1); frames(32); }
-        ok = gp.energy != e0 && host_big_fills == f0;
-        fm1_ms += 500u;                                 /* (past the SELECT turn that opened it) */
-        turn(EN_SELECT, 1); frames(32);                 /* (0.9.2: SELECT GEN's next page; was a HOME tap) */
-        ok &= gp.page != p0 && host_big_fills == f0;
-        turn(EN_SELECT, 5); frames(32);                 /* (right: GEN 3, the chain's end) */
-        ok &= ui.confirm == CF_DICE_ALL && gp.page == 2u;
-        turn(EN_SELECT, -2); frames(8);                 /* (GEN 1 again) */
-        ok &= gp.page == p0;
-        bad += check("GEN: a knob or SELECT (its page) repaints the cards, the body is never cleared (no flicker)", ok && ui.confirm == CF_DICE_ALL);
-    }
-    press(B_OCTUP); frames(4);
-    ok = ui.confirm == CF_DICE_ALL && undo_ok;         /* (0.6.91: GEN stays open for another throw; OCT- is done) */
-    press(B_OCTDN);
-    ok &= !ui.confirm;
-    {   /* (0.6.34) the orchestration leaves some roles silent, the drums too: at least two melodic voices play */
-        uint32_t mel = 0;
-        for (k = 0; k < NTRK; k++) {
-            for (i = 0, on = 0; i < (uint32_t)trk[k].p[P_SLEN]; i++) on += step_on(&trk[k].step[i]);
-            mel += on > 0u && !drum_track(&trk[k]);
-        }
-        ok &= mel >= 2u;
-    }
-    for (k = 0; k < NTRK; k++) {
-        const track_t *t = &trk[k];
-        if (!drum_track(t))
-            ok &= t->p[P_ROOT] == trk[0].p[P_ROOT] && t->p[P_SCALE] == trk[0].p[P_SCALE] && t->p[P_SCALE] != 0 &&
-                  t->p[P_SCALE] != 13 && t->p[P_SCALE] < 14;
-        sig1[k] = steps_sig(t);
-    }
-    for (i = 0; i < 64u; i++) events_block(CTL);       /* (it plays: no crash) */
-    bad += check("DICE ALL: OK dices every track (two melodic voices at least, one musical scale for the melodic ones)", ok);
-    btn_down(B_GLO); frames(40);
-    key_down(white(8)); frame(); key_up(white(8)); frame();
-    btn_up(B_GLO); frames(8);
-    for (k = 0, ok = 1; k < NTRK; k++) ok &= steps_sig(&trk[k]) == sig0[k] && trk[k].eng_req == eng0[k];
-    bad += check("UNDO (GLO + G4): the music before the dice back (steps, engines)", ok);
-    btn_down(B_GLO); frames(40);
-    key_down(white(8)); frame(); key_up(white(8)); frame();
-    btn_up(B_GLO); frames(8);
-    for (k = 0, ok = 1; k < NTRK; k++) ok &= steps_sig(&trk[k]) == sig1[k];
-    bad += check("  UNDO again: forward (REDO)", ok);
-    {   /* (0.6.26) a style, the engines really changed, FM6 on two tracks at most, the drums on one */
-        uint32_t moved = 0, fm = 0, drums = 0, r;
-        for (k = 0; k < NTRK; k++) eng0[k] = trk[k].eng_req;
-        dice_all();
-        for (k = 0; k < NTRK; k++) {
-            moved += trk[k].eng_req != eng0[k];
-            fm += trk[k].eng_req == ENGI_FM6;
-            drums += drum_track(&trk[k]);
-        }
-        ok = !strncmp(ui.msg, "GEN: ", 5);
-        ok &= moved >= 1u && fm <= 2u && drums == 1u;
-        for (r = 0; r < 30u && ok; r++) {               /* thirty more throws: the same holds, every style seen */
-            dice_all();
-            for (k = 0, fm = 0, drums = 0; k < NTRK; k++) { fm += trk[k].eng_req == ENGI_FM6; drums += drum_track(&trk[k]); }
-            ok &= fm <= 2u && drums == 1u;
-            for (k = 0; k < NTRK; k++) {                /* (0.6.34) the guard rails: chords of three or four, the lead under G5 */
-                uint32_t i2;
-                for (i2 = 0; i2 < (uint32_t)trk[k].p[P_SLEN]; i2++) {
-                    const step_t *s2 = &trk[k].step[i2];
-                    if (drum_track(&trk[k]) || s2->time != ST_NOTE) continue;
-                    ok &= s2->n >= 1u && s2->n <= 4u;   /* (0.6.80: power chords, triads: three) */
-                    ok &= s2->note[0] <= 84u;
-                }
-            }
-            project_capture(&proj_scratch);              /* (0.6.81) every piece storable (a send past 127 was not) */
-            ok &= proj_pack(&proj_wire, &proj_scratch) != 0;
-            for (k = 0; k < 8u; k++) events_block(CTL);
-        }
-        bad += check("DICE ALL (0.6.26): a style named, engines changed, FM6 on two tracks at most, one DRUM track, every piece storable; 30 throws", ok);
-        {   /* (0.6.27) 40 throws: never the same piece, the tempo moved every time (even from the same random state) */
-            uint32_t h[40], n2, m, same = 0, bpm_same = 0;
-            int16_t b0;
-            gp.genre = 0; gp.energy = 50; gp.form = 1; gp.complex = 50; gp.swing = GA_AUTO; gp.human = 30;   /* (0.8.5: the
-                                                         * settings as at power-on, whatever the GEN tests left: the 40
-                                                         * throws the same whatever ran before, as 0.6.92 meant) */
-            for (n2 = 0; n2 < GP_N; n2++) gp.amt[n2] = GA_AUTO;
-            host_ticks = 5000000u;                      /* (0.6.92) the same 40 seeds whatever ran before (the seed mixes the ticks in) */
-            for (n2 = 0; n2 < 40u; n2++) {
-                b0 = song.g[G_BPM];
-                if (n2 % 10u == 0u) rng_state = 0x1234567u;   /* (the same state again: the press time still differs) */
-                host_ticks += 13777u;
-                dice_all();
-                bpm_same += song.g[G_BPM] == b0;
-                h[n2] = dice_print();
-                for (m = 0; m < n2; m++) same += h[m] == h[n2];
-            }
-            if (same || bpm_same > 14u) printf("  dice: same %u, tempo kept %u of 40\n", same, bpm_same);
-            bad += check("DICE ALL (0.6.27): 40 throws, none the same piece, the tempo moved most of the time (0.6.91: from the seed)", !same && bpm_same <= 14u);
-        }
-    }
-    ui_power_on();
-    return bad;
-}
-
 /* (0.6.16) the load budget: tight (audio.c), a new note takes a voice instead of adding one; calm, it adds */
 static int test_load_budget(void)
 {
@@ -9365,13 +9241,7 @@ static int test_click_menu(void)
         int fds[2][2];
         uint8_t ld0 = ui_load;
         load_put(2u);                                   /* FULL */
-        {   /* (0.6.92) the same generated song whatever ran before (dice_all's seed mixes the ticks in): the
-             * generator's settings set here, seed 1, any genre (a drum in it) */
-            uint32_t q;
-            gp.genre = 0; gp.seed = 1; gp.energy = 50; gp.form = 0; gp.complex = 50; gp.swing = GA_AUTO; gp.human = 30;
-            for (q = 0; q < GP_N; q++) gp.amt[q] = GA_AUTO;
-            gen_go();
-        }
+        test_song(1);                                   /* (the same diced song whatever ran before; FACTORY: GEN removed) */
         set_engine_of(&trk[1], ENGI_FM6);
         set_engine_of(&trk[2], 0);
         {   /* (0.6.92) T2 the dearest part whatever the generator wrote (four-note FM6 chords on every step): it takes
@@ -9440,8 +9310,7 @@ static int test_click_menu(void)
         for (lv = 0; lv < 4u; lv++) {
             menu_put(MI_MIDIOUT, lv); frame();
             ok = mo_lvl == lv;
-            rng_state = 0x1234567u + lv;                /* (0.6.85) the same diced songs whatever ran before */
-            dice_all();
+            test_song(0x1234567u + lv);                 /* (0.6.85) the same diced songs whatever ran before */
             if (lv == 2u)
                 n0 = 2800u * CTL / (beat_samples() / 24u);   /* clocks in the 2800 blocks (also stopped) */
             if (song.playing) { transport_req = 2; mix_block(o, CTL); }
@@ -9797,10 +9666,9 @@ static int test_bpm_lock(void)
     turn(EN_SELECT, -1);
     ok &= str_eq(cur_page()->title, "GLOBAL");
     go_home(); frame(); turn(EN_SELECT, 1);
-    ok &= ui.home && !ui.confirm && home_level() == 0u && home_set();   /* (0.9.2: ECO MACROS BEING ROUTES GEN ..) */
+    ok &= ui.home && !ui.confirm && home_level() == 0u && home_set();   /* (0.9.2: ECO MACROS BEING ROUTES) */
     turn(EN_SELECT, 3);
-    ok &= ui.home && ui.confirm == CF_DICE_ALL && song.g[G_BPM] == b0;   /* (0.6.69) HOME: GEN */
-    press(B_OCTDN); frame(); ok &= !ui.confirm;
+    ok &= ui.home && !ui.confirm && song.g[G_BPM] == b0;   /* (FACTORY: no GEN after ROUTES) */
     go_title("EDIT 1"); frame(); turn(EN_SELECT, 2);
     ok &= str_eq(cur_page()->title, "HP+LP") && pd_level() == 1u;     /* (0.9.2: EDIT 1 EDIT 2 HP+LP ..) */
     turn(EN_SELECT, -5);
@@ -10365,10 +10233,9 @@ static int test_skin(void)
             if (!okp) { printf("  skin %u: %s\n", sk, PAGES[i].title); break; }
         }
         ok = okp;
-        for (i = 0; i < 3u; i++) {                                /* HOME's groups: ECO, BEING, GEN (a HOME tap each, 0.9.2) */
-            ui_power_on(); ui_skin = (uint8_t)sk; frame();
+        for (i = 0; i < 2u; i++) {                                /* HOME's groups: ECO, BEING (a HOME tap each, 0.9.2; FACTORY: */
+            ui_power_on(); ui_skin = (uint8_t)sk; frame();           /* no GEN) */
             if (i == 1u) press(B_HOME);
-            if (i == 2u) { press(B_HOME); press(B_HOME); }
             frames(100);
             ok &= lz_on() && lz_fam() == LZ_HOME && lz_level() == i && hud_home() == ((sk == SKIN_HUD || sk == SKIN_AIR) && !i) &&
                   skin_ink(LZ_FOOT_Y, 240) > 0;
@@ -10376,9 +10243,9 @@ static int test_skin(void)
         hold(B_HOME); frame();                                    /* the menu */
         ok &= ui.menu == 1u && lz_low() == (sk != SKIN_COLORS);
         press(B_HOME);
-        bad += check(sk == SKIN_COLORS ? "SKIN COLORS: every page of the lenses, HOME's three levels and the menu drawn" :
-                     sk == SKIN_HUD ? "SKIN HUD: every page of the lenses, HOME's three levels and the menu drawn" :
-                     "SKIN AIR: every page of the lenses, HOME's three levels and the menu drawn", ok && npg > 40u);
+        bad += check(sk == SKIN_COLORS ? "SKIN COLORS: every page of the lenses, HOME's two levels and the menu drawn" :
+                     sk == SKIN_HUD ? "SKIN HUD: every page of the lenses, HOME's two levels and the menu drawn" :
+                     "SKIN AIR: every page of the lenses, HOME's two levels and the menu drawn", ok && npg > 40u);
     }
     ui_power_on(); frame();
     return bad;
@@ -11017,11 +10884,9 @@ static int test_organic(void)
         mac_latch = 0;
         fm1_ms += 1200u;
         held_turn(B_HOME, 1);
-        ok &= song.g[G_BPM] == bpm && ui.confirm == CF_DICE_ALL;   /* (0.6.67) HOME + SELECT: DICE EVERYTHING? */
-        press(B_OCTDN);
-        ok &= !ui.confirm && song.g[G_BPM] == bpm;
+        ok &= song.g[G_BPM] == bpm && !ui.confirm;     /* (FACTORY: HOME + SELECT opens nothing, GEN removed) */
         song.playing = 0;
-        bad += check("the latched macros' dice (the tempo kept); HOME + SELECT: the DICE ALL dialog", ok);
+        bad += check("the latched macros' dice (the tempo kept); HOME + SELECT: nothing", ok);
     }
     return bad;
 }
@@ -11066,13 +10931,13 @@ static int test_lz_home(void)
     int bad = 0, ok;
     uint32_t c, k;
     ui_power_on(); frame();
-    ok = ui.home && lz_on() && lz_fam() == LZ_HOME && home_level() == 0u && !home_set() && lz_tab_lit(0) && lz_tabs() == 3u &&
-         lz_crumb_is("HOME \xB7 ECO \xB7 ECO") && lz_count_is("1/7");
+    ok = ui.home && lz_on() && lz_fam() == LZ_HOME && home_level() == 0u && !home_set() && lz_tab_lit(0) && lz_tabs() == 2u &&
+         lz_crumb_is("HOME \xB7 ECO \xB7 ECO") && lz_count_is("1/4");
     press(B_HOME); frame();                                         /* a HOME tap: BEING (the next group) */
     ok &= ui.home && home_level() == 1u && !home_set() && lz_tab_lit(1) && lz_crumb_is("HOME \xB7 BEING \xB7 BEING") &&
-          lz_count_is("3/7");
+          lz_count_is("3/4");
     turn(EN_SELECT, -1); frame();                                   /* SELECT left: MACROS */
-    ok &= home_level() == 0u && home_set() && home_macros() && lz_crumb_is("HOME \xB7 ECO \xB7 MACROS") && lz_count_is("2/7");
+    ok &= home_level() == 0u && home_set() && home_macros() && lz_crumb_is("HOME \xB7 ECO \xB7 MACROS") && lz_count_is("2/4");
     k = macro_v[0];
     turn(EN_K1, 3); frame();
     ok &= macro_v[0] == (uint8_t)(k + 3u) && !strncmp(ui.col[0], "M1|", 3);
@@ -11083,38 +10948,15 @@ static int test_lz_home(void)
           macro_v[0] == (uint8_t)(k + 3u);
     turn(EN_SELECT, -1); frame();                                   /* (no wrap) */
     ok &= home_level() == 0u && !home_set() && ui.home && !ui.confirm;
-    bad += check("0.9.2 HOME: ECO MACROS BEING .. one chain by SELECT (no wrap), a HOME tap the next group; tabs, crumb, n/7", ok);
+    bad += check("0.9.2 HOME: ECO MACROS BEING .. one chain by SELECT (no wrap), a HOME tap the next group; tabs, crumb, n/4", ok);
     turn(EN_SELECT, 3); frame();                                    /* ROUTES */
-    ok = home_level() == 1u && home_set() && home_macros() && lz_crumb_is("HOME \xB7 BEING \xB7 ROUTES") && lz_count_is("4/7");
+    ok = home_level() == 1u && home_set() && home_macros() && lz_crumb_is("HOME \xB7 BEING \xB7 ROUTES") && lz_count_is("4/4");
     fm1_ms += 1000u;
-    turn(EN_SELECT, 1); frame();                                    /* GEN 1 */
-    ok &= gen_on() && gen_page() == 0u && home_level() == 2u && lz_on() && lz_tab_lit(2) && lz_crumb_is("HOME \xB7 GEN \xB7 GEN 1") &&
-          lz_count_is("5/7");
-    k = gp.genre;
-    turn(EN_PRESET, 1); frame();
-    ok &= gp.genre == (k == GEN_EXPLORE ? 0u : k == NGENRE ? GEN_EXPLORE : k + 1u);   /* PRESETS: the GENRE, KNOB 1's order
-                                                         * (0.8.6: EXPLORE, RANDOM, the genres) */
-    turn(EN_SELECT, 1); frame();
-    ok &= gen_on() && gen_page() == 1u && lz_crumb_is("HOME \xB7 GEN \xB7 GEN 2") && lz_count_is("6/7");
-    turn(EN_SELECT, -2); frame();                                   /* back: ROUTES, GEN shut */
-    ok &= !ui.confirm && ui.home && home_level() == 1u && home_set();
-    turn(EN_SELECT, 1); frame();
-    ok &= gen_on() && gen_page() == 0u;
-    press(B_HOME); frame();                                         /* a HOME tap on GEN: round to ECO */
-    ok &= !ui.confirm && ui.home && home_level() == 0u && !home_set();
-    bad += check("0.9.2 HOME: ROUTES, then GEN 1..3 (PRESETS its GENRE); SELECT back out of GEN; a HOME tap on GEN: ECO", ok);
-    turn(EN_SELECT, 5); frame();                                    /* GEN 2 */
-    ok = gen_on() && gen_page() == 1u;
-    press(B_ENV); frame();                                          /* not modal: a section's button leaves it */
-    ok &= !ui.confirm && !ui.home && str_eq(cur_page()->title, "ENV");
-    press(B_HOME); frame();                                         /* HOME: back where it was left, GEN 2 */
-    ok &= gen_on() && gen_page() == 1u && ui.home;
-    turn(EN_ALGO, 1); frame();
-    ok &= song.sel == 1u && gen_on();                               /* (ALGORITHM the track there too) */
-    turn(EN_ALGO, -1); frame();
-    press(B_OCTDN); frame();                                        /* OCT-: ECO */
-    ok &= !ui.confirm && ui.home && home_level() == 0u && !home_set();
-    bad += check("0.9.2 HOME: GEN is HOME's pages, not modal (ENV leaves it, HOME comes back to GEN 2, ALGORITHM works); OCT- ECO", ok);
+    turn(EN_SELECT, 1); frame();                                    /* (FACTORY) no GEN: ROUTES, the chain's end */
+    ok &= ui.home && !ui.confirm && home_level() == 1u && home_set() && lz_count_is("4/4");
+    press(B_HOME); frame();                                         /* a HOME tap on BEING's group: round to ECO */
+    ok &= ui.home && home_level() == 0u && !home_set();
+    bad += check("0.9.2 HOME: ROUTES the chain's end (FACTORY: GEN removed); a HOME tap there: ECO", ok);
     turn(EN_SELECT, 2); frame();                                    /* BEING */
     open_family(FAM_ENV); frame();
     ok = !ui.home;
@@ -11131,8 +10973,6 @@ static int test_lz_home(void)
         ok &= memcmp(a, host_screen + LZ_GRAPH_Y * 240, sizeof a) != 0 && eco_fc.init;
     }
     bad += check("0.9.2 HOME: HOME from elsewhere the page left (rule 2); the beings live", ok);
-    gp.page = 0;                                                    /* (GEN's page is kept: the next tests' start) */
-    gp.genre = 0;
     ui_power_on();
     return bad;
 }
@@ -11991,18 +11831,16 @@ static int test_lz_reach(void)
                         if (j == NPAGES) { seen_old[i][k] |= 2u; continue; }   /* (not this engine's, this LOAD's) */
                         if (rv_has(OLD_LV[i].t[k], OLD_LV[i].fam, OLD_LV[i].lv)) seen_old[i][k] |= 1u;
                     }
-            {   /* HOME: its seven pages (ECO MACROS BEING ROUTES GEN 1..3), each drawn as before */
-                static const uint8_t HL[7] = {0, 0, 1, 1, 2, 2, 2};
+            {   /* HOME: its four pages (ECO MACROS BEING ROUTES; FACTORY: GEN removed), each drawn as before */
+                static const uint8_t HL[4] = {0, 0, 1, 1};
                 uint32_t n = 0;
                 go_home(); frames(32); press(B_HOME); frames(32);
                 turn(EN_SELECT, -10); frames(2);
-                for (k = 0; k < 7u; k++) {
-                    n += nav_cur() == k && home_level() == HL[k] && (k >= 4u ? gen_on() && gen_page() == k - 4u : ui.home &&
-                         home_set() == (k & 1u));
+                for (k = 0; k < 4u; k++) {
+                    n += nav_cur() == k && home_level() == HL[k] && ui.home && home_set() == (k & 1u);
                     turn(EN_SELECT, 1); frames(2);
                 }
-                okh &= n == 7u;
-                press(B_OCTDN); frames(2);
+                okh &= n == 4u;
             }
         }
     for (i = 0; i < NELEM(OLD_LV); i++)
@@ -12206,17 +12044,9 @@ static int test_nav_rules(void)
     ui_power_on(); go_home(); frame();
     fm1_ms += 1200u;
     held_turn(B_HOME, 1); frame();
-    ok = gen_on() && ui.home;                            /* HOME + SELECT: GEN */
-    key_down(white(4)); frame();
-    ok &= gates() > 0u;                                  /* (the keys play there) */
-    key_up(white(4)); frame();
-    fm1_ms += 1200u;
-    btn_down(B_EDIT); frames(800);
-    ok &= ui.layer == LAYER_EDIT;                        /* (a layer over GEN: it is a page) */
-    btn_up(B_EDIT); frame(); frame();
-    ok &= gen_on();
+    ok = !ui.confirm && ui.home;                         /* (FACTORY) HOME + SELECT: nothing (GEN removed) */
     press(B_SEQ); frame();
-    ok &= !gen_on() && cur_page()->fam == FAM_SEQ;
+    ok &= cur_page()->fam == FAM_SEQ;
     b0 = song.g[G_BPM];
     fm1_ms += 1200u; tempo_turn(2); frame();
     ok &= song.g[G_BPM] == b0 + 2;                       /* GLO + SELECT: the tempo */
@@ -12489,7 +12319,6 @@ int main(void)
     bad += test_lofi_rtrg();
     bad += test_key_latch();
     bad += test_load_budget();
-    bad += test_dice_all();
     bad += test_midi_song_pc();
     bad += test_chord();
     bad += test_trans_seq();

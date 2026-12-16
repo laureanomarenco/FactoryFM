@@ -2054,10 +2054,6 @@ static void confirm_text(char *a, char *b)
                    ui.confirm == CF_DICE_FX ? "KEEP DICED FX?" : drum_track(TSEL) ? "KEEP DICED KIT?" : "KEEP DICED SOUND?", 24);
         str_cpy(b, "SELECT: DICE AGAIN", 24);
         break;
-    case CF_DICE_ALL:                                /* (0.6.21) HOME + SELECT */
-        str_cpy(a, "DICE EVERYTHING?", 24);
-        str_cpy(b, "UNDO AFTER: GLO + G4", 24);
-        break;
     case CF_RECALL_SOUND:
         str_cpy(a, drum_track(TSEL) ? "RECALL SOUND + KIT?" : "RECALL SAVED SOUND?", 24);
         break;
@@ -2092,7 +2088,6 @@ static void confirm_text(char *a, char *b)
         break;
     }
 }
-static void gen_cards(void);                            /* (0.8.5) gen.c: GEN in HOME's lens, its cards */
 /* (0.8.5) the dialogs as the approved mock-up (NOTICE . DICE . NAME): their tabs under the header, the breadcrumb at the
  * foot. NOTICE (the OCT- / OCT+ questions): a RAISE card under a THEME rule, "?" in the accent, the question, the detail,
  * two buttons (OCT- NO, OCT+ YES in the accent, underlined). DICE (KEEP DICED ...?): the part's cards, BEFORE and NOW
@@ -2215,7 +2210,7 @@ static void draw_confirm(void)
         GFX_HOOK_ALIGN(0, 0, 212, 0, AL_H, "dialog detail centred");
         cv_text_flags(ink_in(&AF_S, f, 212), 60, &AF_S, f, T_MID, cb, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
     }
-    dlg_button(12, 92, 90, "OCT -", ui.confirm == CF_DICE_ALL ? "CANCEL" : ui.confirm == CF_MUT_BACK ? "KEEP" : "NO", 0, cb);
+    dlg_button(12, 92, 90, "OCT -", ui.confirm == CF_MUT_BACK ? "KEEP" : "NO", 0, cb);
     dlg_button(110, 92, 90, "OCT +", ui.confirm == CF_MUT_BACK ? "BACK" : "YES", 1, cb);
     }
     cv_blit(14, 66);
@@ -2364,16 +2359,6 @@ static void ui_draw_body(uint32_t counting)
         if (ui.bpm_t)
             ui.bpm_t--;
         ui.force = 0;
-        return;
-    }
-    if (ui.confirm == CF_DICE_ALL) {                    /* (0.8.5) GEN: HOME's lens, its last level (0.9.2: under
-                                                         * a layer's map, a page as the others) */
-        if (ui.force)
-            draw_frame();
-        draw_head();
-        gen_cards();
-        draw_graph();
-        lz_frame_end();
         return;
     }
     if (!ui.home && !page_visible(ui.page)) {          /* an OP page of a track that is not DIGITAL (without
