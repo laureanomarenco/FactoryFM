@@ -4,7 +4,8 @@
  *    to it and back, over a power-off; stored twice the same, nothing pushed out; the change while playing, with a store
  *    over it; a rename keeps the other side; a power cut at any point never loses the side it was on.
  * 2. a track's (trk_side.c, track_side): its steps, LEN, DIV and automation, saved with the section; every field of a
- *    step; damaged bytes; no room. */
+ *    step; damaged bytes; no room.
+ * 3. the SIDE keys' greys (song_main.c side_grey_*): none to change to, the other side empty, it has notes, on side B. */
 #define SIDE_TEST 1
 static void live_return(unsigned m) { (void)m; }            /* (ui_live.c, not here) */
 #include "persistence_test.c"
@@ -259,9 +260,52 @@ static int track_tests(void)
     bad += check("  NEW PROJECT: none", !trk_alt.len && !trk_alt.on && !trk_alt.has);
     return bad;
 }
+/* (FACTORY) the SIDE keys' three greys on the SAVE and EDIT layers: none to change to, the other side empty, it has notes */
+enum { LS_VOID, LS_OFF, LS_FULL, LS_SEL };             /* (song_main.c side_grey_*: what ui_layer.c shows) */
+enum { SK_SIDE = 0, LY_SIDE = 0 };
+static uint32_t side_key(uint32_t l, uint32_t p) { return l == LAYER_SAVE ? side_grey_sec(p) : side_grey_trk(); }
+static int grey_tests(void)
+{
+    int bad = 0, ok;
+    uint32_t i;
+    begin();
+    for (i = 0; i < NTRK; i++)
+        track_defaults_steps(&trk[i]);
+    section_store(2); song_poll();
+    ok = side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_VOID && side_key(LAYER_SAVE, SK_SIDE + 3u) == LS_VOID;
+    note_at(&trk[0], 0, 40);
+    section_store(2); song_poll(); song_poll();
+    ok &= (live.alt & 4u) && side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_OFF;     /* side B: the empty one */
+    section_side(2); song_poll();
+    ok &= side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_SEL && (live.full & 4u);   /* on it: lit (the other has notes) */
+    section_side(2); song_poll();
+    ok &= side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_OFF;
+    note_at(&trk[0], 2, 43);
+    section_store(2); song_poll(); song_poll();
+    ok &= side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_FULL;                      /* saved again: side B has the note */
+    power_off(); song_poll();
+    ok &= side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_FULL;
+    section_store(2); song_poll(); song_poll();                               /* (the same again: nothing pushed out) */
+    ok &= side_key(LAYER_SAVE, SK_SIDE + 2u) == LS_FULL;
+    bad += check("SIDE keys' greys: a section with none, its side B empty, with notes (after a power-off too)", ok);
+    begin();
+    for (i = 0; i < NTRK; i++)
+        track_defaults_steps(&trk[i]);
+    song.sel = 1;
+    ok = side_key(LAYER_EDIT, LY_SIDE) == LS_OFF;
+    note_at(&trk[1], 0, 40);
+    track_side();
+    ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_SEL;
+    track_side();
+    ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_OFF;                            /* (an empty take: nothing kept) */
+    track_side(); note_at(&trk[1], 4, 44); track_side();
+    ok &= side_key(LAYER_EDIT, LY_SIDE) == LS_FULL;
+    bad += check("  a track's: no other take, the other take with notes", ok);
+    return bad;
+}
 int main(void)
 {
-    int bad = section_tests() + track_tests();
+    int bad = section_tests() + track_tests() + grey_tests();
     printf(bad ? "sides: %d FAILED\n" : "sides: all ok\n", bad);
     return bad != 0;
 }

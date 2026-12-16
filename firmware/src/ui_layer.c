@@ -46,6 +46,8 @@ static void quick_chain(const uint8_t *s, uint32_t n);
 static void song_rec_toggle(void);
 static int song_select(uint32_t n);
 static int project_used(uint32_t slot);
+static uint32_t side_grey_sec(uint32_t s);               /* (FACTORY) a SIDE key: 0 none to change to, 1 the other side */
+static uint32_t side_grey_trk(void);                    /* empty, 2 it has notes, 3 on side B (song_main.c) */
 static void section_side(uint32_t s);                   /* (FACTORY) the SIDES: a section's, a track's (song_main.c) */
 static void track_side(void);
 enum { LK_HOLD, LK_SET };
@@ -857,7 +859,9 @@ static const char *const PF_NAME[PF_M1] = {"RPT 1/8", "RPT 1/16", "RPT 1/32", "G
 static const char W_NOTE[16] = {'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'};
 static const char B_NOTE[11] = {'F', 'G', 'A', 'C', 'D', 'F', 'G', 'A', 'C', 'D', 'F'};   /* black keys 1..11: F# G# .. F#5 */
 static const uint8_t PK_BLK[11] = {1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15};   /* a black key: left of white key n */
-enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE };
+enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE,
+       LS_VOID, LS_FULL };   /* (FACTORY) a SIDE key's greys: none to change to, (LS_OFF) the other empty, it has notes */
+static const uint8_t SIDE_LS[4] = {LS_VOID, LS_OFF, LS_FULL, LS_SEL};   /* (side_grey_*) */
 static const char *const GLO_GROUP[4] = {"KICK", "SNARE", "HAT", "PERC"};
 static const char *const TL_NAME[TL_N] = {"CLEAR", "REVERSE", "SHIFT <", "SHIFT >", "RANDOM", "COOK", "BEAT", "CLR AUTO",
     "CLR", "REV", "FILL", "RND"};
@@ -965,7 +969,7 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
         if (p == LY_SIDE) {                             /* (FACTORY) the take that plays: B lit */
             uint32_t on = (trk_alt.on >> song.sel) & 1u;
             str_cpy(nm, on ? "SIDE: B" : "SIDE: A", 12);
-            return busy == LS_DIM ? busy : on ? LS_SEL : LS_OFF;
+            return SIDE_LS[side_grey_trk()];
         }
         if (p > LY_RECALL)
             return LS_OFF;
@@ -1022,7 +1026,7 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             uint32_t k = p - SK_SIDE;
             str_cpy(nm, "SIDE A", 12);
             nm[5] = (char)('A' + k);
-            return !((live.alt >> k) & 1u) ? LS_DIM : (live.sb >> k) & 1u ? LS_SEL : LS_OFF;
+            return SIDE_LS[side_grey_sec(k)];
         }
         str_cpy(nm, p == SK_MODE ? (live.mode ? "SONG" : "LOOP") : p == SK_REC ? "SONG REC" : p == SK_PAGE ? "ARRANGE" :
                     p == SK_NAME ? "NAME" : "", 12);
@@ -1039,7 +1043,9 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
 /* a key's fill and its name's ink by its state (named: n) */
 static uint16_t pk_fill(uint32_t st, int blk, int n, uint16_t *ink)
 {
-    *ink = st == LS_DIM ? T_DIM : blk ? T_TEXT : T_TEXT;
+    *ink = st == LS_DIM || st == LS_VOID ? T_DIM : blk ? T_TEXT : T_TEXT;
+    if (st == LS_VOID) return ux_mix(T_BG, T_TEXT, 7);   /* (FACTORY) the SIDE keys' three greys, darkest to lightest */
+    if (st == LS_FULL) return ux_mix(T_BG, T_TEXT, 32);
     if (st == LS_HELD) { *ink = T_INK; return T_ACCENT; }
     if (st == LS_SEL || st == LS_WAIT) { *ink = T_INK; return st == LS_WAIT ? ux_mix(T_RAISE, T_THEME, 55) : T_THEME; }
     if (st == LS_MUTE) { *ink = T_INK; return T_KEY; }
