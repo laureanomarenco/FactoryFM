@@ -298,6 +298,28 @@ int main(void)
         si.version = 7;
         bad += check("  an index of another version is refused", put_all(10u, &si, sizeof si, st_crc32(&si, sizeof si)) == 2);
     }
+    {   /* (FACTORY) a restored section is the flash's only copy: no SIDE B of what was there before; an empty one (size 0)
+         * erases both copies, so SAVE > LIBRARY and the SIDE keys see nothing stored (it showed every section stored) */
+        char nm[PROJ_NAME_LEN + 1];
+        st_hdr_t c, h;
+        uint32_t o = OBJ_SONG1 + 4u + 2u;               /* song 3, section C: id 40 + 4 * 2 + 2 */
+        st_save(o, &st, sizeof st); st_save(o, &st, sizeof st);   /* two copies: a side B */
+        bad += check("FACTORY: a restored section: the old copy erased, no side B",
+                     st_other(o, &c, &h) >= 0 && put_all(40u + 10u, &st, sizeof st, st_crc32(&st, sizeof st)) == 0 &&
+                     st_other(o, &c, &h) < 0 && st_load(o, &proj_wire, sizeof proj_wire) == (int)sizeof st &&
+                     ((lib_scan(2, nm) >> 2) & 1u));
+        st_save(o, &st, sizeof st);
+        bad += check("  an empty one (size 0): both copies erased, not stored in the LIBRARY",
+                     put_all(40u + 10u, &st, 0, st_crc32(&st, 0)) == 0 && st_head(o, 0, &h) && st_head(o, 1, &h) &&
+                     !((lib_scan(2, nm) >> 2) & 1u) && ((lib_scan(2, nm) >> 1) & 1u));
+        st_save(o, &st, sizeof st); st_save(o, &st, 0);  /* (a 1.4.1 restore left an empty record over the old one) */
+        bad += check("  an empty record over an old copy: not stored", !((lib_scan(2, nm) >> 2) & 1u));
+        st_save(OBJ_PROJECT0 + 3u, &st, sizeof st); st_save(OBJ_PROJECT0 + 3u, &st, 0); sec_scan(3);
+        bad += check("  ... and no side to change to", !(live.alt & 8u));
+        bad += check("  the current song's empty section D: none in flash, none in RAM",
+                     put_all(5u, &st, 0, st_crc32(&st, 0)) == 0 && st_head(OBJ_PROJECT0 + 3u, 0, &h) &&
+                     st_head(OBJ_PROJECT0 + 3u, 1, &h) && !project_used(3));
+    }
     {   /* FUN8 of 1.0.x (3584 bytes, 91 parameters, the patches at 3056): restores as FUN9, E0 at P_E0, lanes 100 % */
         static uint8_t v8[3584];
         uint32_t pos = 68u, pos9 = 68u, k, j, sum;

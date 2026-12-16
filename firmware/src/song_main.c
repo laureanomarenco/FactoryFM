@@ -279,6 +279,8 @@ static void section_side(uint32_t s)
     (void)bit;
     ui_message("NO FLASH");
 }
+/* (FACTORY) the selected track's other take (the one EDIT + A3 goes to) has notes: only a non-empty one is kept */
+static int track_side_full(void) { return ta_find(&trk_alt, song.sel) >= 0; }
 /* (FACTORY) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
  * (none yet: an empty one, to record): stopped or playing, REC as it is. Again: back */
 static void track_side(void)

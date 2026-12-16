@@ -48,6 +48,7 @@ static int song_select(uint32_t n);
 static int project_used(uint32_t slot);
 static void section_side(uint32_t s);                   /* (FACTORY) the SIDES: a section's, a track's (song_main.c) */
 static void track_side(void);
+static int track_side_full(void);                       /* (FACTORY) the take it goes to has notes (song_main.c) */
 enum { LK_HOLD, LK_SET };
 typedef struct {
     uint8_t btn, kind, fam;            /* the button, HOLD / SET, the family whose first page KNOB 1..4 edit */
@@ -818,7 +819,6 @@ static uint32_t layer_leds(uint32_t *br)
             on = e == 0u;
             can = (mask >> e) & 1u;
         } else if (l == LAYER_EDIT && !b) {             /* INIT and RECALL breathe (RECALL: a stored section) */
-            on = p == LY_SIDE && ((trk_alt.on >> song.sel) & 1u);   /* (FACTORY: on its SIDE B: lit) */
             can = !chain_busy() && (p == LY_INIT || p == LY_SIDE || (p == LY_RECALL && edit_recallable()));
         } else if (l == LAYER_EDIT && p < NLANE && drum_track(TSEL)) {   /* DRUM: a sound sounding lit, muted dark */
             on = !dx_lane_muted(p);
@@ -857,7 +857,7 @@ static const char *const PF_NAME[PF_M1] = {"RPT 1/8", "RPT 1/16", "RPT 1/32", "G
 static const char W_NOTE[16] = {'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'};
 static const char B_NOTE[11] = {'F', 'G', 'A', 'C', 'D', 'F', 'G', 'A', 'C', 'D', 'F'};   /* black keys 1..11: F# G# .. F#5 */
 static const uint8_t PK_BLK[11] = {1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15};   /* a black key: left of white key n */
-enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE };
+enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE, LS_LITE };   /* (FACTORY) LS_LITE: the SIDE key, its take empty */
 static const char *const GLO_GROUP[4] = {"KICK", "SNARE", "HAT", "PERC"};
 static const char *const TL_NAME[TL_N] = {"CLEAR", "REVERSE", "SHIFT <", "SHIFT >", "RANDOM", "COOK", "BEAT", "CLR AUTO",
     "CLR", "REV", "FILL", "RND"};
@@ -962,10 +962,10 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
             }
             return LS_OFF;
         }
-        if (p == LY_SIDE) {                             /* (FACTORY) the take that plays: B lit */
-            uint32_t on = (trk_alt.on >> song.sel) & 1u;
-            str_cpy(nm, on ? "SIDE: B" : "SIDE: A", 12);
-            return busy == LS_DIM ? busy : on ? LS_SEL : LS_OFF;
+        if (p == LY_SIDE) {                             /* (FACTORY) the take it goes to: on A "SIDE: B", on B "SIDE: A" */
+            uint32_t on = (trk_alt.on >> song.sel) & 1u;   /* never lit: the keyboard's grey if that take has notes, a */
+            str_cpy(nm, on ? "SIDE: A" : "SIDE: B", 12);   /* light one if it is empty (ta_add keeps only non-empty) */
+            return busy == LS_DIM ? busy : track_side_full() ? LS_OFF : LS_LITE;
         }
         if (p > LY_RECALL)
             return LS_OFF;
@@ -1043,6 +1043,7 @@ static uint16_t pk_fill(uint32_t st, int blk, int n, uint16_t *ink)
     if (st == LS_HELD) { *ink = T_INK; return T_ACCENT; }
     if (st == LS_SEL || st == LS_WAIT) { *ink = T_INK; return st == LS_WAIT ? ux_mix(T_RAISE, T_THEME, 55) : T_THEME; }
     if (st == LS_MUTE) { *ink = T_INK; return T_KEY; }
+    if (st == LS_LITE) return ux_mix(T_BG, T_TEXT, 34);   /* (FACTORY) the SIDE key: the take it goes to empty */
     if (!n)
         return blk ? T_BG : ux_mix(T_BG, T_TEXT, 7);
     return blk ? ux_mix(T_BG, T_THEME, 34) : ux_mix(T_BG, T_TEXT, 17);

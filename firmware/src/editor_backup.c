@@ -171,7 +171,8 @@ static uint32_t ed_bk_commit(void)
         obj = ed_bk_song_obj(s, k);
     } else return 1;
 #if FELUCCA_FLASH
-    if (!flash_ok || st_save(obj, raw, ed_bk_len)) return 4;
+    if (!flash_ok || ((ed_bk_id >= 2u && ed_bk_id <= 5u) || ed_bk_id >= ED_BK_SONG ? st_save_only(obj, raw, ed_bk_len) :
+                      st_save(obj, raw, ed_bk_len))) return 4;   /* (FACTORY: a section: no SIDE B, empty: none) */
 #else
     (void)obj;
 #endif

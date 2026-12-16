@@ -1597,7 +1597,7 @@ static void sec_scan(uint32_t s)
         st_hdr_t h[2];
         uint32_t obj = proj_obj(s);
         int va = st_head(obj, 0, &h[0]) == 0, vb = st_head(obj, 1, &h[1]) == 0;
-        if (va && vb)
+        if (va && vb && h[0].len && h[1].len)       /* (FACTORY: an empty record is no side) */
             live.alt |= (uint8_t)b;
         if ((va || vb) && h[vb && (!va || (h[1].seq != h[0].seq && h[1].seq - h[0].seq < 0x80000000u))].rsv[0] == ST_MARK_B)
             live.sb |= (uint8_t)b;
@@ -2475,8 +2475,10 @@ static uint32_t lib_scan(uint32_t n, char *b)
         int va = st_head(obj, 0, &ha) == 0, vb = st_head(obj, 1, &hb) == 0, c;
         if (!va && !vb)
             continue;
-        m |= 1u << k;
         c = vb && (!va || (hb.seq != ha.seq && hb.seq - ha.seq < 0x80000000u));
+        if (!(c ? hb.len : ha.len))
+            continue;                               /* (FACTORY) an empty record (a backup's empty section): not stored */
+        m |= 1u << k;
         if (!k && (c ? hb.len : ha.len) == PROJ_STORE_SIZE) {
             uint8_t nm[PROJ_NAME_LEN];
             if (!st_read(st_sector(obj, (uint32_t)c) + ST_PAYLOAD_OFF + PROJ_NAME_OFF, nm, sizeof nm))

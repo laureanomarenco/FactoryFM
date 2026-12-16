@@ -259,9 +259,32 @@ static int track_tests(void)
     bad += check("  NEW PROJECT: none", !trk_alt.len && !trk_alt.on && !trk_alt.has);
     return bad;
 }
+/* (FACTORY) EDIT + A3's key (ui_layer.c): it names the take it goes to and greys by it (track_side_full: has notes) */
+static int key_tests(void)
+{
+    int ok;
+    uint32_t i;
+    begin();
+    for (i = 0; i < NTRK; i++)
+        track_defaults_steps(&trk[i]);
+    song.sel = 1;
+    ok = !track_side_full();                            /* on A, B never recorded: empty (light grey) */
+    note_at(&trk[1], 0, 40);
+    track_side();                                       /* on B (empty): A has the note */
+    ok &= ((trk_alt.on >> 1) & 1u) && track_side_full();
+    note_at(&trk[1], 4, 44);
+    track_side();                                       /* back on A: B has a note now */
+    ok &= !((trk_alt.on >> 1) & 1u) && track_side_full();
+    song.sel = 2;
+    ok &= !track_side_full();                           /* another track: its own */
+    track_side();
+    ok &= !track_side_full();                           /* an empty track on B: A empty too */
+    return check("SIDE key (EDIT + A3): the take it goes to has notes, or not", ok);
+}
+
 int main(void)
 {
-    int bad = section_tests() + track_tests();
+    int bad = section_tests() + track_tests() + key_tests();
     printf(bad ? "sides: %d FAILED\n" : "sides: all ok\n", bad);
     return bad != 0;
 }

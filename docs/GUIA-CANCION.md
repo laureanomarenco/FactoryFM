@@ -32,6 +32,8 @@ Cada proyecto tiene 4, y hay 8 proyectos. Con **SAVE** mantenido:
   automatización. El sonido y la mezcla son los mismos en los dos.
 - La primera vez el lado B está vacío: grabá ahí. Otra vez EDIT + A3, y vuelve el A.
 - Las dos tomas se guardan con la parte.
+- (1.4.1) La tecla dice adónde vas a ir: en el lado A dice SIDE: B, y en el B dice SIDE: A. En gris claro, esa toma
+  está vacía; con el gris del resto del teclado, tiene notas.
 
 ## Armar la canción
 
