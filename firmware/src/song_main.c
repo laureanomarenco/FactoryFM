@@ -191,11 +191,9 @@ static int section_jump(uint32_t s)
 static void section_store(uint32_t s)
 {
     char b[8] = "A";
-    int had;
     s &= 3u;
     dice_secs &= (uint8_t)~(1u << s);                 /* (0.6.81) a STORE: the section yours (DICE ALL marks its own after) */
     b[0] = (char)('A' + s);
-    had = project_used(s) && proj_notes(&proj_scratch);   /* (FACTORY: the one it replaces, side B after it) */
     project_capture(&proj_scratch);
     if (!proj_pack(&proj_wire, &proj_scratch)) {        /* (0.6: packed aside first, the section kept if it does not fit) */
         ui_message(proj_full ? "SECTION FULL" : "SAVE FORMAT ERROR");
@@ -206,10 +204,8 @@ static void section_store(uint32_t s)
         live.dirty |= (uint8_t)(1u << s);             /* changed to, stored as it is: nothing new) */
     memcpy(&proj_slot[s], &proj_wire, sizeof proj_slot[s]);
     live.cur = (int8_t)s;
-    if ((live.dirty >> s) & 1u) {
+    if ((live.dirty >> s) & 1u)
         live.sb &= (uint8_t)~(1u << s);               /* (FACTORY) the new one is side A, the one it replaced side B */
-        live.full = (uint8_t)(had ? live.full | (1u << s) : live.full & ~(1u << s));
-    }
     ui_say("STORED ", b);
     if (proj_alt_lost)
         str_cpy(ui.msg2, "NO ROOM FOR T SIDES", sizeof ui.msg2);
@@ -231,7 +227,7 @@ static void section_side(uint32_t s)
     }
 #if FELUCCA_FLASH
     if (flash_ok) {
-        int n, had;
+        int n;
         if (live.dirty & bit) {                       /* stored while playing, not in flash yet: it would be lost */
             if (transport_busy()) {
                 ui_message("STOP TO CHANGE SIDE");
@@ -248,7 +244,6 @@ static void section_side(uint32_t s)
         }
         if (live.cur == (int8_t)s)
             undo_mark();
-        had = project_used(s) && proj_notes(&proj_scratch);   /* (the side it leaves: the other one now) */
         proj_wire_gen++;
         n = live.swap & bit ? st_load(proj_obj(s), &proj_wire, sizeof proj_wire)
                             : st_load_other(proj_obj(s), &proj_wire, sizeof proj_wire);
@@ -265,8 +260,6 @@ static void section_side(uint32_t s)
         memcpy(&proj_slot[s], &proj_wire, sizeof proj_slot[s]);
         live.swap ^= (uint8_t)bit;
         live.sb ^= (uint8_t)bit;
-        live.full = (uint8_t)(had ? live.full | bit : live.full & ~bit);
-        live.chk &= (uint8_t)~bit;
         if (!transport_busy())
             (void)sec_flush(s);                       /* (failed: song_poll tries again) */
         b[8] = (live.sb & bit) ? 'B' : 'A';
@@ -285,17 +278,6 @@ static void section_side(uint32_t s)
 #endif
     (void)bit;
     ui_message("NO FLASH");
-}
-/* (FACTORY) a SIDE key's look (ui_layer.c): 0 none to change to, 1 the other side empty, 2 it has notes, 3 on side B.
- * A section's: its side B in flash (live.full: sec_full_poll); a track's: its other take kept (an empty one is not) */
-static uint32_t side_grey_sec(uint32_t s)
-{
-    uint32_t b = 1u << (s & 3u);
-    return !(live.alt & b) ? 0u : live.sb & b ? 3u : live.full & b ? 2u : 1u;
-}
-static uint32_t side_grey_trk(void)
-{
-    return chain_busy() ? 0u : (trk_alt.on >> song.sel) & 1u ? 3u : ta_find(&trk_alt, song.sel) >= 0 ? 2u : 1u;
 }
 /* (FACTORY) EDIT held, A3: the selected track's other take (trk_side.c). The one that plays is put away, the other comes
  * (none yet: an empty one, to record): stopped or playing, REC as it is. Again: back */
@@ -517,11 +499,6 @@ static int song_open(uint32_t n) { return song_switch(n, 0); }     /* (SAVE > PR
 static void song_poll(void)
 {
     uint32_t k;
-    if (live.chk && !chain.running) {
-        uint8_t f = live.full;
-        sec_full_poll();                              /* (FACTORY) the SIDE keys' grey */
-        ui.force |= f != live.full;
-    }
     if (chain.applied) {
         chain.applied = 0;
         for (k = 0; k < NTRK; k++)

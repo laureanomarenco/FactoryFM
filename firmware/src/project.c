@@ -1603,40 +1603,6 @@ static void sec_scan(uint32_t s)
             live.sb |= (uint8_t)b;
     }
 #endif
-    if (live.alt & b)
-        live.chk |= (uint8_t)b;                         /* (whether the other side has notes: sec_full_poll, later) */
-    else
-        live.full &= (uint8_t)~b;
-}
-/* (FACTORY) q has a step with notes or hits on some track */
-static int proj_notes(const project_t *q)
-{
-    uint32_t t, i;
-    for (t = 0; t < NTRK; t++)
-        for (i = 0; i < NSTEP; i++)
-            if (q->t[t].step[i].n || q->t[t].step[i].hit)
-                return 1;
-    return 0;
-}
-/* (FACTORY) from song_poll: one section sec_scan marked, its other side read from flash -> live.full (the SIDE key's grey).
- * Not while its side change is RAM's only (section_side set it). Uses proj_scratch */
-static void sec_full_poll(void)
-{
-    uint32_t s, b;
-    if (!live.chk)
-        return;
-    for (s = 0; !((live.chk >> s) & 1u); s++)
-        ;
-    b = 1u << s;
-    live.chk &= (uint8_t)~b;
-#if FELUCCA_FLASH
-    if (flash_ok && (live.alt & b) && !(live.swap & b)) {
-        st_hdr_t c, h;
-        int f = st_other(proj_obj(s), &c, &h) >= 0 && proj_import(&proj_scratch, st_buf, (int)h.len) &&
-                proj_notes(&proj_scratch);
-        live.full = (uint8_t)(f ? live.full | b : live.full & ~b);
-    }
-#endif
 }
 #if FELUCCA_FLASH
 /* what obj holds now is st already (the selected track and slot aside): saving it again writes nothing, so pressing STORE twice

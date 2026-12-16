@@ -99,7 +99,6 @@ static struct {
     uint8_t mode;                     /* 1 SONG: PLAY plays the song; 0 LOOP */
     uint8_t alt, sb, swap;            /* (FACTORY) the sections' SIDES (bit s; song_main.c): it has a side B to change to,
                                        * it is on it now, the change is not in flash yet */
-    uint8_t full, chk;                /* (FACTORY) the other side has notes; to look again (project.c sec_full_poll) */
 } live = {.req = -1, .cur = -1};
 static trk_alt_t trk_alt __attribute__((section(".lowbuf")));   /* (FACTORY) the tracks' other takes now (trk_side.c) */
 /* (the bytes in use only: the audio ISR copies one too, song_play.c) */
