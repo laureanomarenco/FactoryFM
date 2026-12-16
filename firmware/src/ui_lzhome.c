@@ -42,14 +42,6 @@ static struct {
 } eco_fc;
 enum { EF_SHUT = 1, EF_SLEEP = 2, EF_UP = 4 };
 #define ECO_HOP(c) eco_fc.ms[(c) + ECO_N]               /* (YELL) the pogo's phase, in the room the 36 slots leave over the 6 used */          /* (0.9.7) the face's: eyes shut (a hit), asleep, looking up */
-/* (YELL 1.5.0) the cast, a track each (the owner's sheets): PUNK (a yellow mohawk), LIBERTY (pink spikes), CHELSEA
- * (shaved, a fringe), ROCKABILLY (a red quiff), BOB (bangs), GORRO (an orange beanie); 4 bits a track: bit 0 a woman,
- * bits 1..3 the haircut (ui_yface.c YC_*) */
-#define ECO_CAST_OF(w, h) ((uint32_t)(w) | (uint32_t)(h) << 1)
-#define ECO_CAST (ECO_CAST_OF(0, YC_MOHAWK) | ECO_CAST_OF(1, YC_SPIKES) << 4 | ECO_CAST_OF(1, YC_FRINGE) << 8 | \
-                  ECO_CAST_OF(0, YC_QUIFF) << 12 | ECO_CAST_OF(1, YC_BOB) << 16 | ECO_CAST_OF(0, YC_BEANIE) << 20)
-static const uint16_t ECO_HAIR[ECO_N] = {0xF742u, YF_PINK, 0x8410u, YF_RED, 0x9A66u, YF_ORANGE};   /* (yellow, pink,
-                                                         * grey stubble, red, chestnut, orange) */
 static int eco_off(uint32_t c) { return trk[c].p[P_MUTE] || c >= trk_live; }   /* (muted, or asleep: TRACKS 4) */
 static const genome_t *eco_genome(uint32_t c)
 {
@@ -223,14 +215,14 @@ static void eco_head(uint32_t c, int32_t cx, int32_t cy, int32_t rq, int32_t kx)
     eco_face(cx, cy, rr, 159, en, eco_fc.fl[c]);
 }
 /* (YELL 1.5.0) track c's head (ui_yface.c) at (cx, cy) Q4, radius R: its mouth yells with its level, its haircut the
- * cast's (ECO_CAST), its line col; muted asleep */
+ * cast's (YF_CAST), its line col; muted asleep */
 static void eco_yhead(uint32_t c, int32_t cx, int32_t cy, int32_t R, uint16_t col, uint32_t t)
 {
     int off = eco_off(c);
     uint32_t fl = eco_fc.fl[c], f = (off ? YF_SLEEP : 0u) | ((fl & EF_SHUT) ? YF_SHUT : 0u) | ((fl & EF_UP) ? YF_UP : 0u) |
-                                   ((ECO_CAST >> (c * 4u)) & 1u ? YF_WOMAN : 0u);
-    yf_head(cx, cy, R, off ? 0 : eco.en[c] * 333 >> 8, (ECO_CAST >> (c * 4u + 1u)) & 7u, off ? yf_c(T_DIM) : col,
-            off ? T_DIM : ECO_HAIR[c], f, t);
+                                   ((YF_CAST >> (c * 4u)) & 1u ? YF_WOMAN : 0u);
+    yf_head(cx, cy, R, off ? 0 : eco.en[c] * 333 >> 8, (YF_CAST >> (c * 4u + 1u)) & 7u, off ? yf_c(T_DIM) : col,
+            off ? T_DIM : YF_HAIR[c], f, t);
 }
 /* (YELL) a thick line (Q4): two a half pixel apart */
 static void pk_limb(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
@@ -280,7 +272,7 @@ static void eco_punk(uint32_t c, int32_t cx, int32_t cy, int32_t R)
         og_line(hx - wa, sh, hx + wa, sh, c1);
         og_line(hx - wh, hipy, hx + wh, hipy, c1);
         og_line(hx, sh, hx, hipy, ux_mix(T_BG, c1, 55));
-        if ((ECO_CAST >> (c * 4u)) & 1u) {               /* (YELL) the women: a skirt over the hips */
+        if ((YF_CAST >> (c * 4u)) & 1u) {               /* (YELL) the women: a skirt over the hips */
             uint16_t sk = off ? T_DIM : yf_c(YF_PINK);
             for (i = 0; i <= 4; i++)
                 og_line(hx - wh + i * wh / 2, hipy, hx - wh * 150 / 100 + i * wh * 3 / 4, hipy + R * 70 / 100, sk);
