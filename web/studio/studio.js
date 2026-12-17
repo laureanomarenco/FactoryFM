@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant)
-// JIANT Studio (index.html): one page for JIANT FM, JIANT BYTE and JIANT EAR (its site in ear/, its samples in Samples). What it does itself: finds the FM-1 and says which
+// YELL Studio (index.html): one page for YELL, JIANT BYTE and JIANT EAR (its site in ear/, its samples in Samples). What it does itself: finds the FM-1 and says which
 // firmware it runs (INFO: BYTE's engines include MATH), shows its screen big (78 SCREEN / 79 SCREEN_DATA, as the editor's
 // mirror) or the emulator's, and records audio (the FM-1's USB audio: stereo, or the 8 channels of USB > STEMS; or the
 // emulator's output) and MIDI. The installer, the editor and the emulator are the sites' own pages in frames (one origin:
@@ -40,9 +40,9 @@ const TEXT = {
     lvPlay: "La música está sonando: el secuenciador avanza paso a paso.", lvStop: "Se detuvo la reproducción.", lvPunch: "Mantené FX y tocá teclas: un efecto suena solo mientras lo sostenés.",
     lvPunchOn: "un efecto activo", lvPunchOff: "ninguno", lvMutate: "MUTATE cambió el patrón de esta pista.", lvPage: "La página que está en pantalla y sus perillas.", lvMore: "Ver en la guía:",
     tourOpen: "Guía rápida", tourNext: "Siguiente", tourPrev: "Anterior", tourSkip: "Saltear", tourDone: "Listo",
-    tourWelcomeT: "Bienvenido a JIANT Studio", tourWelcome: "Todo para tu FM-1 en una página: instalar el firmware, editarlo, ver su pantalla en grande, tocar el emulador, grabar, guardar tus proyectos y aprender cómo funciona. Te muestro dónde está cada cosa.",
+    tourWelcomeT: "Bienvenido a YELL Studio", tourWelcome: "Todo para tu FM-1 en una página: instalar el firmware, editarlo, ver su pantalla en grande, tocar el emulador, grabar, guardar tus proyectos y aprender cómo funciona. Te muestro dónde está cada cosa.",
     tourWelcomeH: "Son unos pasos; podés saltearlo y volver cuando quieras con el botón ? de arriba.",
-    tourFwT: "JIANT FM o JIANT BYTE", tourFw: "Elegí el firmware: FM (síntesis) o BYTE (fórmulas). Studio cambia sus herramientas, sus manuales y su estética según cuál elijas.", tourFwH: "Si conectás una FM-1, Studio lo detecta y lo elige solo.",
+    tourFwT: "YELL o JIANT BYTE", tourFw: "Elegí el firmware: FM (síntesis) o BYTE (fórmulas). Studio cambia sus herramientas, sus manuales y su estética según cuál elijas.", tourFwH: "Si conectás una FM-1, Studio lo detecta y lo elige solo.",
     tourTargetT: "FM-1 o Emulador", tourTarget: "¿Con qué trabajás? Con tu FM-1 por USB, o con el emulador: el firmware real corriendo en el navegador.", tourTargetH: "El editor, la pantalla, grabar y la guía en vivo usan lo que elijas acá.",
     tourDevT: "Tu FM-1", tourDev: "Acá ves si hay una FM-1 conectada y qué firmware y versión tiene.", tourDevH: "Verde: conectada. Si algo no responde, desconectá y volvé a buscar.",
     tourFindT: "Buscar la FM-1", tourFind: "Conectá la FM-1 con un cable USB de datos y tocá Buscar: Studio la encuentra por MIDI.", tourFindH: "Funciona en Chrome o Edge (computadora) y Chrome en Android.",
@@ -58,7 +58,7 @@ const TEXT = {
     tourV_portsT: "Otros aparatos", tourV_ports: "JIANT en el SMK-37 y la MPC Sample, con su emulador y su manual, y los plugins que vienen.", tourV_portsH: "Probalos en el navegador sin tener el aparato.",
     tourLangT: "Idioma", tourLang: "Cambiá entre español e inglés.",
     tourEndT: "Listo", tourEnd: "Esta guía vuelve cuando quieras con este botón.", tourEndH: "Para empezar: conectá tu FM-1 y tocá Buscar, o elegí Emulador y prendelo.",
-    siteLink: "El sitio de %s: qué es, sus pantallas y su historia →", vLearn: "Cómo funciona", lrIndex: "Índice", lrIndexLead: "Todo, de un vistazo: tocá cualquier elemento para abrir su página. Con ← y → pasás al siguiente.", lrTitleFm: "JIANT FM por dentro", lrTitleByte: "JIANT BYTE por dentro", lrTry: "Probarlo en el emulador", lrWhere: "En la FM-1: ", lrSince: "desde %s", lrNone: "Esta guía todavía se está escribiendo.",
+    siteLink: "El sitio de %s: qué es, sus pantallas y su historia →", vLearn: "Cómo funciona", lrIndex: "Índice", lrIndexLead: "Todo, de un vistazo: tocá cualquier elemento para abrir su página. Con ← y → pasás al siguiente.", lrTitleFm: "YELL por dentro", lrTitleByte: "JIANT BYTE por dentro", lrTry: "Probarlo en el emulador", lrWhere: "En la FM-1: ", lrSince: "desde %s", lrNone: "Esta guía todavía se está escribiendo.",
     vRescue: "Rescate", rsTitle: "Rescatar un FM-1", rsBeta: "experimental · sin probar en hardware",
     rsLead: "Para un FM-1 que no enciende o que la computadora no ve por USB (hard brick). Una placa RP2040 de pocos dólares hace todo sola: se conecta al USB-C del FM-1 con tres cables y le vuelve a escribir el firmware. Sin Python ni terminal: Studio arma el archivo para la placa.",
     rsFirstT: "Antes de empezar", rsFirst: "Si el FM-1 enciende y la computadora lo ve (aunque esté trabado o suene raro), no hace falta esto: usá Instalar, que lo actualiza por USB.", rsToInstall: "Ir a Instalar",
@@ -69,7 +69,7 @@ const TEXT = {
     rsWireZero: "RP2040-Zero: verde → pin 0, blanco → pin 1, negro → GND. Su LED es de colores (la tabla del paso 6).",
     rsWireXiao: "XIAO RP2040: verde → D6, blanco → D7, negro → GND. Su LED es de colores (la tabla del paso 6).",
     rsWirePico: "Raspberry Pi Pico (y las tipo Pico): verde → GP0 (pin 1), blanco → GP1 (pin 2), negro → GND (pin 3). Su LED es de un solo color: parpadeo lento = esperando, rápido = error, fijo = listo.",
-    rs3: "El firmware que va a recibir", rsFwFile: "Otro archivo…", rsFwHelp: "Lo más simple: JIANT FM o JIANT BYTE, el paquete publicado, que Studio baja solo. También sirve el FM-1.fwsc de la V15 oficial de M-VAVE (no la V16: no entra). Si tu FM-1 venía con la V16, usá JIANT. Nada sale de tu navegador.",
+    rs3: "El firmware que va a recibir", rsFwFile: "Otro archivo…", rsFwHelp: "Lo más simple: YELL o JIANT BYTE, el paquete publicado, que Studio baja solo. También sirve el FM-1.fwsc de la V15 oficial de M-VAVE (no la V16: no entra). Si tu FM-1 venía con la V16, usá JIANT. Nada sale de tu navegador.",
     rsFwGet: "Bajando el paquete publicado de %s…", rsFwOk: "Comprobado: %s", rsFwBad: "No sirve: %s", rsLdGet: "Bajando el loader de JieLi (jl-uboot-tool, MIT)…", rsLdOk: "Loader de JieLi comprobado", rsLdBad: "No se pudo bajar el loader de JieLi: %s. Reintentá en un rato.",
     rs4: "Crear el archivo para la placa", rsMakeHelp: "Junta el firmware de rescate de tu placa, el firmware elegido y el loader en un solo fm1-rescue.uf2, y lo descarga.", rsMake: "Crear fm1-rescue.uf2", rsMade: "Listo: fm1-rescue.uf2 descargado (%s, %n KB)", rsNeedFw: "Falta el firmware (paso 3).",
     rs5: "Grabar la placa", rs6: "Conectar y rescatar", rs7: "Después",
@@ -82,14 +82,14 @@ const TEXT = {
     rdStarting: "Prendiendo…", rdEmuOn: "Prendiendo el emulador…",
     emuVer: "Versión", emuVerRec: "Recomendada", emuVerBetaS: "Beta", emuVerOther: "Otra versión", emuVerPinned: "La de este sitio (recomendada)", emuVerPublic: "pública", emuVerBeta: "Beta (lo último, para probar)", emuVerConfirm: "Cambiar de versión reinicia el emulador (cada versión guarda su propia memoria). ¿Seguir?",
     gPlay: "Tocar", gMake: "Crear", gLearn: "Aprender", gDevice: "Equipo",
-    heroEnter: "Entrar", heroInstall: "Instalar en mi FM-1", whisperFm: "BIO Synthetic System", whisperEar: "Todo lo que escucha, lo vuelve a imprimir", earSoon: "JIANT EAR: esta página se publica muy pronto.", leadEar: "Samples: grabá el mundo por USB, cortalo en golpes y volvé a imprimirlo en capas de color. Instalalo, manejá sus 16 samples y grabá, todo desde acá.", earPitch: "Samples como tintas: grabá por USB, cortá loops en kits con CHOP, subí tus WAV. DRUM-S, SAMPLER, GRAIN y EXT.", whisperByte: "El tiempo, hecho sonido", newsE: "Nuevo · otros aparatos", newsT: "JIANT FM en el M-VAVE SMK-37 y la Akai MPC Sample", newsP: "Preview gratis: el SMK-37 Pro / Elite con sus 37 teclas, pads, faders y ruedas (instalador por USB, y la vuelta al firmware oficial cuando quieras), y la MPC Sample con motores de samples (SAMPLE, GRAIN) desde la microSD. Todavía en prueba en aparatos reales: contanos cómo te va.", newsSmk: "Instalar en el SMK-37", newsMpc: "Descargar para la MPC Sample", newsMore: "Ver otros aparatos",
+    heroEnter: "Entrar", heroInstall: "Instalar en mi FM-1", whisperFm: "Synth pop · electro punk · post punk · industrial", whisperEar: "Todo lo que escucha, lo vuelve a imprimir", earSoon: "JIANT EAR: esta página se publica muy pronto.", leadEar: "Samples: grabá el mundo por USB, cortalo en golpes y volvé a imprimirlo en capas de color. Instalalo, manejá sus 16 samples y grabá, todo desde acá.", earPitch: "Samples como tintas: grabá por USB, cortá loops en kits con CHOP, subí tus WAV. DRUM-S, SAMPLER, GRAIN y EXT.", whisperByte: "El tiempo, hecho sonido", newsE: "Nuevo · otros aparatos", newsT: "YELL en el M-VAVE SMK-37 y la Akai MPC Sample", newsP: "Preview gratis: el SMK-37 Pro / Elite con sus 37 teclas, pads, faders y ruedas (instalador por USB, y la vuelta al firmware oficial cuando quieras), y la MPC Sample con motores de samples (SAMPLE, GRAIN) desde la microSD. Todavía en prueba en aparatos reales: contanos cómo te va.", newsSmk: "Instalar en el SMK-37", newsMpc: "Descargar para la MPC Sample", newsMore: "Ver otros aparatos",
     pathFm1E: "Tengo un FM-1", pathFm1: "Conectarlo y usarlo", pathFm1T: "Instalar JIANT, editar los sonidos, guardar proyectos, grabar y mirar su pantalla.",
     pathTryE: "No tengo uno", pathTry: "Probarlo sin equipo", pathTryT: "La radio y el emulador: el FM-1 entero en el navegador, sonando ya.",
     pathLearnE: "Quiero aprender", pathLearn: "Cómo funciona", pathLearnT: "Cada motor, secuenciador y efecto, animado, y los manuales.",
     cNone: "Sin equipo conectado.", cFm1: "FM-1 conectado: %s", cBusy: "El FM-1 está ocupado (instalando o en otra pestaña).", cLooking: "Buscando el FM-1…",
     cEmuOn: "Usando el emulador (encendido).", cEmuOff: "Usando el emulador (apagado).", cFind: "Buscar mi FM-1", cUseEmu: "Usar el emulador", cUseFm1: "Usar mi FM-1", cOpenEmu: "Abrir el emulador",
     pjTitle: "Biblioteca de proyectos", pjRead: "Leer los proyectos", pjAsk: "Leé los proyectos del FM-1: sus nombres y qué partes A–D tienen.", pjHelp: "Escribí un nombre y tocá Enter: cambia en el FM-1 al instante. Antes de pisar o borrar, se baja una copia de lo que había.",
-    pjOld: "El FM-1 no respondió: la biblioteca necesita JIANT FM V10.8.54 o posterior, o una versión de JIANT BYTE que la tenga (en camino).", pjUnnamed: "sin nombre", pjName: "Nombre del proyecto", pjOpen: "ABIERTO",
+    pjOld: "El FM-1 no respondió: la biblioteca necesita YELL V10.8.54 o posterior, o una versión de JIANT BYTE que la tenga (en camino).", pjUnnamed: "sin nombre", pjName: "Nombre del proyecto", pjOpen: "ABIERTO",
     pjCopy: "Copiar a…", pjMove: "Mover a…", pjEmpty: "Vacío", pjShare: "Compartir", pjDownload: "Descargar", pjGFile: "ARCHIVO", pjGCopy: "COPIAR A", pjGMove: "MOVER A", pjGParts: "NOMBRE DE LAS PARTES", pjGName: "NOMBRE", pjSaveName: "Guardar", pjMore: "Más herramientas: proyectos A–D y proyectos viejos", pjTap: "Tocá un proyecto para ver qué podés hacer con él.", pjEmptyHelp: "Este lugar está vacío: importá un proyecto desde un archivo.", pjBusyNow: "Trabajando…", pjExport: "Exportar", pjImport: "Importar acá", pjDelete: "Borrar", pjParts: "Nombrar partes",
     pjCopyTo: "¿A qué proyecto copiar el %s? (1–6)", pjMoveTo: "¿A qué proyecto mover el %s? (1–6)", pjBadTarget: "Ese destino no sirve: elegí otro proyecto, del 1 al 6.",
     pjOverwrite: "El proyecto %s («%n») tiene contenido y se va a pisar. Antes se baja una copia. ¿Seguir?", pjDelConfirm: "¿Borrar el proyecto %s («%n»)? Antes se baja una copia.",
@@ -110,7 +110,7 @@ const TEXT = {
     peSoon_seq: "SEQ llega con el largo de nota, la probabilidad y el micro-timing en el firmware: un piano roll por pista.",
     peSoon_mod: "MOD · MIX llega en la próxima entrega: la matriz completa con montos ±200 %, niveles, paneo, envíos y efectos.",
     peSoon_gen: "GEN llega cuando el emulador pueda regenerar una pista o una sección: género, semilla, MOOD, ENERGY, y lo que cambiaste respecto del original.",
-    peNoDev: "Conectá el FM-1 o prendé el emulador.", peAsk: "Leé las pistas del proyecto que está sonando.", peRead: "Leer el proyecto", peReading: "Leyendo…", peFail: "No se pudo completar", peTrackParams: "Pista (comunes)", peGenEmu: "GEN se maneja con el emulador: prendelo en la pestaña Emulador y elegilo arriba.", peGenOld: "Este emulador no tiene el generador para Studio todavía.", peGenNow: "LO QUE HIZO EL GENERADOR", peGenNew: "Nueva pieza", peGenTrack: "Regenerar solo la pista:", peGenSection: "Regenerar solo la sección:", peGenHelp: "Regenerar una pista o una sección deja el resto como está (la sección A rehace la pieza entera). Lo que generó queda guardado como original: al guardar el proyecto, el archivo lleva el original y tus cambios.", peGenHelpNoState: "Este emulador no devuelve el estado del generador: se puede regenerar, pero el archivo no puede llevar el original.", peGenBack: "Volver al original", peGenBackConfirm: "¿Volver a la pieza que generó el generador? Se pierden los cambios hechos con GEN.", peGenBackDone: "Volviste al original.", peGenChanged: "Cambiaste la pieza respecto del original.", peGenSame: "Es la pieza original.", peSeqPick: "Elegí una pista para leer sus pasos.", peSeqRefused: "El FM-1 no aceptó el cambio (¿está sonando la cadena de canción?).", peSeqHelp: "Clic en una celda: agrega o saca una nota (hasta 4 por paso). VEL, PROB y µTIME: clic a la altura que querés. µTIME (−32..+31 sesentaicuatroavos) es solo de la web: el FM-1 lo toca igual.", peSeqHelpOld: "Clic en una celda: agrega o saca una nota. VEL y PROB: clic a la altura que querés. El micro-timing, el largo y los componentes llegan con un firmware que los exponga.", peModMatrix: "MATRIZ MOD", peModMix: "MEZCLA (NIVEL DE CADA PISTA)", peModFx: "EFECTOS Y MASTER", peSongRead: "Leer la canción", peSongAsk: "Lee las secciones de las canciones del FM-1.", peSongOld: "El índice de canciones de este firmware es de otra versión: actualizá JIANT BYTE.", peSongN: "Proyecto", peSongEmpty: "Este proyecto no tiene filas de canción todavía.", peSongSec: "SECCIÓN", peSongCell: "Clic: mute · clic derecho: variación", peSongHelp: "Cada columna es una fila de la canción (su parte A–D y sus compases). Clic en una celda: mute de esa pista en esa fila; clic derecho: su variación (FILL, REV, OCT…). La letra en la celda es el patrón A–D de esa pista.", peSongApply: "Aplicar al FM-1", peSongUndo: "Deshacer", peSongConfirm: "Se escribe el índice de canciones del FM-1 (las filas, mutes y variaciones de los 6 proyectos). ¿Seguir?", peSongDone: "Canción aplicada.", peFmTitle: "FÓRMULA PROPIA (MATH USER)", peFmFamily: "Familia", peFmChaos: "Caos", peFmGen: "Generar", peFmPlay: "▶ Escuchar", peFmStop: "■ Parar", peFmSend: "Mandar a la pista", peFmClear: "Borrar del equipo", peFmNoLib: "No se pudo cargar el compilador de fórmulas del editor de JIANT FM.", peFmOld: "Este firmware no recibe fórmulas propias: hace falta JIANT FM V10.8.75 o posterior.", peFmHelp: "Escribí una fórmula de t (un bytebeat como t*(t>>5|t>>8), o con sin(w) un floatbeat), o tocá Generar. Escuchala y mandala: la pista pasa a ALGO USER.", peFmUnknown: "La pista tiene una fórmula propia (%n bytes) que no se escribió en este navegador: escribí una nueva para reemplazarla.", peFmErr: "Error:", peFmRefused: "El equipo no aceptó la fórmula.", peFmSent: "Fórmula mandada a %s (ALGO USER). Guardá el proyecto para conservarla.", peFmCleared: "Fórmula borrada.", peFormula: "FÓRMULA DE LA PISTA", peFormulaSend: "Mandar la fórmula", peFormulaOk: "Fórmula enviada.", peFormulaCut: "Enviada, pero cortada a 255 caracteres.", peOnlyChanged: "Ver solo las que cambiaron (las otras están en su valor de fábrica)",
+    peNoDev: "Conectá el FM-1 o prendé el emulador.", peAsk: "Leé las pistas del proyecto que está sonando.", peRead: "Leer el proyecto", peReading: "Leyendo…", peFail: "No se pudo completar", peTrackParams: "Pista (comunes)", peGenEmu: "GEN se maneja con el emulador: prendelo en la pestaña Emulador y elegilo arriba.", peGenOld: "Este emulador no tiene el generador para Studio todavía.", peGenNow: "LO QUE HIZO EL GENERADOR", peGenNew: "Nueva pieza", peGenTrack: "Regenerar solo la pista:", peGenSection: "Regenerar solo la sección:", peGenHelp: "Regenerar una pista o una sección deja el resto como está (la sección A rehace la pieza entera). Lo que generó queda guardado como original: al guardar el proyecto, el archivo lleva el original y tus cambios.", peGenHelpNoState: "Este emulador no devuelve el estado del generador: se puede regenerar, pero el archivo no puede llevar el original.", peGenBack: "Volver al original", peGenBackConfirm: "¿Volver a la pieza que generó el generador? Se pierden los cambios hechos con GEN.", peGenBackDone: "Volviste al original.", peGenChanged: "Cambiaste la pieza respecto del original.", peGenSame: "Es la pieza original.", peSeqPick: "Elegí una pista para leer sus pasos.", peSeqRefused: "El FM-1 no aceptó el cambio (¿está sonando la cadena de canción?).", peSeqHelp: "Clic en una celda: agrega o saca una nota (hasta 4 por paso). VEL, PROB y µTIME: clic a la altura que querés. µTIME (−32..+31 sesentaicuatroavos) es solo de la web: el FM-1 lo toca igual.", peSeqHelpOld: "Clic en una celda: agrega o saca una nota. VEL y PROB: clic a la altura que querés. El micro-timing, el largo y los componentes llegan con un firmware que los exponga.", peModMatrix: "MATRIZ MOD", peModMix: "MEZCLA (NIVEL DE CADA PISTA)", peModFx: "EFECTOS Y MASTER", peSongRead: "Leer la canción", peSongAsk: "Lee las secciones de las canciones del FM-1.", peSongOld: "El índice de canciones de este firmware es de otra versión: actualizá JIANT BYTE.", peSongN: "Proyecto", peSongEmpty: "Este proyecto no tiene filas de canción todavía.", peSongSec: "SECCIÓN", peSongCell: "Clic: mute · clic derecho: variación", peSongHelp: "Cada columna es una fila de la canción (su parte A–D y sus compases). Clic en una celda: mute de esa pista en esa fila; clic derecho: su variación (FILL, REV, OCT…). La letra en la celda es el patrón A–D de esa pista.", peSongApply: "Aplicar al FM-1", peSongUndo: "Deshacer", peSongConfirm: "Se escribe el índice de canciones del FM-1 (las filas, mutes y variaciones de los 6 proyectos). ¿Seguir?", peSongDone: "Canción aplicada.", peFmTitle: "FÓRMULA PROPIA (MATH USER)", peFmFamily: "Familia", peFmChaos: "Caos", peFmGen: "Generar", peFmPlay: "▶ Escuchar", peFmStop: "■ Parar", peFmSend: "Mandar a la pista", peFmClear: "Borrar del equipo", peFmNoLib: "No se pudo cargar el compilador de fórmulas del editor de YELL.", peFmOld: "Este firmware no recibe fórmulas propias: hace falta YELL V10.8.75 o posterior.", peFmHelp: "Escribí una fórmula de t (un bytebeat como t*(t>>5|t>>8), o con sin(w) un floatbeat), o tocá Generar. Escuchala y mandala: la pista pasa a ALGO USER.", peFmUnknown: "La pista tiene una fórmula propia (%n bytes) que no se escribió en este navegador: escribí una nueva para reemplazarla.", peFmErr: "Error:", peFmRefused: "El equipo no aceptó la fórmula.", peFmSent: "Fórmula mandada a %s (ALGO USER). Guardá el proyecto para conservarla.", peFmCleared: "Fórmula borrada.", peFormula: "FÓRMULA DE LA PISTA", peFormulaSend: "Mandar la fórmula", peFormulaOk: "Fórmula enviada.", peFormulaCut: "Enviada, pero cortada a 255 caracteres.", peOnlyChanged: "Ver solo las que cambiaron (las otras están en su valor de fábrica)",
     peSaved: "Archivo guardado.", peLoaded: "Abierto: %s. Tocá «Enviar al FM-1» para cargarlo.", peBadFile: "Ese archivo no es un proyecto de Studio.", peNoFile: "Primero abrí un archivo de proyecto.",
     peSendConfirm: "Se va a reemplazar la música de %n por «%s». Antes queda un backup completo en este navegador. ¿Seguir?", peSending: "Enviando… ", peSent: "Listo: el proyecto está en el FM-1.", peBefore: "Antes de enviar un proyecto",
     tourV_peT: "Proyecto", tourV_pe: "El proyecto entero en grande: guardarlo, enviarlo y editar todo el sonido.", tourV_peH: "Hoy anda SONIDO; el resto llega con el firmware.",
@@ -145,7 +145,7 @@ const TEXT = {
     slotsRead: "Leer ranuras", slotUsed: "con proyecto", slotEmpty: "vacía", slotUnknown: "sin leer", slotLoad: "Cargar", slotSave: "Guardar acá",
     slotLoadConfirm: "¿Cargar el proyecto %s? Reemplaza la música actual (guardala antes si la querés).", slotSaveConfirm: "¿Guardar la música actual en %s? Reemplaza el proyecto que tiene.",
     slotLoaded: "Proyecto %s cargado", slotSaved: "Música actual guardada en %s",
-    vDocs: "Manuales", docsLeadFm: "Todo para aprender JIANT FM: el manual interactivo (tocá cualquier control del FM-1 y mirá qué hace), el manual completo y las dos hojas de ayuda para tener a mano.",
+    vDocs: "Manuales", docsLeadFm: "Todo para aprender YELL: el manual interactivo (tocá cualquier control del FM-1 y mirá qué hace), el manual completo y las dos hojas de ayuda para tener a mano.",
     docsLeadByte: "Todo para aprender JIANT BYTE: el manual interactivo, el manual completo y sus hojas de ayuda. Lo que todavía no está publicado dice «en camino».",
     docInter: "Manual interactivo", docInterText: "El FM-1 dibujado: tocá un control y mirá qué hace solo, mantenido y en combinación, con la pantalla a la que lleva. Tutorial paso a paso, buscador de comandos y recetas.",
     docInterTextByte: "El panel de JIANT BYTE: cada control, sus capas y combinaciones, las fórmulas y los motores, con la pantalla a la que lleva.",
@@ -158,7 +158,7 @@ const TEXT = {
     tFm1: "FM-1", tEmu: "Emulador", target: "Destino",
     eyebrow: "Un firmware libre para la M-VAVE FM-1",
     vidCap: "La presentación: todas las funciones nuevas, una por una, en el emulador.",
-    vidCapStudio: "La recorrida por JIANT Studio: instalar, el emulador, la pantalla, grabar, los samples, JIANT EYES y más.",
+    vidCapStudio: "La recorrida por YELL Studio: instalar, el emulador, la pantalla, grabar, los samples, JIANT EYES y más.",
     vidPick: "Los videos de presentación",
     leadFm: "Síntesis, secuencias, mutación y escena en vivo. Instalalo, editalo, mirá su pantalla en grande y grabá, todo desde acá.",
     leadByte: "Bytebeat y floatbeat: cada sonido, batería y animación es una fórmula del tiempo. Instalalo, editalo y grabá desde acá.",
@@ -174,12 +174,12 @@ const TEXT = {
     toolEmu: "La FM-1 en el navegador, con sonido. Tocala con un teclado MIDI.",
     toolRec: "Master o stems en WAV, y lo que tocaste en MIDI.",
     hSafeQ: "¿Es seguro tener el editor o el emulador abiertos mientras instalo?",
-    hSafeA: "Sí. Cuando el instalador empieza a escribir, avisa a todas las pestañas y marcos de JIANT FM y JIANT BYTE: el editor se desconecta, la pantalla se apaga y el emulador deja de escuchar MIDI, y el instalador espera a que cada uno confirme antes de mandar el primer byte. Nadie se vuelve a conectar hasta que termina. Cerrá otros programas de música que usen la FM-1 (un DAW, otro editor): esos no se enteran.",
+    hSafeA: "Sí. Cuando el instalador empieza a escribir, avisa a todas las pestañas y marcos de YELL y JIANT BYTE: el editor se desconecta, la pantalla se apaga y el emulador deja de escuchar MIDI, y el instalador espera a que cada uno confirme antes de mandar el primer byte. Nadie se vuelve a conectar hasta que termina. Cerrá otros programas de música que usen la FM-1 (un DAW, otro editor): esos no se enteran.",
     hStopQ: "Si la instalación se cortó", hStopA: "La FM-1 queda en modo actualización: volvé a enchufarla (o prendela) en esta misma página y la instalación sigue desde donde quedó.",
     hDeadQ: "Si la FM-1 no arranca", hDeadA: "Abrí Instalar: el instalador la encuentra en modo actualización y la recupera. Si ni así responde, hace falta un FM-1-transporter (está explicado en el instalador).",
     hPhoneQ: "¿Funciona en el celular?", hPhoneA: "En Android con Chrome, enchufando la FM-1 al USB-C del teléfono (un cable o adaptador OTG). En iPhone no: Safari no tiene Web MIDI.",
     devNone: "sin FM-1", devLooking: "buscando…", devGone: "FM-1 desconectada", devBusy: "instalando en otra pestaña", devMock: "(simulada)",
-    found: "Encontrada: ", foundNot: "No aparece ninguna FM-1 con JIANT. Si tiene otro firmware o el oficial, instalá JIANT FM o JIANT BYTE desde el paso 2.",
+    found: "Encontrada: ", foundNot: "No aparece ninguna FM-1 con JIANT. Si tiene otro firmware o el oficial, instalá YELL o JIANT BYTE desde el paso 2.",
     noMidi: "Este navegador no tiene Web MIDI: usá Chrome o Edge (en iPhone no hay).", denied: "El navegador no dio permiso para MIDI.",
     nowBusy: "Un instalador está escribiendo: la FM-1 quedó libre para él.",
     docsLeadEar: "Todo para aprender JIANT EAR: su guía de uso, el manual completo (el panel, cada página, los cuatro motores, samplear, CHOP, guardar y GEN) y su hoja de referencia. Se van actualizando con cada beta.", docGuideEar: "Guía de uso", docCtlTextEar: "El panel, las páginas de los cuatro motores, REC, CHOP, los slots y los bancos en una hoja (en inglés).", docInterTextEar: "Cómo se usa JIANT EAR, paso a paso: qué hace cada perilla, cómo samplear por USB, subir un WAV, cortar un loop en un kit con CHOP y guardar en la flash. Y qué trae cada beta.",
@@ -201,12 +201,12 @@ const TEXT = {
     smpChopAsk: "CHOP corta «%s» en golpes y los pone en el otro kit (slots %k), en lugar de lo que haya ahí. ¿Seguir?", smpChopDone: "CHOP: %n cortes en los slots %a–%b (en RAM: Guardar los conserva).", smpChopNone: "CHOP no encontró golpes en «%s».",
     smpResetAsk: "¿Volver el slot %n a su sonido de fábrica? Se pierde lo que tiene.", smpSaveAsk: "Se guardan en la flash los samples que están en RAM; la música se detiene un momento. ¿Seguir?", smpSavedOk: "Guardado en la flash.",
     smpUp: "Subiendo «%s»… %p %", smpUpDone: "«%s» en el slot %n. Está en RAM: Guardar lo conserva.", smpCut: " Se cortó al lugar libre.", smpErr: "No se pudo: %s", smpBusy: "Esperá a que termine lo anterior.", smpGet: "Trayendo el slot %n… %p %",
-    instTitleFm: "JIANT FM", instTitleByte: "JIANT BYTE",
+    instTitleFm: "YELL", instTitleByte: "JIANT BYTE",
     instSafe: "Mientras el instalador escribe, el editor, la pantalla y el emulador de esta página (y de otras pestañas) sueltan la FM-1 y esperan. No desenchufes ni apagues la FM-1 hasta que termine.",
     edTarget: "Destino: ", edEmuNote: "Editando el emulador: el editor habla con la FM-1 del navegador (pestaña Emulador). Prendelo ahí primero.",
     scrTitle: "La pantalla, en grande", scrStart: "Mostrar", scrStop: "Detener", scrFull: "Pantalla completa", scrExitFull: "Salir",
     scrSharp: "Píxeles nítidos", scrWaitFm1: "Conectá la FM-1 (Inicio) y tocá Mostrar.", scrWaitEmu: "Prendé el emulador en la pestaña Emulador y tocá Mostrar.",
-    scrNo: "Este firmware no tiene espejo de pantalla: actualizá JIANT FM o JIANT BYTE.",
+    scrNo: "Este firmware no tiene espejo de pantalla: actualizá YELL o JIANT BYTE.",
     scrNoFw: "Tu FM-1 tiene %s, que todavía no trae el espejo de pantalla: llega con la próxima versión del firmware. Mientras tanto, elegí Emulador arriba y mirá la pantalla del emulador.",
     scrNoShort: "sin espejo de pantalla (llega en la próxima versión)",
     scrHelpFm1: "La FM-1 manda solo lo que cambia: una pantalla quieta no cuesta nada. Mientras se ve acá, la interfaz de la FM-1 puede ir un poco más lenta en páginas muy animadas; el sonido no cambia.",
@@ -242,7 +242,7 @@ const TEXT = {
     recStemsGo: "Abrir el emulador",
     recTakes: "Tomas", recNone: "Todavía no grabaste nada.", recWav: "WAV master", recStemsZip: "Stems (ZIP)", recMid: "MIDI",
     recChannels: " canales", recNotes: " notas",
-    portsTitle: "JIANT FM en otros aparatos",
+    portsTitle: "YELL en otros aparatos",
     portsLead: "El mismo firmware, de las mismas fuentes, en otras máquinas: una canción suena igual en todas. En las CPU grandes suma los motores SAMPLE y GRAIN, DRUM-X con samples y 8 voces por pista. Todos gratis y GPL-3.0; algunos todavía buscan quién los pruebe.",
     shotSmk: "el panel del SMK-37 con JIANT en el emulador", shotMpc: "la MPC Sample con JIANT en el emulador",
     shotDaw: "el editor del plugin: pantalla en vivo y pistas", shotDawSound: "el editor del plugin: el sonido",
@@ -254,12 +254,12 @@ const TEXT = {
     pSmk1: "Pads con color por pista", pSmk2: "El mismo editor y los mismos sonidos que la FM-1",
     pMpcTitle: "Akai MPC Sample", pMpcText: "JIANT como el instrumento entero de la MPC Sample: su pantalla, sus pads, botones y perillas como el panel de la FM-1, arrancando desde la microSD.",
     pMpc1: "SAMPLE, GRAIN y DRUM-X con samples", pMpc2: "16 slots de samples de 60 s, grabación desde la entrada",
-    pPlugMpcTitle: "Plugin para MPC", pPlugMpcText: "JIANT FM como instrumento dentro de las MPC standalone (MPC OS 3.10.1 o más nuevo) y de hosts VST2 de escritorio.",
+    pPlugMpcTitle: "Plugin para MPC", pPlugMpcText: "YELL como instrumento dentro de las MPC standalone (MPC OS 3.10.1 o más nuevo) y de hosts VST2 de escritorio.",
     pPlugMpc1: "ARM32, ARM64 y escritorio", pPlugMpc2: "Pasa el simulador de host del SDK; falta probarlo en una MPC",
     pDawTitle: "VST3 · AU · LV2 · app", pDawText: "Para tu DAW o el iPad (AUM, GarageBand, Logic, Cubasis…), con un editor hecho para DAW: la pantalla en vivo, las seis pistas, los presets y parámetros de cada sonido, y un navegador de samples con arrastrar y soltar.",
     pDaw1: "Hasta 8 JIANT en una sesión, cada uno el suyo", pDaw2: "La app standalone responde al editor web (con un cable MIDI virtual)",
     pDaw3: "VST3 (macOS, Windows, Linux), AU y AUv3 (macOS, iPadOS), LV2 (Linux), standalone",
-    foot: "JIANT Studio, de Juan Jiant",
+    foot: "YELL Studio: el Studio de YELL (Juan Jiant), adaptado a YELL. GPL-3.0-only. No afiliado a M-VAVE.",
   },
   en: {
     lvNow: "· On screen:", lvLayer: "layer", lvLayerWhat: "You are holding %s: the keys and knobs do something else while you hold it.", lvPressed: "pressed", lvButton: "You pressed %s.",
@@ -271,9 +271,9 @@ const TEXT = {
     lvPlay: "The music is playing: the sequencer moves step by step.", lvStop: "Playback stopped.", lvPunch: "Hold FX and play keys: an effect sounds only while you hold it.",
     lvPunchOn: "an effect on", lvPunchOff: "none", lvMutate: "MUTATE changed this track's pattern.", lvPage: "The page on screen and its knobs.", lvMore: "See it in the guide:",
     tourOpen: "Quick tour", tourNext: "Next", tourPrev: "Back", tourSkip: "Skip", tourDone: "Done",
-    tourWelcomeT: "Welcome to JIANT Studio", tourWelcome: "Everything for your FM-1 in one page: install the firmware, edit it, see its screen big, play the emulator, record, keep your projects and learn how it works. Here is where each thing is.",
+    tourWelcomeT: "Welcome to YELL Studio", tourWelcome: "Everything for your FM-1 in one page: install the firmware, edit it, see its screen big, play the emulator, record, keep your projects and learn how it works. Here is where each thing is.",
     tourWelcomeH: "A few steps; skip it and come back whenever you want with the ? button at the top.",
-    tourFwT: "JIANT FM or JIANT BYTE", tourFw: "Pick the firmware: FM (synthesis) or BYTE (formulas). Studio changes its tools, manuals and look to match.", tourFwH: "Connect an FM-1 and Studio picks it by itself.",
+    tourFwT: "YELL or JIANT BYTE", tourFw: "Pick the firmware: FM (synthesis) or BYTE (formulas). Studio changes its tools, manuals and look to match.", tourFwH: "Connect an FM-1 and Studio picks it by itself.",
     tourTargetT: "FM-1 or Emulator", tourTarget: "What are you working with? Your FM-1 over USB, or the emulator: the real firmware running in the browser.", tourTargetH: "The editor, the screen, recording and the live guide use what you pick here.",
     tourDevT: "Your FM-1", tourDev: "Here you see whether an FM-1 is connected, and its firmware and version.", tourDevH: "Green: connected. If something does not answer, forget it and find it again.",
     tourFindT: "Find the FM-1", tourFind: "Connect the FM-1 with a USB data cable and press Find: Studio finds it over MIDI.", tourFindH: "Works in Chrome or Edge (computer) and Chrome on Android.",
@@ -289,7 +289,7 @@ const TEXT = {
     tourV_portsT: "Other devices", tourV_ports: "JIANT on the SMK-37 and the MPC Sample, with their emulators and manuals, and the plugins coming.", tourV_portsH: "Try them in the browser without the device.",
     tourLangT: "Language", tourLang: "Switch between Spanish and English.",
     tourEndT: "Done", tourEnd: "This tour comes back whenever you want with this button.", tourEndH: "To start: connect your FM-1 and press Find, or pick Emulator and switch it on.",
-    siteLink: "%s's site: what it is, its screens and its story →", vLearn: "How it works", lrIndex: "Index", lrIndexLead: "Everything at a glance: tap any element to open its page. ← and → go to the next one.", lrTitleFm: "Inside JIANT FM", lrTitleByte: "Inside JIANT BYTE", lrTry: "Try it in the emulator", lrWhere: "On the FM-1: ", lrSince: "since %s", lrNone: "This guide is still being written.",
+    siteLink: "%s's site: what it is, its screens and its story →", vLearn: "How it works", lrIndex: "Index", lrIndexLead: "Everything at a glance: tap any element to open its page. ← and → go to the next one.", lrTitleFm: "Inside YELL", lrTitleByte: "Inside JIANT BYTE", lrTry: "Try it in the emulator", lrWhere: "On the FM-1: ", lrSince: "since %s", lrNone: "This guide is still being written.",
     vRescue: "Rescue", rsTitle: "Rescue an FM-1", rsBeta: "experimental · not tried on hardware yet",
     rsLead: "For an FM-1 that does not turn on, or that the computer does not see over USB (hard brick). A few-dollar RP2040 board does it all by itself: wired to the FM-1's USB-C with three wires, it writes the firmware again. No Python, no terminal: Studio makes the board's file.",
     rsFirstT: "Before you start", rsFirst: "If the FM-1 turns on and the computer sees it (even stuck or sounding wrong), you do not need this: use Install, which updates it over USB.", rsToInstall: "Go to Install",
@@ -300,7 +300,7 @@ const TEXT = {
     rsWireZero: "RP2040-Zero: green → pin 0, white → pin 1, black → GND. Its LED is in colours (the table in step 6).",
     rsWireXiao: "XIAO RP2040: green → D6, white → D7, black → GND. Its LED is in colours (the table in step 6).",
     rsWirePico: "Raspberry Pi Pico (and Pico-style boards): green → GP0 (pin 1), white → GP1 (pin 2), black → GND (pin 3). Its LED has one colour: slow blink = waiting, fast = error, steady = done.",
-    rs3: "The firmware it will get", rsFwFile: "Another file…", rsFwHelp: "Simplest: JIANT FM or JIANT BYTE, the published package, which Studio downloads by itself. M-VAVE's official V15 FM-1.fwsc works too (not V16: it does not fit). If your FM-1 came with V16, use JIANT. Nothing leaves your browser.",
+    rs3: "The firmware it will get", rsFwFile: "Another file…", rsFwHelp: "Simplest: YELL or JIANT BYTE, the published package, which Studio downloads by itself. M-VAVE's official V15 FM-1.fwsc works too (not V16: it does not fit). If your FM-1 came with V16, use JIANT. Nothing leaves your browser.",
     rsFwGet: "Downloading the published %s package…", rsFwOk: "Checked: %s", rsFwBad: "Not usable: %s", rsLdGet: "Downloading JieLi's loader (jl-uboot-tool, MIT)…", rsLdOk: "JieLi's loader checked", rsLdBad: "JieLi's loader could not be downloaded: %s. Try again in a while.",
     rs4: "Make the board's file", rsMakeHelp: "Puts your board's rescue firmware, the chosen firmware and the loader into one fm1-rescue.uf2, and downloads it.", rsMake: "Make fm1-rescue.uf2", rsMade: "Done: fm1-rescue.uf2 downloaded (%s, %n KB)", rsNeedFw: "The firmware is missing (step 3).",
     rs5: "Flash the board", rs6: "Connect and rescue", rs7: "Afterwards",
@@ -313,14 +313,14 @@ const TEXT = {
     rdStarting: "Starting…", rdEmuOn: "Switching the emulator on…",
     emuVer: "Version", emuVerRec: "Recommended", emuVerBetaS: "Beta", emuVerOther: "Other version", emuVerPinned: "This site's (recommended)", emuVerPublic: "public", emuVerBeta: "Beta (the latest, to try)", emuVerConfirm: "Changing the version restarts the emulator (each version keeps its own memory). Go on?",
     gPlay: "Play", gMake: "Make", gLearn: "Learn", gDevice: "Device",
-    heroEnter: "Enter", heroInstall: "Install on my FM-1", whisperFm: "BIO Synthetic System", whisperEar: "Everything it hears, it prints again", earSoon: "JIANT EAR: this page is published very soon.", leadEar: "Samples: record the world over USB, cut it into hits and print it again in layers of colour. Install it, manage its 16 samples and record, all from here.", earPitch: "Samples as inks: record over USB, chop loops into kits, upload your WAVs. DRUM-S, SAMPLER, GRAIN and EXT.", whisperByte: "Time, made into sound", newsE: "New · other devices", newsT: "JIANT FM on the M-VAVE SMK-37 and the Akai MPC Sample", newsP: "A free preview: the SMK-37 Pro / Elite with its 37 keys, pads, faders and wheels (a USB installer, and the way back to the official firmware whenever you like), and the MPC Sample with sample engines (SAMPLE, GRAIN) from the microSD card. Still being tried on real devices: tell us how it goes.", newsSmk: "Install on the SMK-37", newsMpc: "Download for the MPC Sample", newsMore: "See other devices",
+    heroEnter: "Enter", heroInstall: "Install on my FM-1", whisperFm: "Synth pop · electro punk · post punk · industrial", whisperEar: "Everything it hears, it prints again", earSoon: "JIANT EAR: this page is published very soon.", leadEar: "Samples: record the world over USB, cut it into hits and print it again in layers of colour. Install it, manage its 16 samples and record, all from here.", earPitch: "Samples as inks: record over USB, chop loops into kits, upload your WAVs. DRUM-S, SAMPLER, GRAIN and EXT.", whisperByte: "Time, made into sound", newsE: "New · other devices", newsT: "YELL on the M-VAVE SMK-37 and the Akai MPC Sample", newsP: "A free preview: the SMK-37 Pro / Elite with its 37 keys, pads, faders and wheels (a USB installer, and the way back to the official firmware whenever you like), and the MPC Sample with sample engines (SAMPLE, GRAIN) from the microSD card. Still being tried on real devices: tell us how it goes.", newsSmk: "Install on the SMK-37", newsMpc: "Download for the MPC Sample", newsMore: "See other devices",
     pathFm1E: "I have an FM-1", pathFm1: "Connect it and use it", pathFm1T: "Install JIANT, edit the sounds, keep projects, record and watch its screen.",
     pathTryE: "I don't have one", pathTry: "Try it without one", pathTryT: "The radio and the emulator: the whole FM-1 in the browser, playing now.",
     pathLearnE: "I want to learn", pathLearn: "How it works", pathLearnT: "Every engine, sequencer and effect, animated, and the manuals.",
     cNone: "No device connected.", cFm1: "FM-1 connected: %s", cBusy: "The FM-1 is busy (installing or in another tab).", cLooking: "Looking for the FM-1…",
     cEmuOn: "Using the emulator (on).", cEmuOff: "Using the emulator (off).", cFind: "Find my FM-1", cUseEmu: "Use the emulator", cUseFm1: "Use my FM-1", cOpenEmu: "Open the emulator",
     pjTitle: "Project library", pjRead: "Read the projects", pjAsk: "Read the FM-1's projects: their names and which parts A–D they hold.", pjHelp: "Type a name and press Enter: it changes on the FM-1 at once. Before anything is overwritten or deleted, a copy of it is downloaded.",
-    pjOld: "The FM-1 did not answer: the library needs JIANT FM V10.8.54 or later, or a JIANT BYTE version with it (on its way).", pjUnnamed: "untitled", pjName: "Project name", pjOpen: "OPEN",
+    pjOld: "The FM-1 did not answer: the library needs YELL V10.8.54 or later, or a JIANT BYTE version with it (on its way).", pjUnnamed: "untitled", pjName: "Project name", pjOpen: "OPEN",
     pjCopy: "Copy to…", pjMove: "Move to…", pjEmpty: "Empty", pjShare: "Share", pjDownload: "Download", pjGFile: "FILE", pjGCopy: "COPY TO", pjGMove: "MOVE TO", pjGParts: "THE PARTS' NAMES", pjGName: "NAME", pjSaveName: "Save", pjMore: "More tools: projects A–D and old projects", pjTap: "Tap a project to see what you can do with it.", pjEmptyHelp: "This place is empty: import a project from a file.", pjBusyNow: "Working…", pjExport: "Export", pjImport: "Import here", pjDelete: "Delete", pjParts: "Name parts",
     pjCopyTo: "Copy project %s to which project? (1–6)", pjMoveTo: "Move project %s to which project? (1–6)", pjBadTarget: "That target does not work: pick another project, 1 to 6.",
     pjOverwrite: "Project %s (“%n”) holds music and will be overwritten. A copy is downloaded first. Go on?", pjDelConfirm: "Delete project %s (“%n”)? A copy is downloaded first.",
@@ -341,7 +341,7 @@ const TEXT = {
     peSoon_seq: "SEQ arrives with note length, probability and micro-timing in the firmware: a piano roll per track.",
     peSoon_mod: "MOD · MIX arrives in the next delivery: the full matrix with ±200 % amounts, levels, pan, sends and effects.",
     peSoon_gen: "GEN arrives when the emulator can regenerate one track or one section: genre, seed, MOOD, ENERGY, and what you changed from the original.",
-    peNoDev: "Connect the FM-1 or switch the emulator on.", peAsk: "Read the tracks of the project playing.", peRead: "Read the project", peReading: "Reading…", peFail: "Could not complete", peTrackParams: "Track (common)", peGenEmu: "GEN works with the emulator: switch it on in the Emulator tab and pick it above.", peGenOld: "This emulator does not have the generator for Studio yet.", peGenNow: "WHAT THE GENERATOR MADE", peGenNew: "New piece", peGenTrack: "Regenerate only the track:", peGenSection: "Regenerate only the section:", peGenHelp: "Regenerating a track or a section leaves the rest as it is (section A remakes the whole piece). What it made is kept as the original: when you save the project, the file carries the original and your changes.", peGenHelpNoState: "This emulator does not return the generator's state: you can regenerate, but the file cannot carry the original.", peGenBack: "Back to the original", peGenBackConfirm: "Go back to the piece the generator made? Changes made with GEN are lost.", peGenBackDone: "Back to the original.", peGenChanged: "You changed the piece from the original.", peGenSame: "This is the original piece.", peSeqPick: "Pick a track to read its steps.", peSeqRefused: "The FM-1 did not take the change (is the song chain playing?).", peSeqHelp: "Click a cell: add or remove a note (up to 4 a step). VEL, PROB and µTIME: click at the height you want. µTIME (−32..+31 64ths) is web-only: the FM-1 plays it all the same.", peSeqHelpOld: "Click a cell: add or remove a note. VEL and PROB: click at the height you want. Micro-timing, length and components come with a firmware that exposes them.", peModMatrix: "MOD MATRIX", peModMix: "MIX (EACH TRACK'S LEVEL)", peModFx: "EFFECTS AND MASTER", peSongRead: "Read the song", peSongAsk: "Reads the sections of the FM-1's songs.", peSongOld: "This firmware's song index is another version: update JIANT BYTE.", peSongN: "Project", peSongEmpty: "This project has no song rows yet.", peSongSec: "SECTION", peSongCell: "Click: mute · right click: variation", peSongHelp: "Each column is a song row (its part A–D and its bars). Click a cell: mute that track in that row; right click: its variation (FILL, REV, OCT…). The letter in the cell is that track's pattern A–D.", peSongApply: "Apply to the FM-1", peSongUndo: "Undo", peSongConfirm: "The FM-1's song index is written (the rows, mutes and variations of all 6 projects). Go on?", peSongDone: "Song applied.", peFmTitle: "YOUR OWN FORMULA (MATH USER)", peFmFamily: "Family", peFmChaos: "Chaos", peFmGen: "Generate", peFmPlay: "▶ Listen", peFmStop: "■ Stop", peFmSend: "Send to the track", peFmClear: "Clear from the device", peFmNoLib: "Could not load the JIANT FM editor's formula compiler.", peFmOld: "This firmware takes no formulas of one's own: it needs JIANT FM V10.8.75 or later.", peFmHelp: "Type a formula of t (a bytebeat such as t*(t>>5|t>>8), or with sin(w) a floatbeat), or press Generate. Listen to it and send it: the track becomes ALGO USER.", peFmUnknown: "The track holds a formula of its own (%n bytes) not written in this browser: type a new one to replace it.", peFmErr: "Error:", peFmRefused: "The device did not take the formula.", peFmSent: "Formula sent to %s (ALGO USER). Save the project to keep it.", peFmCleared: "Formula cleared.", peFormula: "THE TRACK'S FORMULA", peFormulaSend: "Send the formula", peFormulaOk: "Formula sent.", peFormulaCut: "Sent, but cut at 255 characters.", peOnlyChanged: "Show only the changed ones (the rest are at their defaults)",
+    peNoDev: "Connect the FM-1 or switch the emulator on.", peAsk: "Read the tracks of the project playing.", peRead: "Read the project", peReading: "Reading…", peFail: "Could not complete", peTrackParams: "Track (common)", peGenEmu: "GEN works with the emulator: switch it on in the Emulator tab and pick it above.", peGenOld: "This emulator does not have the generator for Studio yet.", peGenNow: "WHAT THE GENERATOR MADE", peGenNew: "New piece", peGenTrack: "Regenerate only the track:", peGenSection: "Regenerate only the section:", peGenHelp: "Regenerating a track or a section leaves the rest as it is (section A remakes the whole piece). What it made is kept as the original: when you save the project, the file carries the original and your changes.", peGenHelpNoState: "This emulator does not return the generator's state: you can regenerate, but the file cannot carry the original.", peGenBack: "Back to the original", peGenBackConfirm: "Go back to the piece the generator made? Changes made with GEN are lost.", peGenBackDone: "Back to the original.", peGenChanged: "You changed the piece from the original.", peGenSame: "This is the original piece.", peSeqPick: "Pick a track to read its steps.", peSeqRefused: "The FM-1 did not take the change (is the song chain playing?).", peSeqHelp: "Click a cell: add or remove a note (up to 4 a step). VEL, PROB and µTIME: click at the height you want. µTIME (−32..+31 64ths) is web-only: the FM-1 plays it all the same.", peSeqHelpOld: "Click a cell: add or remove a note. VEL and PROB: click at the height you want. Micro-timing, length and components come with a firmware that exposes them.", peModMatrix: "MOD MATRIX", peModMix: "MIX (EACH TRACK'S LEVEL)", peModFx: "EFFECTS AND MASTER", peSongRead: "Read the song", peSongAsk: "Reads the sections of the FM-1's songs.", peSongOld: "This firmware's song index is another version: update JIANT BYTE.", peSongN: "Project", peSongEmpty: "This project has no song rows yet.", peSongSec: "SECTION", peSongCell: "Click: mute · right click: variation", peSongHelp: "Each column is a song row (its part A–D and its bars). Click a cell: mute that track in that row; right click: its variation (FILL, REV, OCT…). The letter in the cell is that track's pattern A–D.", peSongApply: "Apply to the FM-1", peSongUndo: "Undo", peSongConfirm: "The FM-1's song index is written (the rows, mutes and variations of all 6 projects). Go on?", peSongDone: "Song applied.", peFmTitle: "YOUR OWN FORMULA (MATH USER)", peFmFamily: "Family", peFmChaos: "Chaos", peFmGen: "Generate", peFmPlay: "▶ Listen", peFmStop: "■ Stop", peFmSend: "Send to the track", peFmClear: "Clear from the device", peFmNoLib: "Could not load the YELL editor's formula compiler.", peFmOld: "This firmware takes no formulas of one's own: it needs YELL V10.8.75 or later.", peFmHelp: "Type a formula of t (a bytebeat such as t*(t>>5|t>>8), or with sin(w) a floatbeat), or press Generate. Listen to it and send it: the track becomes ALGO USER.", peFmUnknown: "The track holds a formula of its own (%n bytes) not written in this browser: type a new one to replace it.", peFmErr: "Error:", peFmRefused: "The device did not take the formula.", peFmSent: "Formula sent to %s (ALGO USER). Save the project to keep it.", peFmCleared: "Formula cleared.", peFormula: "THE TRACK'S FORMULA", peFormulaSend: "Send the formula", peFormulaOk: "Formula sent.", peFormulaCut: "Sent, but cut at 255 characters.", peOnlyChanged: "Show only the changed ones (the rest are at their defaults)",
     peSaved: "File saved.", peLoaded: "Opened: %s. Press “Send to the FM-1” to load it.", peBadFile: "That file is not a Studio project.", peNoFile: "Open a project file first.",
     peSendConfirm: "The music on %n will be replaced by “%s”. A full backup is kept in this browser first. Go on?", peSending: "Sending… ", peSent: "Done: the project is on the FM-1.", peBefore: "Before sending a project",
     tourV_peT: "Project", tourV_pe: "The whole project, big: keep it, send it and edit all of its sound.", tourV_peH: "SOUND works today; the rest comes with the firmware.",
@@ -376,7 +376,7 @@ const TEXT = {
     slotsRead: "Read the slots", slotUsed: "holds a project", slotEmpty: "empty", slotUnknown: "not read", slotLoad: "Load", slotSave: "Save here",
     slotLoadConfirm: "Load project %s? It replaces the current music (save it first if you want it).", slotSaveConfirm: "Save the current music into %s? It replaces the project there.",
     slotLoaded: "Project %s loaded", slotSaved: "Current music saved into %s",
-    vDocs: "Manuals", docsLeadFm: "Everything to learn JIANT FM: the interactive manual (touch any control of the FM-1 and see what it does), the full manual and the two cheat sheets to keep at hand.",
+    vDocs: "Manuals", docsLeadFm: "Everything to learn YELL: the interactive manual (touch any control of the FM-1 and see what it does), the full manual and the two cheat sheets to keep at hand.",
     docsLeadByte: "Everything to learn JIANT BYTE: the interactive manual, the full manual and its cheat sheets. What is not published yet says “on its way”.",
     docInter: "Interactive manual", docInterText: "The FM-1 drawn: touch a control to see what it does alone, held and in combination, with the screen it leads to. A step-by-step tutorial, a command search and recipes.",
     docInterTextByte: "JIANT BYTE's panel: every control, its layers and combos, the formulas and the engines, with the screen it leads to.",
@@ -389,7 +389,7 @@ const TEXT = {
     tFm1: "FM-1", tEmu: "Emulator", target: "Target",
     eyebrow: "A free firmware for the M-VAVE FM-1",
     vidCap: "The presentation: every new feature, one by one, on the emulator.",
-    vidCapStudio: "A tour of JIANT Studio: install, the emulator, the screen, recording, samples, JIANT EYES and more.",
+    vidCapStudio: "A tour of YELL Studio: install, the emulator, the screen, recording, samples, JIANT EYES and more.",
     vidPick: "The presentation videos",
     leadFm: "Synthesis, sequencing, mutation and performance. Install it, edit it, see its screen big and record, all from here.",
     leadByte: "Bytebeat and floatbeat: every sound, drum and animation is a formula of time. Install it, edit it and record from here.",
@@ -405,12 +405,12 @@ const TEXT = {
     toolEmu: "The FM-1 in the browser, with sound. Play it from a MIDI keyboard.",
     toolRec: "Master or stems as WAV, and what you played as MIDI.",
     hSafeQ: "Is it safe to keep the editor or the emulator open while installing?",
-    hSafeA: "Yes. When the installer starts writing it tells every JIANT FM and JIANT BYTE tab and frame: the editor disconnects, the screen stops and the emulator stops listening to MIDI, and the installer waits until each one confirms before the first byte goes out. Nothing reconnects until it has finished. Close other music software using the FM-1 (a DAW, another editor): those are not told.",
+    hSafeA: "Yes. When the installer starts writing it tells every YELL and JIANT BYTE tab and frame: the editor disconnects, the screen stops and the emulator stops listening to MIDI, and the installer waits until each one confirms before the first byte goes out. Nothing reconnects until it has finished. Close other music software using the FM-1 (a DAW, another editor): those are not told.",
     hStopQ: "If an installation stopped", hStopA: "The FM-1 stays in update mode: plug it back in (or switch it on) on this same page and the install carries on where it stopped.",
     hDeadQ: "If the FM-1 won't start", hDeadA: "Open Install: the installer finds it in update mode and recovers it. If it still does not answer, an FM-1-transporter is needed (explained in the installer).",
     hPhoneQ: "Does it work on a phone?", hPhoneA: "On Android with Chrome, with the FM-1 plugged into the phone's USB-C (an OTG cable or adapter). Not on iPhone: Safari has no Web MIDI.",
     devNone: "no FM-1", devLooking: "looking…", devGone: "FM-1 unplugged", devBusy: "installing in another tab", devMock: "(simulated)",
-    found: "Found: ", foundNot: "No FM-1 with JIANT answers. If it runs other or official firmware, install JIANT FM or JIANT BYTE in step 2.",
+    found: "Found: ", foundNot: "No FM-1 with JIANT answers. If it runs other or official firmware, install YELL or JIANT BYTE in step 2.",
     noMidi: "This browser has no Web MIDI: use Chrome or Edge (none on iPhone).", denied: "The browser did not allow MIDI.",
     nowBusy: "An installer is writing: the FM-1 was let go for it.",
     docsLeadEar: "Everything to learn JIANT EAR: its user guide (in Spanish), the full manual (the panel, every page, the four engines, sampling, CHOP, saving and GEN) and its cheat sheet. They grow with each beta.", docGuideEar: "User guide", docCtlTextEar: "The panel, the four engines' pages, REC, CHOP, the slots and the banks on one sheet.", docInterTextEar: "How to use JIANT EAR, step by step: what each knob does, how to sample over USB, upload a WAV, chop a loop into a kit and save to flash. And what each beta brings.",
@@ -432,12 +432,12 @@ const TEXT = {
     smpChopAsk: "CHOP cuts “%s” into hits and lays them in the other kit (slots %k), replacing what is there. Go on?", smpChopDone: "CHOP: %n cuts in slots %a–%b (in RAM: Save keeps them).", smpChopNone: "CHOP found no hits in “%s”.",
     smpResetAsk: "Bring slot %n's factory sound back? What it holds is lost.", smpSaveAsk: "The samples in RAM are saved into the flash; the music stops for a moment. Go on?", smpSavedOk: "Saved to flash.",
     smpUp: "Uploading “%s”… %p %", smpUpDone: "“%s” in slot %n. It is in RAM: Save keeps it.", smpCut: " Cut to the room left.", smpErr: "Could not: %s", smpBusy: "Wait for the last thing to finish.", smpGet: "Fetching slot %n… %p %",
-    instTitleFm: "JIANT FM", instTitleByte: "JIANT BYTE",
+    instTitleFm: "YELL", instTitleByte: "JIANT BYTE",
     instSafe: "While the installer writes, the editor, the screen and the emulator on this page (and in other tabs) let the FM-1 go and wait. Do not unplug or switch off the FM-1 until it has finished.",
     edTarget: "Target: ", edEmuNote: "Editing the emulator: the editor talks to the FM-1 in the browser (Emulator tab). Switch it on there first.",
     scrTitle: "The screen, big", scrStart: "Show", scrStop: "Stop", scrFull: "Full screen", scrExitFull: "Exit",
     scrSharp: "Sharp pixels", scrWaitFm1: "Connect the FM-1 (Home) and press Show.", scrWaitEmu: "Switch the emulator on in the Emulator tab and press Show.",
-    scrNo: "This firmware has no screen mirror: update JIANT FM or JIANT BYTE.",
+    scrNo: "This firmware has no screen mirror: update YELL or JIANT BYTE.",
     scrNoFw: "Your FM-1 runs %s, which has no screen mirror yet: it comes with the next firmware release. Meanwhile pick Emulator up top and see the emulator's screen.",
     scrNoShort: "no screen mirror (comes in the next release)",
     scrHelpFm1: "The FM-1 sends only what changes: a screen at rest costs nothing. While it shows here the FM-1's UI may run a little slower on very animated pages; the sound does not change.",
@@ -473,7 +473,7 @@ const TEXT = {
     recStemsGo: "Open the emulator",
     recTakes: "Takes", recNone: "Nothing recorded yet.", recWav: "WAV master", recStemsZip: "Stems (ZIP)", recMid: "MIDI",
     recChannels: " channels", recNotes: " notes",
-    portsTitle: "JIANT FM on other devices",
+    portsTitle: "YELL on other devices",
     portsLead: "The same firmware from the same sources on other machines: a song sounds the same on every one. On the bigger CPUs it adds the SAMPLE and GRAIN engines, DRUM-X with samples and 8 voices a track. All free and GPL-3.0; some are still looking for testers.",
     shotSmk: "the SMK-37's panel running JIANT in the emulator", shotMpc: "the MPC Sample running JIANT in the emulator",
     shotDaw: "the plugin's editor: the live screen and tracks", shotDawSound: "the plugin's editor: the sound",
@@ -485,12 +485,12 @@ const TEXT = {
     pSmk1: "Pads lit in each track's colour", pSmk2: "The FM-1's editor and sounds",
     pMpcTitle: "Akai MPC Sample", pMpcText: "JIANT as the MPC Sample's whole instrument: its screen, its pads, buttons and knobs as the FM-1's panel, started from the microSD card.",
     pMpc1: "SAMPLE, GRAIN and DRUM-X with samples", pMpc2: "16 sample slots of 60 s, recording from the input",
-    pPlugMpcTitle: "MPC plugin", pPlugMpcText: "JIANT FM as an instrument inside the MPC standalones (MPC OS 3.10.1 or newer) and desktop VST2 hosts.",
+    pPlugMpcTitle: "MPC plugin", pPlugMpcText: "YELL as an instrument inside the MPC standalones (MPC OS 3.10.1 or newer) and desktop VST2 hosts.",
     pPlugMpc1: "ARM32, ARM64 and desktop", pPlugMpc2: "Passes the SDK's host simulator; not yet tried on an MPC",
     pDawTitle: "VST3 · AU · LV2 · app", pDawText: "For your DAW or the iPad (AUM, GarageBand, Logic, Cubasis…), with an editor made for a DAW: the live screen, the six tracks, each sound's presets and parameters, and a sample browser with drag and drop.",
     pDaw1: "Up to 8 JIANTs in one session, each its own", pDaw2: "The standalone app answers the web editor (through a virtual MIDI cable)",
     pDaw3: "VST3 (macOS, Windows, Linux), AU and AUv3 (macOS, iPadOS), LV2 (Linux), standalone",
-    foot: "JIANT Studio, by Juan Jiant",
+    foot: "YELL Studio: YELL's Studio (Juan Jiant), adapted to YELL. GPL-3.0-only. Not affiliated with M-VAVE.",
   },
 };
 let lang = (() => { try { const l = localStorage.getItem("jiant.studio.lang"); if (TEXT[l]) return l; } catch (_) {} return /^es/i.test(navigator.language || "") ? "es" : "en"; })();
@@ -506,18 +506,25 @@ function applyLang() {
 $("lang").addEventListener("click", () => { lang = lang === "es" ? "en" : "es"; try { localStorage.setItem("jiant.studio.lang", lang); } catch (_) {} applyLang(); });
 
 /* ------------------------------------------------------------------------------------- where the tools live */
-/* The sites: /JIANT/ (JIANT FM) and /JIANT-BYTE/ (JIANT BYTE) under one origin; this page is /JIANT/studio/. Anywhere else
+/* The sites: /JIANT/ (YELL) and /JIANT-BYTE/ (JIANT BYTE) under one origin; this page is /JIANT/studio/. Anywhere else
  * (a copy on disk) the tools come from the published sites (then they cannot hear this page: another origin). */
 const ROOT = (() => { const m = location.pathname.match(/^(.*?)\/JIANT\//); return location.protocol.startsWith("http") && m ? m[1] : null; })();
 const SITE = ROOT !== null ? `${ROOT}/` : "https://juanjiant-bit.github.io/";
+/* (YELL) YELL's site (tools/yell_site.py): this page is <site>/studio/, the installer, the editor and the emulator beside
+ * it; a copy on disk takes them from the published site. YELL only: BYTE and EAR (Juan Jiant's other firmwares) and the
+ * pages that need YELL's later protocol (the project library, PROJ_LIST 95..; WAVE's wavetables; EAR's samples; the
+ * generator's radio, GEN being out of YELL; the ports) are left out (YELL_OFF) */
+const YELL_SITE = "https://laureanomarenco.github.io/FactoryFM/";
+const YELL_BASE = location.protocol.startsWith("http") ? new URL("../", location.href).href : YELL_SITE;
+const YELL_OFF = ["proj", "wt", "smp", "radio", "ports"];
 const TOOLS = {
-  fm: { base: `${SITE}JIANT/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
+  fm: { base: YELL_BASE, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
   byte: { base: `${SITE}JIANT-BYTE/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
   /* JIANT EAR: its site travels with Studio (ear/: the installer, the editor, the emulator, the guide), in its own look */
   ear: { base: new URL("ear/", location.href).href, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
 };
-const FWN = { fm: "JIANT FM", byte: "JIANT BYTE", ear: "JIANT EAR" };       // (the names)
-const FWS_ = { fm: "FM", byte: "BYTE", ear: "EAR" };
+const FWN = { fm: "YELL", byte: "JIANT BYTE", ear: "JIANT EAR" };       // (the names)
+const FWS_ = { fm: "LL", byte: "BYTE", ear: "EAR" };
 const toolUrl = (fw, tool, q = "") => TOOLS[fw].base + TOOLS[fw][tool] + q;
 
 /* ------------------------------------------------------------------------------------------------ the state */
@@ -527,7 +534,7 @@ const state = {
   looking: false, busy: false,  // busy: an installer writes (jiant-midi)
   found: "",                    // the last result line
 };
-try { const f = localStorage.getItem("jiant.studio.fw"); if (!QS.get("fw") && (f === "fm" || f === "byte" || f === "ear")) state.fw = f; } catch (_) {}
+state.fw = "fm";                                                /* (YELL) YELL only */
 
 /* ------------------------------------------------------------------------------------- the USB link (SysEx) */
 const HDR = [0x7D, 0x46, 0x4C];
@@ -577,7 +584,7 @@ function parseInfo(a) {
   const version = str(), n = a[i], pe0 = a[i + 4], pcount = a[i + 1], gcount = a[i + 2], nstep = a[i + 3]; i += 5;
   const engines = [];
   for (let k = 0; k < n && i < a.length; k++) engines.push(str());
-  /* JIANT BYTE names itself ("JIANT BYTE v0.16"); JIANT FM does not ("JIANT V10.8.24"). (Not by its engines: JIANT FM has
+  /* JIANT BYTE names itself ("JIANT BYTE v0.16"); YELL does not ("JIANT V10.8.24"). (Not by its engines: YELL has
      MATH too since V10.8.21) */
   return { version, engines, pe0, pcount, gcount, nstep, kind: /\bBYTE\b/i.test(version) ? "byte" : /\bEAR\b/i.test(version) ? "ear" : "fm", jiant: /^(JIANT|FELUCCA)\b/i.test(version) };
 }
@@ -627,7 +634,7 @@ async function find() {
   } catch (e) { state.found = t(e.code || "foundNot"); }
   finally { state.looking = false; render(); }
 }
-/* "JIANT BYTE v0.16", "JIANT FM V10.8.21": the firmware's name once (its INFO says "JIANT BYTE v0.16" or "JIANT V10.8.21") */
+/* "JIANT BYTE v0.16", "YELL V10.8.21": the firmware's name once (its INFO says "JIANT BYTE v0.16" or "JIANT V10.8.21") */
 /* on a phone a view's lead shows three lines, the rest behind "more"; on a computer it opens the emulator's options */
 function clampLeads() {
   const phone = matchMedia("(max-width: 640px)").matches;
@@ -644,7 +651,7 @@ function clampLeads() {
   });
 }
 addEventListener("resize", () => requestAnimationFrame(clampLeads));
-const devName = (d) => `${FWN[d.kind] || "JIANT FM"} ${d.version.replace(/^(JIANT|FELUCCA)\s+/i, "").replace(/^(BYTE|FM|EAR)\s+/i, "")}`;
+const devName = (d) => `${FWN[d.kind] || "YELL"} ${d.version.replace(/^(JIANT|FELUCCA)\s+/i, "").replace(/^(BYTE|FM|EAR)\s+/i, "")}`;
 const tp = (k) => (state.fw !== "fm" ? t(k).replace(/el FM-1|the FM-1/g, (m) => m.slice(0, -4) + FWN[state.fw]).replace(/FM-1/g, FWN[state.fw]) : t(k));   // the project editor's texts name the device that is connected
 function letGo() {
   const d = state.dev;
@@ -691,7 +698,7 @@ try {
 }
 const VIEWS = ["home", "install", "editor", "screen", "emu", "rec", "ed", "proj", "pe", "wt", "smp", "radio", "an", "vis", "learn", "docs", "rescue", "ports"];
 function go(view, push = true) {
-  if (!VIEWS.includes(view)) view = "home";
+  if (!VIEWS.includes(view) || YELL_OFF.includes(view)) view = "home";   /* (YELL) */
   state.view = view;
   for (const v of VIEWS) $("v-" + v).hidden = v !== view;
   document.body.classList.toggle("onhome", view === "home"); heroRun();
@@ -1242,7 +1249,7 @@ async function renderAudioInputs(ask = false) {
     const ins = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
     const opts = ins.map((d, i) => new Option(d.label || `${t("recInput")} ${i + 1}`, d.deviceId));
     if (!opts.length || !ins.some((d) => d.label)) opts.push(new Option(t("recAsk"), "ask"));
-    if (MOCK) opts.unshift(new Option("JIANT FM (simulated: STEMS+IN, 10 ch)", "mock-stems"));
+    if (MOCK) opts.unshift(new Option("YELL (simulated: STEMS+IN, 10 ch)", "mock-stems"));
     sel.replaceChildren(...opts, ...emuOpts());
     /* the FM-1: by its name, else (Android names any USB interface "USB audio" or so) the USB input; chosen over the
        phone's or computer's own default unless the person picked another one themselves */
@@ -1337,9 +1344,9 @@ $("ebmidi").onclick = async () => { if (!ebNeedEmu()) return; $("stsong").value 
 $("ebexport").onclick = () => { if (!ebNeedEmu()) return; const s0 = $("pestat"), obs = new MutationObserver(() => ebSay(s0.textContent)); obs.observe(s0, { childList: true, characterData: true, subtree: true }); $("peexport").disabled = false; $("peexport").click(); setTimeout(() => obs.disconnect(), 60000); ebSay(t("pjSaving")); };
 $("ebeditor").onclick = () => { go("ed"); const ed = edMake(); if (!ed.tracks.length && rec.takes[0]) edOpen(rec.takes[0]); };
 /* -------------------------------------------------------------------------------------------- other devices */
-/* JIANT FM's ports (ports/README.md): each one's state, what it is, and its links: the emulator (emu/devices.html, the
+/* YELL's ports (ports/README.md): each one's state, what it is, and its links: the emulator (emu/devices.html, the
  * same origin: shown here in a frame), the download (the releases), its manual. The words are TEXT's (p<Name>...) */
-const GH = "https://github.com/juanjiant-bit/JIANT/blob/main/", RELEASES = "https://github.com/juanjiant-bit/JIANT/releases";
+const GH = "https://github.com/laureanomarenco/FactoryFM/blob/main/", RELEASES = "https://github.com/laureanomarenco/FactoryFM/releases";   /* (YELL) */
 const MAN = "../docs/guide/";            // the manuals in HTML (tools/gen_manual_html.py), this site's
 const OUTLINE = {   // a device's outline where there is no picture (the pads, the keys)
   smk: '<svg viewBox="0 0 320 120" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="312" height="112" rx="10"/><rect x="16" y="14" width="44" height="34" rx="3"/>' +
@@ -1420,7 +1427,7 @@ $("shotnext").addEventListener("click", () => $("shotdlg")._step(1));
 $("shotclose").addEventListener("click", () => $("shotdlg").close());
 $("shotdlg").addEventListener("click", (e) => { if (e.target === $("shotdlg")) $("shotdlg").close(); });
 $("shotdlg").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") $("shotdlg")._step(-1); else if (e.key === "ArrowRight") $("shotdlg")._step(1); });
-/* the device's emulator (the JIANT FM site's emu/devices.html, its panel picked by the hash) in the frame below */
+/* the device's emulator (the YELL site's emu/devices.html, its panel picked by the hash) in the frame below */
 function tryDevice(dev, name) {
   const f = $("f-devices"), url = `${TOOLS.fm.base}emu/devices.html#${dev}`;
   $("devtry").hidden = false; $("devtrytitle").textContent = `${t("portTry")} · ${name}`;
@@ -1576,7 +1583,7 @@ $("cvfile").onchange = async () => {
     cvSay(t("cvFileDone").replace("%s", old.map((r) => cvName(r.id)).join(", ")));
   } catch (e) { cvSay(t("cvFail").replace("%s", e.message)); }
 };
-/* ---- the project library (JIANT FM V10.8.54: PROJ_LIST 95, PROJ_NAME 96, PROJ_OP 97): the FM-1's projects by name, their
+/* ---- the project library (YELL V10.8.54: PROJ_LIST 95, PROJ_NAME 96, PROJ_OP 97): the FM-1's projects by name, their
    parts A..D, renamed live, copied, moved, deleted, exported and imported one by one (their parts as backup objects
    40 + 4n + k); before anything is overwritten or deleted, a copy of it is downloaded */
 const pj = { list: null, busy: false };
@@ -2092,7 +2099,7 @@ $("ancopy").onclick = async () => { try { await navigator.clipboard.writeText($(
 /* ------------------------------------------------------------------------------------------------ VIS (visuals) */
 /* JIANT BYTE's visual generator drawn big (visgen.js): one recipe and drawing, three sources filling the same state:
  * JIANT BYTE over USB (WATCH's second byte bit 0: VIS_SONG 98 when the song changes, VIS_TICK 99 25 times a second),
- * the emulator (jiantEmu.vis(); JIANT FM's: its generator and its stems), or any MIDI device (Studio reads it) */
+ * the emulator (jiantEmu.vis(); YELL's: its generator and its stems), or any MIDI device (Studio reads it) */
 const vis = { on: false, src: "", eng: null, live: null, song: null, R: null, knobs: {}, raf: 0, poll: 0, untap: null, midi: null, link: null, rec: 0, lastSong: "" };
 const visSay = (x) => { $("visstat").textContent = x; };
 function visSong(o) {                                           // { seed, recipe, genre, energy, engines, section, palette?, mix?, deform?, react? }
@@ -2130,7 +2137,7 @@ function visPush(f, link) {
   if (f.cmd === 98) visSong({ seed: a[0] | a[1] << 7 | a[2] << 14, recipe: a[3] | a[4] << 7, genre: a[5], energy: a[6], engines: a[7] | a[8] << 7, section: a[9] });
   else visTick({ levels: a.slice(0, 6).map((v) => v / 127), hits: a[6], root: a[7], quality: a[8], step: a[9], playing: true });
 }
-/* the emulator: jiantEmu.vis() when it has it (JIANT BYTE's), else (JIANT FM's) its generator and its stems */
+/* the emulator: jiantEmu.vis() when it has it (JIANT BYTE's), else (YELL's) its generator and its stems */
 async function visEmu() {
   const e = (() => { try { return frames.emu.el.contentWindow.jiantEmu; } catch (_) { return null; } })();
   if (!e || !e.on()) { visSay(t("visNoEmu")); return; }
@@ -2373,7 +2380,7 @@ function peSound(body, L) {
   sg("EDIT · NOISE · CRUSH · LIFE", sk.filter((id) => state.fw === "byte" && id >= 0x6d));
   group(tp("peTrackParams"), Object.keys(C).map(Number).filter((id) => !pe.onlyChanged || (C[id] && P.vals[id] !== C[id].def)), C);
 }
-/* ---- JIANT FM's MATH USER (V10.8.75, FORMULA 100): the track's own formula, typed or generated, heard here, sent and
+/* ---- YELL's MATH USER (V10.8.75, FORMULA 100): the track's own formula, typed or generated, heard here, sent and
    read back; then ALGO USER (-4) and WAVE 5 (INT, a bytebeat) or 6 (FIX, a floatbeat) on the track. Older firmware
    does not answer FORMULA: the box says so */
 async function peFmFormula(body, L, P, el) {
@@ -2886,7 +2893,7 @@ addEventListener("resize", () => { if (tour.on) tourShow(tour.i); });
  * the label's meaning, by engine where it differs), with the guide's related element (its animation); RELOAD (engine,
  * preset, track), STEP_CHANGED, TRACK_CHANGED, TRANSPORT, PUNCH and MUTATE are told too, and UI (43, page and buttons)
  * when the firmware sends it. The last ones in a list */
-/* the UI push's numbers (EDITOR_PROTOCOL.md: push 43, the same in JIANT FM and JIANT BYTE) */
+/* the UI push's numbers (EDITOR_PROTOCOL.md: push 43, the same in YELL and JIANT BYTE) */
 const UI_SECTIONS = ["HOME", "EDIT", "SEQ", "FX", "GLO", "ENV", "LFO", "SCL", "ARP", "SAVE"];
 const UI_LAYERS = ["", "FX", "GLO", "SCL", "EDIT", "SEQ", "REC", "SAVE", "MACRO"];
 const UI_BUTTONS = ["FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT−", "OCT+"];
@@ -3190,7 +3197,7 @@ $("rsmake").addEventListener("click", rsMake);
 
 /* ------------------------------------------------------------------------------------------------ manuals */
 /* each firmware's manuals on its own site (same origin): the interactive manual (here, in a frame, or a tab), the full
- * manual in HTML (tools/gen_manual_html.py), the two cheat sheets (picture and PDF) and, for JIANT FM, what's new, the
+ * manual in HTML (tools/gen_manual_html.py), the two cheat sheets (picture and PDF) and, for YELL, what's new, the
  * map and the other devices' manuals. What a site does not have yet (a HEAD that fails) says "on its way" */
 const DOCS = {
   fm: { inter: "manual/", full: { es: "docs/guide/manual.es.html", en: "docs/guide/manual.html" },
@@ -3198,11 +3205,11 @@ const DOCS = {
         extra: [["docNew", "docNewText", { es: "docs/guide/whats-new-v10.8.21.es.html", en: "docs/guide/whats-new-v10.8.21.html" }, null],
                 ["docMap", "docMapText", { es: "docs/navigation-map.es.png", en: "docs/navigation-map.png" }, "docs/navigation-map.png"],
                 ["docPorts", "docPortsText", { es: "docs/guide/smk37.html", en: "docs/guide/smk37.html" }, "studio/img/smk37.webp"]] },
-  // (JIANT BYTE's full manual and cheat sheets are made with JIANT FM's docs too, so on its site; its interactive manual on its own)
+  // (JIANT BYTE's full manual and cheat sheets are made with YELL's docs too, so on its site; its interactive manual on its own)
   byte: { inter: "manual/", docBase: `${SITE}JIANT/`, full: { es: "docs/guide/manual-byte.es.html", en: "docs/guide/manual-byte.html" },
           ctl: "docs/cheatsheet-byte-controls", snd: "docs/cheatsheet-byte-sound", extra: [] },
-  /* JIANT EAR: its guide travels with Studio (ear/guia/); its manual and cheat sheet are built with JIANT FM's docs, so
-   * they live on JIANT FM's site (docBase; without one, a firmware's docs are on its own base) */
+  /* JIANT EAR: its guide travels with Studio (ear/guia/); its manual and cheat sheet are built with YELL's docs, so
+   * they live on YELL's site (docBase; without one, a firmware's docs are on its own base) */
   ear: { inter: "guia/", docBase: `${SITE}JIANT/`, full: { es: "docs/guide/manual-ear.es.html", en: "docs/guide/manual-ear.html" },
          ctl: "docs/cheatsheet-ear", ctlText: "docCtlTextEar", snd: null, extra: [] },
 };
@@ -3324,7 +3331,7 @@ function homeVideo() {
   tr.kind = "subtitles"; tr.src = src.replace(/\.mp4$/, ".vtt"); tr.srclang = src.match(/-(\w\w)\.mp4$/)[1]; tr.label = tr.srclang.toUpperCase(); v.append(tr);
 }
 function render() {
-  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "FM";
+  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "LL";   /* (YELL: YE + LL) */
   $("brandfw").textContent = fwName; $("herofw").textContent = fwName;
   $("herolead").textContent = t(state.fw === "byte" ? "leadByte" : state.fw === "ear" ? "leadEar" : "leadFm");
   $("herowhisper").textContent = t(state.fw === "byte" ? "whisperByte" : state.fw === "ear" ? "whisperEar" : "whisperFm");
@@ -3750,7 +3757,7 @@ try {
   const ok = QS.has("intro") || state.view === "home" && !QS.has("notour") && !QS.has("nointro") && !MOCK && !navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("jiant.studio.intro");
   if (ok) {
     introOn = true; sessionStorage.setItem("jiant.studio.intro", "1");
-    intro({ name: state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "FM", sub: state.fw === "fm" ? "BIO Synthetic System" : "", bg: state.fw === "ear" ? "#1f3cff" : "#000", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
+    intro({ name: state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "YELL", sub: "", bg: state.fw === "ear" ? "#1f3cff" : "#000", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
   }
 } catch (_) {}
 

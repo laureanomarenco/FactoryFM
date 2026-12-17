@@ -115,7 +115,7 @@ ok(!/<script[^>]+src="https?:/.test(html) && (html.match(/https:\/\/fonts\.googl
 ok(!/JIANT Stems|Probe|probe/.test(readFileSync(join(DIR, "data.js"), "utf8") + html), "manual: no word of the Stems app beyond 'separate product'");
 ok(readFileSync(join(HERE, "landing/index.html"), "utf8").includes('href="manual/"'), "manual: the landing page links it");
 ok(readFileSync(join(ROOT, "README.md"), "utf8").includes("juanjiant-bit.github.io/JIANT/manual/"), "manual: the README links it");
-ok(/make_site\.py manual build\/pages/.test(readFileSync(join(ROOT, ".github/workflows/emulator.yml"), "utf8")), "manual: the workflow publishes it");
+ok(/make_site\.manual\(/.test(readFileSync(join(ROOT, "tools/yell_site.py"), "utf8")), "manual: YELL's site puts it next to the emulator (tools/yell_site.py, (YELL))");
 
 /* the search */
 const first = (q, l, s) => { const r = A.search(q, l, s); return r[0] && r[0].k; };
