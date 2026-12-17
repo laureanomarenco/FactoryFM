@@ -514,7 +514,7 @@ const SITE = ROOT !== null ? `${ROOT}/` : "https://juanjiant-bit.github.io/";
  * it; a copy on disk takes them from the published site. YELL only: BYTE and EAR (Juan Jiant's other firmwares) and the
  * pages that need YELL's later protocol (the project library, PROJ_LIST 95..; WAVE's wavetables; EAR's samples; the
  * generator's radio, GEN being out of YELL; the ports) are left out (YELL_OFF) */
-const YELL_SITE = "https://laureanomarenco.github.io/FactoryFM/";
+const YELL_SITE = "https://laureanomarenco.github.io/YELL/";
 const YELL_BASE = location.protocol.startsWith("http") ? new URL("../", location.href).href : YELL_SITE;
 const YELL_OFF = ["proj", "wt", "smp", "radio", "ports"];
 const TOOLS = {
@@ -1346,7 +1346,7 @@ $("ebeditor").onclick = () => { go("ed"); const ed = edMake(); if (!ed.tracks.le
 /* -------------------------------------------------------------------------------------------- other devices */
 /* YELL's ports (ports/README.md): each one's state, what it is, and its links: the emulator (emu/devices.html, the
  * same origin: shown here in a frame), the download (the releases), its manual. The words are TEXT's (p<Name>...) */
-const GH = "https://github.com/laureanomarenco/FactoryFM/blob/main/", RELEASES = "https://github.com/laureanomarenco/FactoryFM/releases";   /* (YELL) */
+const GH = "https://github.com/laureanomarenco/YELL/blob/main/", RELEASES = "https://github.com/laureanomarenco/YELL/releases";   /* (YELL) */
 const MAN = "../docs/guide/";            // the manuals in HTML (tools/gen_manual_html.py), this site's
 const OUTLINE = {   // a device's outline where there is no picture (the pads, the keys)
   smk: '<svg viewBox="0 0 320 120" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="312" height="112" rx="10"/><rect x="16" y="14" width="44" height="34" rx="3"/>' +

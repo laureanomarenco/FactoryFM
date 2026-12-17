@@ -2,14 +2,14 @@
 
 Esta guía explica cómo poner en internet, gratis y en tu propio GitHub, todo lo de YELL que se usa desde el navegador:
 
-| Qué | Dirección (con el repo `FactoryFM`) |
+| Qué | Dirección (el repo se llama `YELL`) |
 |---|---|
-| Portada | `https://laureanomarenco.github.io/FactoryFM/` |
-| Studio (todo junto) | `…/FactoryFM/studio/` |
-| Instalador | `…/FactoryFM/webapp/installer/` |
-| Editor | `…/FactoryFM/webapp/editor/` |
-| Emulador (YELL en el navegador, sin el equipo) | `…/FactoryFM/emu/` |
-| Manual interactivo | `…/FactoryFM/manual/` |
+| Portada | `https://laureanomarenco.github.io/YELL/` |
+| Studio (todo junto) | `…/YELL/studio/` |
+| Instalador | `…/YELL/webapp/installer/` |
+| Editor | `…/YELL/webapp/editor/` |
+| Emulador (YELL en el navegador, sin el equipo) | `…/YELL/emu/` |
+| Manual interactivo | `…/YELL/manual/` |
 
 Lo hace **GitHub Pages** (las páginas gratis de GitHub) con un **workflow** (una receta que GitHub ejecuta en sus
 computadoras): `.github/workflows/yell-pages.yml`. Compila el firmware desde el código, arma el emulador, junta todo con
@@ -23,7 +23,7 @@ computadoras): `.github/workflows/yell-pages.yml`. Compila el firmware desde el 
 
 ## Una sola vez: preparar el repo
 
-1. **El repo tiene que ser público** (GitHub Pages gratis solo publica repos públicos). `FactoryFM` ya lo es.
+1. **El repo tiene que ser público** (GitHub Pages gratis solo publica repos públicos). `YELL` ya lo es.
 2. **Que el código de YELL esté en `main`**: el workflow publica la rama que elijas, pero GitHub solo deja publicar
    desde `main` (ver "Si algo falla"). Pedile a Claude que suba la rama `yell` y la junte con main, o hacelo vos.
 3. **Activar Pages**: en GitHub, abrí el repo → **Settings** (Configuración) → en la columna izquierda, **Pages** →
