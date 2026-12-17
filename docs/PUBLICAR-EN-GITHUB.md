@@ -93,8 +93,11 @@ Es el Studio de JIANT FM (de Juan Jiant), adaptado:
   se adaptó): revisalas la primera vez. La grabación por pistas separadas (stems) depende de lo que mande el equipo por
   USB; con YELL puede que solo grabe la mezcla. Algunas lecciones de "Cómo funciona" hablan de cosas de JIANT que YELL
   no tiene (por ejemplo GEN).
-- Los manuales, las hojas de ayuda y los videos son los de JIANT FM: casi todo vale para YELL, pero no muestran lo propio
-  de YELL (los filtros HP+LP, el compresor, SIDES, las teclas D5..F5).
+- El **manual interactivo** es el de JIANT FM 0.9.18 (la base de YELL) con lo de YELL: sin GEN, con SIDES, HP+LP,
+  COMPRESS, los sonidos de arranque, las teclas nuevas de SAVE, las novedades de YELL y las pantallas reales de YELL.
+- El manual en texto, las hojas de ayuda y el mapa de navegación de JIANT **no se publican**: describen JIANT FM V10,
+  otro firmware, y confundirían. Los videos de "Cómo funciona" siguen siendo los de JIANT FM.
+- El **emulador** es YELL de verdad: se compila desde este código, con el nombre y los colores de YELL alrededor.
 - Si alguna parte dice que hace falta "JIANT FM V10.8…", es una función de JIANT más nueva que YELL no tiene.
 
 ## Si cambiás el nombre del repo

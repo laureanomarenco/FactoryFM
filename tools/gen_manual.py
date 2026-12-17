@@ -6,7 +6,7 @@ through tools/gen_nav_map.py's own data model (parse(), its rules / layers / com
 the firmware's real screens (tests/ui_render.c's renders) that the manual shows.
 
   python3 tools/gen_manual.py [RENDERS]   web/manual/nav.js, and web/manual/shots/*.png copied from RENDERS
-                                          (default build/ui_new/AIR_JIANT: run tests/run_tests.sh, or ui_render alone)
+                                          (default build/ui_new/AIR_FACTORY: run tests/run_tests.sh, or ui_render alone)
   JIANT_FW=TREE python3 tools/gen_manual.py   (V10) the chains and the renders of the firmware in TREE (the V line lives
                                           on codex/add15-private: JIANT_FW=<its checkout>, RENDERS from that tree)
   python3 tools/gen_manual.py --check     exit 1 if nav.js differs from what the firmware's chains give, or a screen
@@ -33,34 +33,28 @@ SHOTS = OUT / 'shots'
 # the screen each page of the map opens (tests/ui_render.c's scene names; the breadcrumb of each checked by hand)
 PAGE_SHOT = {
     'HOME': {'ECO': 'home', 'MACROS': 'home_macros', 'BEING': 'home_being', 'ROUTES': 'home_routes'},   # (YELL: GEN removed)
-    'CE_SYN': {'EDIT 1': 'edit_analog', 'EDIT 2': 'v6_analog_sqr', 'FILTER': 'ed_filter', 'MORPH': 'morph',
-               'VOICE': 'voice', 'VOICE 2': 'ed_voice2', 'WORDS': 'words', 'FOCUS': 'ed_focus',
-               'RETRIG': 'pg_retrig', 'ROTOR': 'pg_rotor'},
-    'CE_FM6': {'EDIT 1': 'edit_fm6', 'EDIT 2': 'fm6_alg_22', 'FILTER': 'ed_filter', 'VOICE': 'voice',
+    'CE_SYN': {'EDIT 1': 'edit_analog', 'EDIT 2': 'v6_analog_sqr', 'HP+LP': 'ed_hplp', 'FILTER': 'ed_filter_bp', 'MORPH': 'morph',
+               'VOICE': 'voice', 'VOICE 2': 'ed_voice2', 'WORDS': 'words', 'FOCUS': 'ed_focus'},   # (YELL) HP+LP, FILTER
+    'CE_FM6': {'EDIT 1': 'edit_fm6', 'EDIT 2': 'fm6_alg_22', 'HP+LP': 'ed_hplp', 'FILTER': 'ed_filter_bp', 'VOICE': 'voice',
                'VOICE 2': 'ed_voice2', 'OPERATOR': 'ed_operator', 'OP ENV': 'v6_fm6_env', 'OPERATOR 2': 'v6_fm6_op2'},
     'CE_DRM': {'KIT': 'drumx', 'SOUND': 'dx_sound', 'SOUND 2': 'dx_sound2', 'SOUND 3': 'vx_kit_ghost',
-               'SOUND 4': 'dx_send', 'FILTER': 'ed_filter', 'STEREO': 'dx_image', 'VOICE': 'voice',
-               'KIT 2': 'pg_kit2', 'KIT 3': 'pg_kit3', 'KIT 4': 'pg_kit4', 'LEVELS': 'pg_levels', 'LEVELS 2': 'pg_levels2',
-               'X-MOD': 'pg_xmod'},
+               'SOUND 4': 'dx_send', 'HP+LP': 'ed_hplp', 'FILTER': 'ed_filter_bp', 'STEREO': 'dx_image', 'VOICE': 'voice'},
     'SEQ': {'PATTERN': 'lente_pattern', 'STRETCH': 'lente_stretch', 'PLAYHEADS': 'fugue', 'TRACK': 'shift',
-            'EUCLID': 'euclid', 'LENGTH': 'pg_length', 'MODES': 'euclid_modes', 'STEP': 'lente_bar', 'NOTE': 'lente_step_note',
+            'MUTATE': 'mutate', 'STEP': 'lente_bar', 'NOTE': 'lente_step_note',
             'COMP': 'lente_step_comp', 'COMP 2': 'lente_step_comp2', 'AUTOMATION': 'motion', 'AUTO LIST': 'auto_list'},
-    'FX': {'SENDS': 'fx_track_sends', 'DIST': 'fx_track_dist', 'AUTO PAN': 'fx_track_pan', 'BUSES': 'fx_buses',
+    'FX': {'SENDS': 'fx_track_sends', 'DIST': 'fx_track_dist', 'AUTO PAN': 'fx_track_pan', 'COMPRESS': 'fxl_comp', 'BUSES': 'fx_buses',
            'DLY': 'fx_effect_delay', 'DLY 2': 'fx_effect_delay2', 'REVERB': 'fx_effect_reverb', 'REVERB 2': 'reverb2',
            'CHORUS': 'chorus', 'SLICER': 'fx_effect_slicer', 'SL BUS 2': 'slbus', 'SL PITCH': 'slpitch',
-           'MASTER': 'fx_effect_master', 'PUNCH': 'toast_punch',
-           'DLY 3': 'pg_dly3', 'SL BUS': 'pg_slbus', 'TAPE': 'pg_tape', 'EQ': 'pg_eq'},
+           'MASTER': 'fx_effect_master', 'PUNCH': 'toast_punch'},
     'GLO': {'MANO': 'live_mano', 'RIELES': 'live_rieles', 'MIXER': 'mixer', 'SENDS': 'glo_sends',
-            'GLOBAL': 'global', 'SYSTEM': 'system',
-            'SYSTEM 2': 'pg_system2', 'COMPS': 'pg_comps', 'COMPS 2': 'pg_comps2'},
+            'GLOBAL': 'global', 'SYSTEM': 'system'},
     'ENV': {'TRACKS': 'env_tracks', 'TRACKS DEST': 'env_tracks_dest', 'ENV': 'env', 'ENV DEST': 'env_dest',
             'STAGE': 'env_stage'},
     'LFO': {'MOD': 'mod', 'LFO': 'lfo', 'LFO 2': 'lfo2', 'LFO DEST': 'lfo_dest', 'MSEQ': 'mseq', 'MSEQ 2': 'mseq2'},
     'SCL': {'SCL': 'scl', 'CHORD': 'key_chord'},
     'ARP': {'ARP': 'key_arp', 'ARP 2': 'key_arp2'},
     'SAVE': {'USER': 'save_sound', 'PRESETS': 'save_presets', 'SECTIONS': 'save_project', 'ARRANGE': 'save_arrange',
-             'TIMELINE': 'save_timeline', 'PROJECTS': 'save_library',
-             'TOOLS': 'save_tools'},
+             'PROJECTS': 'save_library', 'TOOLS': 'save_tools'},
 }
 CHAIN_LABEL = {'CE_SYN': ('SINTES', 'SYNTHS'), 'CE_FM6': ('FM6', 'FM6'), 'CE_DRM': ('DRUM-X', 'DRUM-X')}
 
@@ -114,7 +108,7 @@ def main(argv):
         for b in bad:
             print('gen_manual:', b)
         sys.exit(1 if bad else 0)
-    src = Path(argv[0]) if argv else R / 'build/ui_new/AIR_JIANT'
+    src = Path(argv[0]) if argv else R / 'build/ui_new/AIR_FACTORY'
     (OUT / 'nav.js').write_text(navjs, encoding='utf-8')
     names = wanted(navjs)
     SHOTS.mkdir(exist_ok=True)

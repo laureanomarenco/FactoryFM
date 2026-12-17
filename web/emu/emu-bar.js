@@ -22,14 +22,14 @@ const T = {
   en: { bar: "Record and export", rec: "REC", recSub: "WAV / STEMS", song: "SONG", live: "LIVE (8 bars)", songSel: "SONG: the song to render",
         stems: "STEMS", audio: "AUDIO", midi: "MIDI", exp: "EXPORT PROJECT", stemsA: "STEMS: render the song's stems (ZIP: WAV and MIDI)",
         audioA: "AUDIO: render the song to one WAV", midiA: "MIDI: render the song's MIDI (SONG.mid)", recA: "REC: record what plays (WAV and stems)",
-        expA: "EXPORT PROJECT (.jfm, opens in JIANT Studio)", off: "Switch the emulator on first.", recOn: "Recording… press ● REC again to stop.",
+        expA: "EXPORT PROJECT (.jfm, opens in YELL Studio)", off: "Switch the emulator on first.", recOn: "Recording… press ● REC again to stop.",
         recDone: (s) => `Recorded ${s}. Download:`, wav: "WAV", zip: "STEMS (ZIP)", reading: (p) => `Reading the emulator's music… ${p} %`,
         rendering: (s, n, x) => `Rendering ${x} (${s + 1} / ${n})…`, done: (f) => `Done: ${f}.`, noMidi: "This emulator's firmware cannot tell its notes (no MIDI): use the site's current emulator.",
         saving: "Exporting the project…", busy: "Busy: one thing at a time.", fail: (e) => `Could not finish: ${e}.`, again: "Download again:", nothing: "Nothing was recorded." },
   es: { bar: "Grabar y exportar", rec: "REC", recSub: "WAV / STEMS", song: "CANCIÓN", live: "VIVO (8 compases)", songSel: "CANCIÓN: la canción a renderizar",
         stems: "STEMS", audio: "AUDIO", midi: "MIDI", exp: "EXPORTAR PROYECTO", stemsA: "STEMS: renderizar los stems de la canción (ZIP: WAV y MIDI)",
         audioA: "AUDIO: renderizar la canción en un WAV", midiA: "MIDI: renderizar el MIDI de la canción (SONG.mid)", recA: "REC: grabar lo que suena (WAV y stems)",
-        expA: "EXPORTAR PROYECTO (.jfm, se abre en JIANT Studio)", off: "Prendé el emulador primero.", recOn: "Grabando… tocá ● REC otra vez para parar.",
+        expA: "EXPORTAR PROYECTO (.jfm, se abre en YELL Studio)", off: "Prendé el emulador primero.", recOn: "Grabando… tocá ● REC otra vez para parar.",
         recDone: (s) => `Grabado ${s}. Descargar:`, wav: "WAV", zip: "STEMS (ZIP)", reading: (p) => `Leyendo la música del emulador… ${p} %`,
         rendering: (s, n, x) => `Renderizando ${x} (${s + 1} / ${n})…`, done: (f) => `Listo: ${f}.`, noMidi: "El firmware de este emulador no informa sus notas (sin MIDI): usá el emulador actual del sitio.",
         saving: "Exportando el proyecto…", busy: "Ocupado: de a una cosa.", fail: (e) => `No se pudo terminar: ${e}.`, again: "Descargar otra vez:", nothing: "No se grabó nada." },
@@ -111,7 +111,7 @@ export function mountBar(root, emu, opt = {}) {
       recB.setAttribute("aria-pressed", "false");
       recB.querySelector("small").textContent = t.recSub;
       if (!R.n) { say(t.nothing); return; }
-      const name = `JIANT-FM-rec-${when()}`, files = [];
+      const name = `YELL-rec-${when()}`, files = [];
       const mixL = join(R.mix[0]), mixR = join(R.mix[1]), wav = new Blob([wavStereo(mixL, mixR)], { type: "audio/wav" });
       for (let k = 0; k < 6; k++) {                            // T1..T6 (mono, written on both sides), silent ones left out
         const p = join(R.planes[k]);
@@ -131,7 +131,7 @@ export function mountBar(root, emu, opt = {}) {
     setBusy(true);
     const v = sel.value, opts = v === "live" ? { mode: "loop", bars: 8 } : { mode: "song", song: +v };
     if (kind !== "stems") opts.stems = [];                     // (AUDIO, MIDI: the MIX pass alone, which keeps the notes)
-    const base = `JIANT-FM-${v === "live" ? "live" : "song" + (+v + 1)}`;
+    const base = `YELL-${v === "live" ? "live" : "song" + (+v + 1)}`;
     try {
       const archive = await X.backupFile(side, (done, total) => say(t.reading(Math.round(done / Math.max(1, total) * 100))));
       const backup = X.readBackup(archive);
@@ -177,7 +177,7 @@ export function mountBar(root, emu, opt = {}) {
       else {                                                   // (nothing saved: what plays, as Studio's project editor exports it)
         const backup = await X.backupFile(side, progress);
         file = { format: "jiant-fm-project", version: 1, firmware: fmAdapter.firmware(side), created: new Date().toISOString(), name: "", gen: null, web: {}, backup };
-        name = `JIANT-FM-project-${stamp()}.jfm`;
+        name = `YELL-project-${stamp()}.jfm`;
       }
       const blob = new Blob([JSON.stringify(file)], { type: "application/json" });
       download(blob, name);

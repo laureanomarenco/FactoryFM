@@ -145,9 +145,9 @@ const TEXT = {
     slotsRead: "Leer ranuras", slotUsed: "con proyecto", slotEmpty: "vacía", slotUnknown: "sin leer", slotLoad: "Cargar", slotSave: "Guardar acá",
     slotLoadConfirm: "¿Cargar el proyecto %s? Reemplaza la música actual (guardala antes si la querés).", slotSaveConfirm: "¿Guardar la música actual en %s? Reemplaza el proyecto que tiene.",
     slotLoaded: "Proyecto %s cargado", slotSaved: "Música actual guardada en %s",
-    vDocs: "Manuales", docsLeadFm: "Todo para aprender YELL: el manual interactivo (tocá cualquier control del FM-1 y mirá qué hace), el manual completo y las dos hojas de ayuda para tener a mano.",
+    vDocs: "Manuales", docsLeadFm: "Para aprender YELL: el manual interactivo (tocá cualquier control del FM-1 y mirá qué hace), con las pantallas de YELL.",
     docsLeadByte: "Todo para aprender JIANT BYTE: el manual interactivo, el manual completo y sus hojas de ayuda. Lo que todavía no está publicado dice «en camino».",
-    docInter: "Manual interactivo", docInterText: "El FM-1 dibujado: tocá un control y mirá qué hace solo, mantenido y en combinación, con la pantalla a la que lleva. Tutorial paso a paso, buscador de comandos y recetas.",
+    docInter: "Manual interactivo", docInterText: "El FM-1 dibujado: tocá un control y mirá qué hace solo, mantenido y en combinación, con la pantalla a la que lleva. Buscador de comandos, recetas y novedades.",
     docInterTextByte: "El panel de JIANT BYTE: cada control, sus capas y combinaciones, las fórmulas y los motores, con la pantalla a la que lleva.",
     docOpenHere: "Abrir acá", docNewTab: "Abrir en otra pestaña", docFull: "Manual completo", docFullText: "Cada botón, perilla y mensaje con el nombre que muestra el aparato; índice que sigue la lectura. Para leer o imprimir.",
     docCtl: "Hoja de ayuda · Controles", docCtlText: "Las seis reglas de navegación, cada botón, capa, combinación y página en una hoja.",
@@ -376,9 +376,9 @@ const TEXT = {
     slotsRead: "Read the slots", slotUsed: "holds a project", slotEmpty: "empty", slotUnknown: "not read", slotLoad: "Load", slotSave: "Save here",
     slotLoadConfirm: "Load project %s? It replaces the current music (save it first if you want it).", slotSaveConfirm: "Save the current music into %s? It replaces the project there.",
     slotLoaded: "Project %s loaded", slotSaved: "Current music saved into %s",
-    vDocs: "Manuals", docsLeadFm: "Everything to learn YELL: the interactive manual (touch any control of the FM-1 and see what it does), the full manual and the two cheat sheets to keep at hand.",
+    vDocs: "Manuals", docsLeadFm: "To learn YELL: the interactive manual (touch any control of the FM-1 and see what it does), with YELL's screens.",
     docsLeadByte: "Everything to learn JIANT BYTE: the interactive manual, the full manual and its cheat sheets. What is not published yet says “on its way”.",
-    docInter: "Interactive manual", docInterText: "The FM-1 drawn: touch a control to see what it does alone, held and in combination, with the screen it leads to. A step-by-step tutorial, a command search and recipes.",
+    docInter: "Interactive manual", docInterText: "The FM-1 drawn: touch a control to see what it does alone, held and in combination, with the screen it leads to. A command search, recipes and what's new.",
     docInterTextByte: "JIANT BYTE's panel: every control, its layers and combos, the formulas and the engines, with the screen it leads to.",
     docOpenHere: "Open here", docNewTab: "Open in a new tab", docFull: "Full manual", docFullText: "Every button, knob and message named as the device shows it; contents that follow your reading. To read or print.",
     docCtl: "Cheat sheet · Controls", docCtlText: "The six navigation rules, every button, layer, combo and page on one sheet.",
@@ -3200,11 +3200,9 @@ $("rsmake").addEventListener("click", rsMake);
  * manual in HTML (tools/gen_manual_html.py), the two cheat sheets (picture and PDF) and, for YELL, what's new, the
  * map and the other devices' manuals. What a site does not have yet (a HEAD that fails) says "on its way" */
 const DOCS = {
-  fm: { inter: "manual/", full: { es: "docs/guide/manual.es.html", en: "docs/guide/manual.html" },
-        ctl: "docs/cheatsheet-controls", snd: "docs/cheatsheet-sound",
-        extra: [["docNew", "docNewText", { es: "docs/guide/whats-new-v10.8.21.es.html", en: "docs/guide/whats-new-v10.8.21.html" }, null],
-                ["docMap", "docMapText", { es: "docs/navigation-map.es.png", en: "docs/navigation-map.png" }, "docs/navigation-map.png"],
-                ["docPorts", "docPortsText", { es: "docs/guide/smk37.html", en: "docs/guide/smk37.html" }, "studio/img/smk37.webp"]] },
+  /* (YELL) only the interactive manual (web/manual: JIANT FM 0.9.18's with YELL's changes): the full manual, the cheat
+   * sheets, what's new and the map in docs/ are JIANT FM V10's, another firmware, and tools/yell_site.py leaves them out */
+  fm: { inter: "manual/", extra: [] },
   // (JIANT BYTE's full manual and cheat sheets are made with YELL's docs too, so on its site; its interactive manual on its own)
   byte: { inter: "manual/", docBase: `${SITE}JIANT/`, full: { es: "docs/guide/manual-byte.es.html", en: "docs/guide/manual-byte.html" },
           ctl: "docs/cheatsheet-byte-controls", snd: "docs/cheatsheet-byte-sound", extra: [] },

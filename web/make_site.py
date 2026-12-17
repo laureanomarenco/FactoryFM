@@ -80,7 +80,8 @@ def earlier(prev, version, product):
 
 
 MANUAL_FILES = ("index.html", "manual.js", "data.js", "nav.js", "sw.js", "tour.js", "tour.es.js", "tour.en.js", "tour.pt.js", "tour.fr.js",
-                "tour.ja.js", "tour.zh.js")   # (the tutorial: tour.js and its words, one file a language)
+                "tour.ja.js", "tour.zh.js")   # (the tutorial: tour.js and its words, one file a language; (YELL) YELL's
+                                              # manual, JIANT FM 0.9.18's, has no tutorial: the ones missing are left out)
 
 
 def manual(out):
@@ -89,6 +90,8 @@ def manual(out):
     src, dst = HERE / "manual", Path(out) / "manual"
     names = set()
     for f in ("nav.js", "data.js", "tour.js"):
+        if not (src / f).is_file():                  # (YELL)
+            continue
         names |= set(re.findall(r"""(?:"shot":"|\bshot:\s*')([\w-]+)""", (src / f).read_text(encoding="utf-8")))
     for m in re.findall(r"\bshots:\s*\[([^\]]*)\]", (src / "data.js").read_text(encoding="utf-8")):
         names |= set(re.findall(r"'([\w-]+)'", m))
@@ -99,7 +102,8 @@ def manual(out):
         shutil.rmtree(dst)
     (dst / "shots").mkdir(parents=True)
     for f in MANUAL_FILES:
-        shutil.copy(src / f, dst / f)
+        if (src / f).is_file():                      # (YELL)
+            shutil.copy(src / f, dst / f)
     for n in sorted(names):
         shutil.copy(src / "shots" / f"{n}.png", dst / "shots" / f"{n}.png")
     print(f"site: {dst}: the manual, {len(names)} screens")

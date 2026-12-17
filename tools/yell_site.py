@@ -10,7 +10,6 @@
   OUT/studio/                    web/studio, YELL's (no JIANT EAR, no tests, no dev server)
   OUT/emu/                       the emulator: build/emu (web/emu/build.sh, needs Emscripten); left out if not built
   OUT/manual/                    the interactive manual (JIANT's, web/manual)
-  OUT/docs/                      the manuals in HTML and the cheat sheets (JIANT's, docs/)
   OUT/.nojekyll                  (GitHub Pages: serve the files as they are)
 
   python3 tools/yell_site.py OUT [PACKAGE]      PACKAGE: build/felucca.fwsc by default
@@ -44,7 +43,7 @@ FRONT = """<!doctype html>
   <li><a href="webapp/installer/">Instalador</a> (hacé un backup antes)</li>
   <li><a href="webapp/editor/">Editor</a></li>
   {emu}
-  <li><a href="manual/">Manual interactivo</a> <small>(el de JIANT FM: casi todo vale para YELL)</small></li>
+  <li><a href="manual/">Manual interactivo</a>: cada perilla, botón y combinación, con las pantallas de YELL</li>
 </ul>
 <p><small>YELL es una versión de JIANT FM (Juan Jiant), basada en Felucca (Leo Kuroshita). GPL-3.0-only.
 No afiliado a M-VAVE. M-VAVE y FM-1 son marcas de sus dueños.</small></p>
@@ -79,11 +78,8 @@ def main(out, pkg=ROOT / "build" / "felucca.fwsc"):
         shutil.copytree(emu, out / "emu")
     else:
         print("yell_site: no build/emu (web/emu/build.sh needs Emscripten): the site goes without the emulator")
-    docs = out / "docs"
-    shutil.copytree(ROOT / "docs" / "guide", docs / "guide")
-    for f in (ROOT / "docs").glob("cheatsheet-*"):
-        if f.is_file() and "byte" not in f.name and "ear" not in f.name:
-            shutil.copy(f, docs / f.name)
+    # (docs/guide, the cheat sheets and the navigation map are JIANT FM V10's, another firmware: not on YELL's site; the
+    # interactive manual above is JIANT FM 0.9.18's, YELL's base, with YELL's changes)
     (out / "index.html").write_text(FRONT.format(
         logo=logo_svg(), version=version,
         emu='<li><a href="emu/">Emulador</a>: YELL en el navegador, sin el equipo</li>' if has_emu else ""), encoding="utf-8")
