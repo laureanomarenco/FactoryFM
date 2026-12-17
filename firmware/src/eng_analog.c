@@ -295,7 +295,7 @@ static const preset_t ANALOG_PRESETS[] = {
     {"ORGAN SQR", {1, 4, 64, 0, 100, 0, 5, 12}, {0, 64, 127, 30}, 0, TAG(KEYS), FX(0, 35, 10, 35), PAT(6)},
     /* (YELL) the guitars: a saw (or two) through ANALOG's DRIVE into the track's DIST, its TYPE (AMP: an amp and its
      * cabinet; HARD: a fuzz), TONE, the high-pass and the compressor from engines.c PRESET_XFX (a preset_t holds only
-     * the DIST send). Last in the list (1.6.0: no stored number moves), shown after the genre sounds (ui.c ANALOG_ORDER). A plucked envelope, the filter's envelope for the pick, a little NOISE for its scrape.
+     * the DIST send). Last in the list (1.5.1: no stored number moves), shown after the genre sounds (ui.c ANALOG_ORDER). A plucked envelope, the filter's envelope for the pick, a little NOISE for its scrape.
      * PUNK: a power chord on one key (INT +7: the fifth); POST: thin and bright with chorus (an octave up, PWM);
      * SCRATCH: short, trebly, noisy (the choppy post punk funk); IND: a palm-muted chug an octave down, tight;
      * FUZZ: a sustained wall (SAW3, HARD); LEAD: a mono singing lead, the octave above, delay */

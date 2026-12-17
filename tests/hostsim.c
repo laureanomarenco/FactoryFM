@@ -108,7 +108,7 @@ static void host_preset_values(track_t *t, uint32_t e, uint32_t pi, const preset
     }
     for (i = 0; i < 4u; i++)
         t->p[P_DIST + i] = (int16_t)(p->fx[i] ? p->fx[i] - 1 : FX_DEF[i]);
-    if (p == &ENGINES[e]->presets[pi])            /* (YELL 1.6.0) the guitars' DIST TYPE, TONE, HP, COMP (ui.c apply_preset_to) */
+    if (p == &ENGINES[e]->presets[pi])            /* (YELL 1.5.1) the guitars' DIST TYPE, TONE, HP, COMP (ui.c apply_preset_to) */
         preset_xfx(t, ENGINES[e], pi);
     fm6_track_loaded(t);                          /* FM6: the preset's patch (ui.c apply_preset_to) */
 }

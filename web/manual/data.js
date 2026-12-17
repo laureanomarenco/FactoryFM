@@ -604,7 +604,7 @@ recipes: [
 
 // ------------------------------------------------------------------------------------------- what's new: (YELL) YELL's versions, then JIANT FM's (README's changelog, digested)
 news: [
-  {v: "YELL 1.6.0", items: [
+  {v: "YELL 1.5.1", items: [
     ["Seis guitarras eléctricas distorsionadas en ANALOG, después de los sonidos de los géneros: PUNK GTR (un power chord en una tecla), POST GTR (fina, brillante, con chorus), SCRATCH GTR (corta y rasposa), IND GTR (golpe apagado con la palma, una octava abajo), FUZZ GTR (una pared de fuzz) y LEAD GTR (un solo que sostiene). Cada una trae su DIST (AMP o HARD), TONE, el pasaaltos del HP+LP y el compresor.", "Six distorted electric guitars in ANALOG, after the genre sounds: PUNK GTR (a power chord on one key), POST GTR (thin, bright, chorused), SCRATCH GTR (short and scratchy), IND GTR (a palm-muted chug, an octave down), FUZZ GTR (a wall of fuzz) and LEAD GTR (a sustaining solo). Each brings its DIST (AMP or HARD), TONE, the HP+LP's high-pass and the compressor."],
     ["Se guardan al final de la lista de ANALOG, así que ningún número de preset cambia (favoritos, proyectos guardados, Program Change MIDI: 41 a 46 las guitarras), pero PRESETS las muestra después de los sonidos de los géneros.", "They are stored last in ANALOG's list, so no preset number changes (favourites, saved projects, MIDI Program Change: 41 to 46 the guitars), but PRESETS shows them after the genre sounds."]]},
   {v: "YELL 1.5.0", items: [

@@ -786,7 +786,7 @@ static int test_init_dry(void)
     init_sound_of(TSEL, ENGI_ANALOG);
     for (k = 0, ok = 1; k < 4u; k++) ok &= TSEL->p[P_DIST + k] == 0;
     bad += check("INIT SOUND on ANALOG: dry", ok);
-    {   /* (YELL 1.6.0) a guitar brings its DIST TYPE, TONE, the high-pass and the compressor (engines.c PRESET_XFX); the
+    {   /* (YELL 1.5.1) a guitar brings its DIST TYPE, TONE, the high-pass and the compressor (engines.c PRESET_XFX); the
          * next preset puts them back to their defaults, as every other preset leaves them */
         uint32_t g;
         ok = 1;
@@ -802,11 +802,11 @@ static int test_init_dry(void)
               TSEL->p[P_COMP] == TP[P_COMP].def && TP[P_COMP].def == 127;
         apply_preset_to(TSEL, 0u);                       /* POP BASS: a genre sound before the guitars, untouched */
         ok &= TSEL->p[P_DTYPE] == TP[P_DTYPE].def && TSEL->p[P_HCUT] == 0;
-        bad += check("(YELL 1.6.0) the guitars: AMP or HARD, TONE, HP, COMP; any other preset back to the defaults", ok);
+        bad += check("(YELL 1.5.1) the guitars: AMP or HARD, TONE, HP, COMP; any other preset back to the defaults", ok);
         ok = preset_nth(&ENG_ANALOG, ANALOG_NGEN) == ANALOG_GTR && preset_rank(&ENG_ANALOG, ANALOG_GTR + 5u) == ANALOG_NGEN + 5u &&
              preset_nth(&ENG_ANALOG, ANALOG_NGEN + 6u) == ANALOG_NGEN && preset_rank(&ENG_ANALOG, 40u) == 46u &&
              preset_nth(&ENG_ANALOG, 3u) == 3u && !strcmp(ENG_ANALOG.presets[16].name, "SAW LEAD");
-        bad += check("(YELL 1.6.0) PRESETS shows the guitars after the genre sounds; no stored number moved (SAW LEAD 16)", ok);
+        bad += check("(YELL 1.5.1) PRESETS shows the guitars after the genre sounds; no stored number moved (SAW LEAD 16)", ok);
     }
     {
         int32_t o[2u * CTL], pk = 0;
