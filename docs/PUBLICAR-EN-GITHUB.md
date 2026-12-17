@@ -27,7 +27,11 @@ computadoras): `.github/workflows/yell-pages.yml`. Compila el firmware desde el 
 2. **Que el código de YELL esté en `main`**: el workflow publica la rama que elijas, pero GitHub solo deja publicar
    desde `main` (ver "Si algo falla"). Pedile a Claude que suba la rama `yell` y la junte con main, o hacelo vos.
 3. **Activar Pages**: en GitHub, abrí el repo → **Settings** (Configuración) → en la columna izquierda, **Pages** →
-   en **Build and deployment**, **Source**: elegí **GitHub Actions**. No hace falta guardar nada más.
+   en **Build and deployment**, **Source**: elegí **GitHub Actions**. Se guarda solo, no hay botón de guardar.
+   - Abajo GitHub muestra recetas sugeridas (**GitHub Pages Jekyll**, **Static HTML**, cada una con un botón
+     **Configure**). **No toques ninguna**: son para otros tipos de sitio y YELL ya trae la suya
+     (`.github/workflows/yell-pages.yml`). Si apretaste Configure por error, salí sin hacer *Commit changes*.
+   - Para comprobar que quedó: al recargar la página de Pages, Source sigue diciendo *GitHub Actions*.
 
 > Los workflows que vinieron con JIANT están apagados (movidos a `.github/jiant-workflows/`): fallaban en cada push y
 > uno de ellos publicaba en Pages y podía pisar el sitio de YELL. No los vuelvas a `.github/workflows/`.
