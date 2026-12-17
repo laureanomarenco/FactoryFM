@@ -293,6 +293,18 @@ static const preset_t ANALOG_PRESETS[] = {
     {"DARK PAD", {0, 18, 64, 6, 38, 30, 10, -12}, {70, 95, 120, 100}, 12, TAG(PAD), FX(0, 55, 30, 75), PAT(5)},
     {"GLASS KEYS", {3, 8, 60, 0, 120, 0, 0, 19}, {0, 82, 20, 65}, 0, TAG(KEYS), FX(0, 35, 35, 50), PAT(6)},
     {"ORGAN SQR", {1, 4, 64, 0, 100, 0, 5, 12}, {0, 64, 127, 30}, 0, TAG(KEYS), FX(0, 35, 10, 35), PAT(6)},
+    /* (YELL) the guitars: a saw (or two) through ANALOG's DRIVE into the track's DIST, its TYPE (AMP: an amp and its
+     * cabinet; HARD: a fuzz), TONE, the high-pass and the compressor from engines.c PRESET_XFX (a preset_t holds only
+     * the DIST send). Last in the list (1.6.0: no stored number moves), shown after the genre sounds (ui.c ANALOG_ORDER). A plucked envelope, the filter's envelope for the pick, a little NOISE for its scrape.
+     * PUNK: a power chord on one key (INT +7: the fifth); POST: thin and bright with chorus (an octave up, PWM);
+     * SCRATCH: short, trebly, noisy (the choppy post punk funk); IND: a palm-muted chug an octave down, tight;
+     * FUZZ: a sustained wall (SAW3, HARD); LEAD: a mono singing lead, the octave above, delay */
+    {"PUNK GTR", {0, 6, 64, 6, 92, 15, 60, 7}, {0, 80, 90, 20}, 25, TAG(PLUCK), FX(90, 0, 0, 12), PAT(6)},
+    {"POST GTR", {4, 8, 50, 4, 96, 20, 20, 12}, {0, 94, 10, 50}, 30, TAG(PLUCK), FX(40, 70, 40, 45), PAT(3)},
+    {"SCRATCH GTR", {1, 5, 40, 30, 100, 25, 30, 12}, {0, 68, 0, 40}, 35, TAG(PLUCK), FX(70, 10, 0, 10), PAT(6)},
+    {"IND GTR", {0, 12, 64, 10, 74, 25, 90, -12}, {0, 73, 0, 30}, 35, TAG(PLUCK), FX(120, 0, 0, 8), PAT(2)},
+    {"FUZZ GTR", {7, 20, 64, 8, 96, 10, 100, 0}, {3, 95, 110, 50}, 10, TAG(PLUCK), FX(115, 20, 20, 55), PAT(5)},
+    {"LEAD GTR", {0, 4, 40, 4, 100, 30, 70, 12}, {2, 90, 115, 45}, 15, 1 | TAG(LEAD), FX(100, 15, 45, 35), PAT(4)},
 };
 
 static const engine_t ENG_ANALOG = {

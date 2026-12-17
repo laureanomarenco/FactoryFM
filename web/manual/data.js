@@ -43,8 +43,8 @@ controls: {
       {k: "STEP+SELECT", t: ["con un paso mantenido en SEQ › STEP: la página EDIT que bloquean las perillas", "with a step held on SEQ › STEP: the EDIT page the knobs lock"]}
     ]},
   "PRESETS": {kind: "knob", sec: "basic", shot: 'save_presets',
-    alone: ["Siempre carga presets: los sonidos de la pista (fábrica y después los tuyos; en YELL primero los nuevos: synth pop, electro punk, post punk, industrial); en las páginas SEQ los patrones (PHRASES, OCT+ carga). Nunca cambia de página ni de pista.",
-            "Always loads presets: the track's sounds (factory, then yours; in YELL the new ones first: synth pop, electro punk, post punk, industrial); on the SEQ pages the patterns (PHRASES, OCT+ loads). Never changes page or track."]},
+    alone: ["Siempre carga presets: los sonidos de la pista (fábrica y después los tuyos; en YELL primero los nuevos: synth pop, electro punk, post punk, industrial y, en ANALOG, seis guitarras); en las páginas SEQ los patrones (PHRASES, OCT+ carga). Nunca cambia de página ni de pista.",
+            "Always loads presets: the track's sounds (factory, then yours; in YELL the new ones first: synth pop, electro punk, post punk, industrial and, in ANALOG, six guitars); on the SEQ pages the patterns (PHRASES, OCT+ loads). Never changes page or track."]},
   "ALGORITHM": {kind: "knob", sec: "basic", shot: 'home',
     alone: ["Elige la pista T1–T6 desde cualquier página (T1–T4 con TRACKS 4, el valor de fábrica). En el MENU, la pestaña.",
             "Picks the track T1–T6 from any page (T1–T4 with TRACKS 4, the default). In the MENU, the tab."],
@@ -604,6 +604,9 @@ recipes: [
 
 // ------------------------------------------------------------------------------------------- what's new: (YELL) YELL's versions, then JIANT FM's (README's changelog, digested)
 news: [
+  {v: "YELL 1.6.0", items: [
+    ["Seis guitarras eléctricas distorsionadas en ANALOG, después de los sonidos de los géneros: PUNK GTR (un power chord en una tecla), POST GTR (fina, brillante, con chorus), SCRATCH GTR (corta y rasposa), IND GTR (golpe apagado con la palma, una octava abajo), FUZZ GTR (una pared de fuzz) y LEAD GTR (un solo que sostiene). Cada una trae su DIST (AMP o HARD), TONE, el pasaaltos del HP+LP y el compresor.", "Six distorted electric guitars in ANALOG, after the genre sounds: PUNK GTR (a power chord on one key), POST GTR (thin, bright, chorused), SCRATCH GTR (short and scratchy), IND GTR (a palm-muted chug, an octave down), FUZZ GTR (a wall of fuzz) and LEAD GTR (a sustaining solo). Each brings its DIST (AMP or HARD), TONE, the HP+LP's high-pass and the compressor."],
+    ["Se guardan al final de la lista de ANALOG, así que ningún número de preset cambia (favoritos, proyectos guardados, Program Change MIDI: 41 a 46 las guitarras), pero PRESETS las muestra después de los sonidos de los géneros.", "They are stored last in ANALOG's list, so no preset number changes (favourites, saved projects, MIDI Program Change: 41 to 46 the guitars), but PRESETS shows them after the genre sounds."]]},
   {v: "YELL 1.5.0", items: [
     ["Se llama YELL: logo nuevo que grita al encender, punks con cabeza en HOME (seis, cada uno con su peinado), BEING y ROUTES con la misma cara, y caras nuevas en las animaciones de ANALOG, PHASE, FM6, LOFI, NOISE, VOICE y WHEEL. Nada vuela por la pantalla.", "It is called YELL: a new logo that screams at power-on, punks with heads on HOME (six, each with its haircut), BEING and ROUTES with the same face, and new faces in the ANALOG, PHASE, FM6, LOFI, NOISE, VOICE and WHEEL animations. Nothing flies across the screen."],
     ["El instalador, el editor, el Studio, el emulador y este manual, con el nombre de YELL.", "The installer, the editor, the Studio, the emulator and this manual, with YELL's name."]]},

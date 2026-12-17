@@ -1293,18 +1293,31 @@ static uint32_t preset_orig(const engine_t *e, uint32_t k) { (void)e; return k; 
  * rest; every other engine in its own order. preset_nth: the preset shown n-th */
 static const uint8_t LOFI_ORDER[17] = {0, 1, 2, 8, 9, 10, 11, 3, 4, 5, 6, 7, 12, 13, 14, 15, 16};
 _Static_assert(sizeof LOFI_ORDER == NELEM(LOFI_PRESETS), "LOFI's browsing order: every preset once");
+/* (YELL 1.6.0) ANALOG: the genre sounds, the six guitars (appended: the stored numbers stay), then JIANT's */
+static const uint8_t ANALOG_ORDER[47] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 41, 42, 43, 44, 45, 46,
+                                         16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+                                         36, 37, 38, 39, 40};
+_Static_assert(sizeof ANALOG_ORDER == NELEM(ANALOG_PRESETS) && ANALOG_GTR == 41u && ANALOG_NGEN == 16u,
+               "ANALOG's browsing order: every preset once");
+static const uint8_t *preset_order(const engine_t *e, uint32_t *n)
+{
+    *n = e == &ENG_LOFI ? sizeof LOFI_ORDER : e == &ENG_ANALOG ? sizeof ANALOG_ORDER : 0u;
+    return e == &ENG_LOFI ? LOFI_ORDER : e == &ENG_ANALOG ? ANALOG_ORDER : LOFI_ORDER;   /* (n 0: none) */
+}
 static uint32_t preset_rank(const engine_t *e, uint32_t k)
 {
-    uint32_t i;
-    if (e == &ENG_LOFI)
-        for (i = 0; i < sizeof LOFI_ORDER; i++)
-            if (LOFI_ORDER[i] == k)
-                return i;
+    uint32_t i, n;
+    const uint8_t *o = preset_order(e, &n);
+    for (i = 0; i < n; i++)
+        if (o[i] == k)
+            return i;
     return k;
 }
 static uint32_t preset_nth(const engine_t *e, uint32_t n)
 {
-    return e == &ENG_LOFI && n < sizeof LOFI_ORDER ? LOFI_ORDER[n] : n;
+    uint32_t c;
+    const uint8_t *o = preset_order(e, &c);
+    return n < c ? o[n] : n;
 }
 #define preset_shown(e) (ENGINES[e]->npresets)
 
@@ -1404,6 +1417,7 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         for (i = 0; i < 4u; i++)
             t->p[P_DIST + i] = (int16_t)(pr->fx[i] ? pr->fx[i] - 1 : FX_DEF[i]);
     }
+    preset_xfx(t, e, pi);                             /* (YELL 1.6.0) the guitars' DIST TYPE, TONE, HP, COMP */
     fm6_track_loaded(t);                              /* FM6: the preset's patch (its SLOT) */
 #if FELUCCA_HOST_POWER
     hp_preset_x(t, e, pi);                            /* (ports/) SAMPLE GRAIN: their extra values (engines.c) */

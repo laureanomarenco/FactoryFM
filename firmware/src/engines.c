@@ -217,6 +217,7 @@ static const struct {
  * factory ones follow, after DRUM_NGEN 4, ANALOG_NGEN 16, PHASE_NGEN 4, NOISE_NGEN 1 of them) */
 #define DRUM_NGEN 4u
 #define ANALOG_NGEN 16u
+#define ANALOG_GTR 41u           /* (YELL 1.6.0) the six guitars: last in ANALOG's list (no stored number moves) */
 #define PHASE_NGEN 4u
 #define NOISE_NGEN 1u
 #define DRUM_DEF_KIT 2u          /* POST PUNK (eng_drum.c / drumx_voice.c): the start kit, DX_KIT_DEF */
@@ -261,6 +262,7 @@ static const uint8_t ANALOG_LVL[] = {
      80,  73,  59,  60,  63,  72,   /* PLUCK, BRASS, WIND, STRINGS, SYNC LEAD, RING BELL */
      91,  65,  88,  63,  92,  68,   /* FAT BASS, JUNO PAD, REESE, HOOVER, DUB STAB, CELLO */
      91,  64,  63,  70,  69,        /* ARP PLUCK, MOOG LEAD, DARK PAD, GLASS KEYS, ORGAN SQR */
+     64,  64,  77,  71,  63,  61,   /* (YELL 1.6.0) PUNK GTR, POST GTR, SCRATCH GTR, IND GTR, FUZZ GTR, LEAD GTR */
 };
 static const uint8_t PHASE_LVL[] = {
      81,  80,  64,  59,  57,  55,   /* COLD BASS, EBM BUZZ, NEW WAVE, DARK GLASS, BRASS, ORGAN */
@@ -313,6 +315,29 @@ _Static_assert(sizeof FM6_LVL == sizeof FM6_PRESETS / sizeof FM6_PRESETS[0], "FM
 _Static_assert(sizeof ANIMAL_LVL == sizeof ANIMAL_PRESETS / sizeof ANIMAL_PRESETS[0], "ANIMAL_LVL: one LEVEL per preset");
 static const struct { const engine_t *e; const uint8_t *lvl; } PRESET_LVL[] = {
     {&ENG_ANALOG, ANALOG_LVL}, {&ENG_PHASE, PHASE_LVL}, {&ENG_LOFI, LOFI_LVL}, {&ENG_FORMANT, FORMANT_LVL}, {&ENG_WHEEL, WHEEL_LVL}, {&ENG_DRUM, DRUM_LVL}, {&ENG_NOISE, NOISE_LVL}, {&ENG_FM6, FM6_LVL}, {&ENG_ANIMAL, ANIMAL_LVL}};
+/* (YELL 1.6.0) what a preset_t cannot say (its DIST is a send amount only): DIST's TYPE and TONE, the HP+LP's
+ * high-pass, the compressor (COMP 0..127, stored inverted in P_COMP: 127 = off). For the guitars; every other preset
+ * leaves them at their defaults, as before (ui.c apply_preset_to: preset_xfx) */
+static const struct { const engine_t *e; uint8_t pi, dtype; int8_t dtone; uint8_t hcut, comp; } PRESET_XFX[] = {
+    {&ENG_ANALOG, ANALOG_GTR, 5u, 15, 24, 30},     /* PUNK GTR: AMP; HP ~100 Hz */
+    {&ENG_ANALOG, ANALOG_GTR + 1u, 5u, 20, 40, 40},    /* POST GTR: AMP brighter; HP ~220 Hz, thin */
+    {&ENG_ANALOG, ANALOG_GTR + 2u, 1u, 30, 48, 30},    /* SCRATCH GTR: HARD, bright; HP ~320 Hz */
+    {&ENG_ANALOG, ANALOG_GTR + 3u, 5u, -10, 28, 60},   /* IND GTR: AMP darker; HP ~120 Hz, tight; squeezed */
+    {&ENG_ANALOG, ANALOG_GTR + 4u, 1u, 25, 16, 0},     /* FUZZ GTR: HARD; HP ~65 Hz */
+    {&ENG_ANALOG, ANALOG_GTR + 5u, 5u, 15, 32, 50},     /* LEAD GTR: AMP; HP ~150 Hz; sustain */
+};
+static void preset_xfx(track_t *t, const engine_t *e, uint32_t pi)
+{
+    uint32_t i;
+    for (i = 0; i < NELEM(PRESET_XFX); i++)
+        if (PRESET_XFX[i].e == e && PRESET_XFX[i].pi == pi) {
+            t->p[P_DTYPE] = PRESET_XFX[i].dtype;
+            t->p[P_DTONE] = PRESET_XFX[i].dtone;
+            t->p[P_HCUT] = PRESET_XFX[i].hcut;
+            t->p[P_COMP] = (int16_t)(127 - PRESET_XFX[i].comp);
+        }
+}
+_Static_assert(ANALOG_GTR + 6u == NELEM(ANALOG_PRESETS), "the guitars: ANALOG's last six");
 #define PRESET_LVL_DEF 104u      /* params.c: LEVEL's default (an engine without a table: ports/, DIGITAL) */
 static uint32_t preset_level(uint32_t e, uint32_t pi)
 {
