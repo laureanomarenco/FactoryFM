@@ -250,6 +250,8 @@ static const param_desc_t *ed_tdesc(const track_t *t, uint32_t id)
     if (x)
         return x;
 #endif
+    if (id == P_DLY2 && !dly2_none(t))                  /* (YELL 1.6.0) the DLY2 send (a kit: its BELL level), as the pages */
+        return &DLY2_DESC;
     return param_desc_of(trk_eng(t), id);
 }
 /* descriptor and value slot of (scope, id): scope 0 = the selected track, 1 = global */
