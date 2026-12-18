@@ -233,6 +233,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     # (YELL 1.5.2) LEN SYNC: a track whose LEN changes while it plays waits and starts with the others (tests/len_sync_test.c)
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/len_sync_test" tests/len_sync_test.c -lm
     run "LEN SYNC: a LEN changed while playing waits silent and starts on step 1 with the longest loop" "$OUT/len_sync_test"
+    # (YELL 1.6.0) FX > DLY2, the second delay (tests/dly2_test.c)
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/dly2_test" tests/dly2_test.c -lm
+    run "FX > DLY2: nothing sent nothing runs, the repeat TIME later, a kit sends none, bounded, stops, saved, its pages" "$OUT/dly2_test"
     # (YELL) FX > COMP, a part's compressor (tests/comp_test.c)
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/comp_test" tests/comp_test.c -lm
     run "FX > COMP: off bit for bit (presets, old projects), the curve, SPEED, saved" "$OUT/comp_test"

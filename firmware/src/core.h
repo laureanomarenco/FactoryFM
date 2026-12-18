@@ -122,6 +122,10 @@ enum {                          /* per-track parameters */
                                          * (0: as WAVE has it; every project and preset before it), in DIGITAL's slot */
 /* (0.6.47 .. 0.9.17) DIGITAL's OP3 DEC slot was C.LEN, the step components as a lane of their own length (no page since
  * 0.6.92): retired in 0.9.18 (a project that set it plays each step's components on their steps) */
+/* (YELL 1.6.0) FX > DLY2's send, in DRUM-X's BELL level slot (a part that is not DRUM never reads it; ports/: SAMPLE
+ * and GRAIN keep their own values there and send nothing). Stored the other way round, as P_COMP: 127 = no send (what
+ * every project and user preset before it holds: TP's default), 0 = all of it (params.c DLY2_DESC, fx.c dly2_amt) */
+#define P_DLY2 P_LN7
 #define P_DXIMG P_FM3_REL              /* (JIANT 0.6.48) a DRUM track's EDIT > IMAGE: one knob through the kit's pan maps
                                          * (eng_drum.c dx_img_pan; 0: every sound in the middle, as before) */
 /* (JIANT 0.6.81) SCL > CHORD (seq.c chord_build), in DIGITAL's OP4 slots (0, every project and preset before it: OFF,
@@ -198,6 +202,10 @@ enum {                          /* global parameters */
     G_DTYPE, G_DPING,           /* (0.6.90) the delay's TYPE (ANALOG / DIGITAL) and PING-PONG (project.c: block 'DT') */
     G_PFXLEN, G_PFXRES,         /* (0.6.99) the punch-in lane's length (1..64 steps) and resolution (1/8 1/16 1/32)
                                  * (pfx.c; project.c: block 'PX') */
+    G_D2TIME, G_D2FB, G_D2TONE, G_D2LVL,   /* (YELL 1.6.0) FX > DLY2, a second, short and dirty delay (fx.c dly2_block):
+                                         * its time, feedback, tone in the loop, return level; */
+    G_D2GRIT, G_D2MOVE, G_D2RATE, G_D2SWP, /* the loop's grit (bits, held samples, hiss), its time moving (wow, flutter) at
+                                         * RATE and a band-pass swept by it (project.c: block 'D' '2', after 'T' 'S') */
     G_COUNT
 };
 #define G_SL_N (G_SLP15 + 1 - G_SLMODE)     /* the SLICER's globals (stored together: project.c, song_chain.c) */

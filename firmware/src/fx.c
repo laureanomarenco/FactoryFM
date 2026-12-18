@@ -1824,8 +1824,29 @@ static inline __attribute__((always_inline)) void fx_buses(const int32_t *cho_in
  * -> dist -> level / pan / sends -> buses -> (the SLICER's bus) -> master; out: stereo Q15 */
 static void events_block(uint32_t n);                    /* seq.c */
 static int32_t send_c[CTL], send_d[CTL], send_r[CTL];   /* (mix_l mix_r wet: above, clip_block) */
+static int32_t send_d2[CTL];                            /* (YELL 1.6.0) FX > DLY2's send (dly2_block) */
+static uint8_t send_d2_on;                              /* .. some part sent to it this block */
+#define D2_LEN 8192u
+#define D2_DEC 4u
+static struct {
+    uint8_t line[D2_LEN];               /* mu-law codes, not inverted: 0 is silence (a cleared line is quiet) */
+    uint32_t w, ph, rng, quiet, run;
+    int32_t acc, cnt, tq, fl, flv, lp, hp, blo, bba, hold, hc, yl0, yr0, yl1, yr1;
+} d2;
 /* (JIANT 0.6.71) what the second core's parts add, summed into the above after it is done (mix_block) */
-static struct { int32_t l[CTL], r[CTL], c[CTL], d[CTL], rv[CTL], sl[CTL], sr[CTL]; } c1_mix;
+static struct { int32_t l[CTL], r[CTL], c[CTL], d[CTL], rv[CTL], sl[CTL], sr[CTL], d2[CTL]; } c1_mix;
+/* (YELL 1.6.0) a part's DLY2 send, Q15 (P_DLY2 stored the other way round; a kit, SAMPLE, GRAIN: none) */
+static int32_t dly2_amt(const track_t *t)
+{
+    const engine_t *e = ENGINES[t->engine % NENGINES];
+#if FELUCCA_HOST_POWER
+    if (e == &ENG_SAMPLE || e == &ENG_GRAIN)
+        return 0;
+#endif
+    if (e == &ENG_DRUM || e->oneshot)
+        return 0;
+    return (127 - clamp(t->p[P_DLY2], 0, 127)) * 258;
+}
 /* (0.7.1) MENU > USB STEMS: USB audio as 8 channels, each part mono (its LEVEL, DIST and MUTE in, its PAN not: what it
  * adds to the dry mix, L + R halved) and the FX return in stereo (the DELAY, REVERB and CHORUS buses, the SLICER's
  * when it is on), all before the master (no leveler, limiter, clip or MASTER knob: the mix's own scale). The parts
@@ -2025,9 +2046,12 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         gr = 4096 + (p0 < 0 ? p0 >> 2 : 0);
         dgl = ((4096 - (mp_pan[ti] > 0 ? mp_pan[ti] >> 2 : 0)) - gl) >> CTL_LOG2;
         dgr = ((4096 + (mp_pan[ti] < 0 ? mp_pan[ti] >> 2 : 0)) - gr) >> CTL_LOG2;
-        int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
-        int32_t xmax = c > d ? c : d, *ol = c1 ? c1_mix.l : mix_l, *or_ = c1 ? c1_mix.r : mix_r;
+        int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak, d2 = dly2_amt(t);
+        int32_t xmax = c > d ? (c > d2 ? c : d2) : (d > d2 ? d : d2), *ol = c1 ? c1_mix.l : mix_l, *or_ = c1 ? c1_mix.r : mix_r;
         int32_t *sc = c1 ? c1_mix.c : send_c, *sd = c1 ? c1_mix.d : send_d, *sr = c1 ? c1_mix.rv : send_r;
+        int32_t *sd2 = c1 ? c1_mix.d2 : send_d2;
+        if (d2)
+            send_d2_on = 1;
         if (slicer_routes((uint32_t)(t - trk))) {       /* (JIANT 0.6.3) into the SLICER's bus, not the dry mix */
             ol = c1 ? c1_mix.sl : sl_l;
             or_ = c1 ? c1_mix.sr : sl_r;
@@ -2067,6 +2091,8 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
                 pk = a;
             if (c)
                 sc[i] += mulq15(xs, c);
+            if (d2)
+                sd2[i] += mulq15(xs, d2);               /* (YELL 1.6.0) */
             if (d)
                 sd[i] += mulq15(xs, d);
             if (r)
@@ -2268,7 +2294,7 @@ static __attribute__((noinline)) void mc_job(uint32_t a)  /* core 1: the buses (
     if (a & MC_FX)
         fx_run(n);
     for (i = 0; i < n; i++)
-        c1_mix.l[i] = c1_mix.r[i] = c1_mix.c[i] = c1_mix.d[i] = c1_mix.rv[i] = c1_mix.sl[i] = c1_mix.sr[i] = 0;
+        c1_mix.l[i] = c1_mix.r[i] = c1_mix.c[i] = c1_mix.d[i] = c1_mix.rv[i] = c1_mix.sl[i] = c1_mix.sr[i] = c1_mix.d2[i] = 0;
     for (i = 0; i < NPART; i++)
         if ((a >> i) & 1u) {
             mc_cur = (int8_t)i;
@@ -2391,6 +2417,7 @@ static __attribute__((noinline)) void mc_join(uint32_t n)   /* core 1's parts in
         send_c[i] += c1_mix.c[i];
         send_d[i] += c1_mix.d[i];
         send_r[i] += c1_mix.rv[i];
+        send_d2[i] += c1_mix.d2[i];
         sl_l[i] += c1_mix.sl[i];
         sl_r[i] += c1_mix.sr[i];
     }
@@ -2421,6 +2448,7 @@ static __attribute__((noinline)) void fx_trip(uint32_t c1, uint32_t n)
     for (i = 0; i < DLY_LEN; i++)
         dly_buf[i] = 0;
     memset(&dlo, 0, sizeof dlo);                         /* (0.8.4: the delay's half-band filters; a rate change left) */
+    memset(&d2, 0, sizeof d2);                           /* (YELL 1.6.0) DLY2's line and state */
     fx.dsw = 0; fx.din_g = 0;
     for (i = 0; i < CHO_LEN; i++)
         cho_buf[i] = 0;
@@ -2519,6 +2547,109 @@ static __attribute__((noinline)) void mix_silent(int32_t *out, uint32_t n, uint3
     prf_blk[PRF_SEQ] = MC_TICKS() - t0;                 /* (PROFILE: the block's whole work, the events' with it) */
 }
 
+/* (YELL 1.6.0) FX > DLY2: a second delay, short and dirty, for feedback and noise (the owner's: DLY for a repeat on
+ * the tempo, DLY2 to play with). Its own line, 8 KB (.bss had ~13 free; DLY's is 64): 8-bit mu-law at a quarter of the
+ * rate (11025 Hz), up to ~740 ms. The parts' sends (P_DLY2, dly2_amt) averaged four at a time; each slow sample read
+ * TIME back (moving towards a new TIME, ~50 ms: turned, the repeats bend), MOVE swinging it (a sine at RATE: wow) and
+ * shaking it (a random walk: flutter); in the loop TONE (a low-pass below 0, a low cut above), SWEEP (a band-pass
+ * swept by the same sine), FEEDBK (to ~115 %, a soft clip holding it up) and GRIT (bits off, samples held, hiss) before
+ * it is written back. Out in stereo (the right a little later), linearly up to the full rate, at LEVEL. Nothing sent
+ * and the line quiet for its length: not run (bit for bit as before it). */
+static uint8_t d2_enc(int32_t x)        /* G.711 mu-law, its code not inverted */
+{
+    uint32_t s = x < 0 ? 0x80u : 0u, m = (uint32_t)(x < 0 ? -x : x), e = 0;
+    m = (m > 32635u ? 32635u : m) + 132u;
+    while (e < 7u && m >= (256u << e)) e++;
+    return (uint8_t)(s | e << 4 | ((m >> (e + 3u)) & 15u));
+}
+static int32_t d2_dec(uint32_t c)
+{
+    uint32_t e = (c >> 4) & 7u;
+    int32_t m = (int32_t)((((c & 15u) << 3) + 132u) << e) - 132;
+    return c & 0x80u ? -m : m;
+}
+static int32_t d2_rd(int32_t q)         /* the line q (Q8 slow samples) back from the write point, interpolated */
+{
+    uint32_t i = (uint32_t)q >> 8, f = (uint32_t)q & 255u;
+    int32_t a = d2_dec(d2.line[(d2.w - i) & (D2_LEN - 1u)]), b = d2_dec(d2.line[(d2.w - i - 1u) & (D2_LEN - 1u)]);
+    return a + (((b - a) * (int32_t)f) >> 8);
+}
+static void d2_step(int32_t x)          /* one slow sample: x in, the outputs to d2.yl1 / yr1 */
+{
+    int32_t tgt = (int32_t)(TIME_MS_X10[clamp(song.g[G_D2TIME], 0, 91)] * 282u), mv = song.g[G_D2MOVE], q, y, f, w;
+    int32_t g = song.g[G_D2GRIT], sw = song.g[G_D2SWP], tn = song.g[G_D2TONE], fb = song.g[G_D2FB];
+    int32_t s = sine_i(d2.ph);
+    tgt = clamp(tgt, 2 << 8, (int32_t)(D2_LEN - 400u) << 8);
+    if (!d2.tq) d2.tq = tgt;
+    d2.tq += (tgt - d2.tq) >> 9;                         /* (~46 ms: a turn bends the repeats, as tape) */
+    d2.ph += LFO_INC[clamp(song.g[G_D2RATE], 0, 127)] / (CTL / D2_DEC);   /* (LFO_INC: a block's) */
+    d2.rng = d2.rng * 1664525u + 1013904223u;
+    d2.flv += (((int32_t)(d2.rng >> 20) - 2048) - d2.flv) >> 6;   /* flutter: a random walk, smoothed */
+    d2.fl += (d2.flv - d2.fl) >> 4;
+    q = d2.tq + (((s >> 5) * (mv * mv * 4)) >> 10) + ((d2.fl * mv) >> 5);   /* (MOVE: up to ~23 ms of wow, ~3 of flutter) */
+    q = clamp(q, 2 << 8, (int32_t)(D2_LEN - 8u) << 8);
+    y = d2_rd(q);
+    d2.yl1 = y;
+    d2.yr1 = d2_rd(clamp(q + (37 << 8), 2 << 8, (int32_t)(D2_LEN - 8u) << 8));   /* (the right ~3 ms later) */
+    f = y;
+    if (tn < 0) {                                        /* TONE: darker each round .. */
+        d2.lp += mulq15(f - d2.lp, 32767 + tn * 470);   /* (-64: ~140 Hz) */
+        f = d2.lp;
+    } else if (tn > 0) {                                 /* .. or thinner */
+        d2.hp += mulq15(f - d2.hp, 200 + tn * 230);    /* (63: ~800 Hz) */
+        f -= d2.hp;
+    }
+    if (sw) {                                            /* SWEEP: a band-pass in the loop, its centre on the sine */
+        int32_t fc = 1500 + (((s + 32768) * 23500) >> 16), hi;   /* (Q15: ~80 Hz .. ~1.6 kHz at 11025) */
+        hi = f - d2.blo - ((d2.bba * 12000) >> 15);
+        d2.bba = clamp(d2.bba + mulq15(hi, fc), -90000, 90000);
+        d2.blo = clamp(d2.blo + mulq15(d2.bba, fc), -90000, 90000);
+        f += (((d2.bba << 1) - f) * sw) >> 7;
+    }
+    w = softclip(x + mulq15(f, fb * fb * 37000 / 16129));   /* FEEDBK: to ~1.13, held up by the clip */
+    if (g) {                                             /* GRIT: held samples, bits off, hiss */
+        if (d2.hc) { d2.hc--; w = d2.hold; }
+        else { d2.hold = w; d2.hc = (uint32_t)g >> 5; }
+        w = (w >> (g / 14)) << (g / 14);
+        w += (int32_t)((d2.rng >> 16) & 0xFFu) * g * g / 16000 - g * g / 125;
+    }
+    d2.line[d2.w & (D2_LEN - 1u)] = d2_enc(w);
+    d2.w++;
+}
+/* the block: the sends (in) through the line, out added to the mix at LEVEL */
+static __attribute__((noinline)) void dly2_block(const int32_t *in, int32_t *ol, int32_t *or_, uint32_t n)
+{
+    uint32_t i;
+    int32_t lv = song.g[G_D2LVL] * 258, any = 0;
+    for (i = 0; i < n; i++) {
+        int32_t yl, yr, k;
+        d2.acc += in[i];
+        if (++d2.cnt >= (int32_t)D2_DEC) {
+            int32_t x = clamp((d2.acc / (int32_t)D2_DEC) >> 1, -32767, 32767);
+            d2.yl0 = d2.yl1; d2.yr0 = d2.yr1;
+            d2_step(x);
+            if (x || d2.yl1 > 16 || d2.yl1 < -16) d2.quiet = 0; else d2.quiet++;
+            d2.acc = 0; d2.cnt = 0;
+        }
+        k = d2.cnt + 1;                                  /* (up to the full rate: the last two slow samples, a line) */
+        yl = d2.yl0 + (((d2.yl1 - d2.yl0) * k) >> 2);
+        yr = d2.yr0 + (((d2.yr1 - d2.yr0) * k) >> 2);
+        ol[i] += mulq15(yl << 1, lv);
+        or_[i] += mulq15(yr << 1, lv);
+        any |= yl | yr;
+    }
+    (void)any;
+}
+static int dly2_on(void)                                 /* something sent, or the line still sounding */
+{
+    if (send_d2_on) { d2.run = 1; return 1; }
+    if (d2.run && d2.quiet > D2_LEN + 64u) {             /* (quiet a whole line: stopped, its state cleared) */
+        memset(&d2, 0, sizeof d2);
+        return 0;
+    }
+    return d2.run;
+}
+
 static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (0.6.71: kept out of the ISR's
                                                                                * body, as before: target_budget.py) */
 {
@@ -2526,7 +2657,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     int perf;
     int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
     for (i = 0; i < n; i++)
-        send_c[i] = send_d[i] = send_r[i] = mix_l[i] = mix_r[i] = sl_l[i] = sl_r[i] = 0;
+        send_c[i] = send_d[i] = send_r[i] = send_d2[i] = mix_l[i] = mix_r[i] = sl_l[i] = sl_r[i] = 0;
+    send_d2_on = 0;
     if (fx_stems)                                       /* (0.7.1) a part not mixed this block: a silent stem */
         memset(stem_buf, 0, sizeof stem_buf);
     pfx_rec_held = perf_kill ? 0u : perf_held & PF_LANE;   /* (0.9.14: the audio ones too) */
@@ -2592,6 +2724,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         fxq_d[i] = send_d[i];
         fxq_r[i] = send_r[i];
     }
+    if (dly2_on())                                      /* (YELL 1.6.0) FX > DLY2, straight into the mix */
+        dly2_block(send_d2, mix_l, mix_r, n);
     if (fx_stems) {                                     /* (0.9.8) the same, traced: each part through it its own */
         stem_slicer_bus(n);                             /* stem; (0.7.1) and the stems' FX return (stem_fx_block) */
     } else {

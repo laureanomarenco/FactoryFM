@@ -1054,6 +1054,17 @@ static int proj_pack(project_store_t *out, const project_t *q)
             pos += q->alt.len;
         }
     }
+    {   /* (YELL 1.6.0) 'D' '2' after it: FX > DLY2's eight (TONE biased), when one is not its default and they fit
+         * (firmware before stops at 'T' 'S' or here: its defaults) */
+        uint32_t k, on = 0;
+        for (k = G_D2TIME; k <= G_D2SWP; k++)
+            on |= q->g[k] != GP[k].def;
+        if (on && pos + 2u + 8u <= PROJC_PFX_OFF) {
+            b[pos++] = 'D'; b[pos++] = '2';
+            for (k = G_D2TIME; k <= G_D2SWP; k++)
+                b[pos++] = (uint8_t)(clamp(q->g[k], GP[k].min, GP[k].max) + (k == G_D2TONE ? 64 : 0));
+        }
+    }
     memcpy(b + PROJC_PFX_OFF, q->pfx_lane, sizeof q->pfx_lane);
     b[PROJC_PFX_OFF + sizeof q->pfx_lane] = q->pfx_ltgt > 2u ? 0u : q->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -1351,7 +1362,14 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
             memcpy(q->alt.b, b + pos + 6u, n);
             if (!ta_ok(&q->alt))
                 memset(&q->alt, 0, sizeof q->alt);
+            pos += 6u + n;                              /* (YELL 1.6.0: 'D' '2' may follow) */
         }
+    }
+    if (pos + 10u <= room && b[pos] == 'D' && b[pos + 1u] == '2') {   /* (YELL 1.6.0) FX > DLY2 (else its defaults) */
+        uint32_t k;
+        for (k = G_D2TIME; k <= G_D2SWP; k++)
+            q->g[k] = (int16_t)clamp((int32_t)b[pos + 2u + k - G_D2TIME] - (k == G_D2TONE ? 64 : 0), GP[k].min, GP[k].max);
+        pos += 10u;
     }
     proj_new_tracks(q, nt);                             /* (a FUNC of fewer tracks: the rest at power-on) */
     for (t = nt; t < NTRK; t++)

@@ -578,7 +578,8 @@ static int page_visible(uint32_t i)
         return !ui.home && ui.page == i;               /* SEQ pages' cycle (only where code put the screen) */
     if (PAGES[i].graph == GR_DXSND || PAGES[i].graph == GR_DXIMG)   /* (0.6.48: IMAGE) */
         return trk_eng(TSEL) == ENGI_DRUM;
-    if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] >= P_LN0 && PAGES[i].id[0] <= P_LN7)
+    if (PAGES[i].scope == SC_TRACK && PAGES[i].fam == FAM_EDIT && PAGES[i].id[0] >= P_LN0 && PAGES[i].id[0] <= P_LN7)   /* (YELL
+                                                         * 1.6.0: FX and SENDS open on P_DLY2, every part's) */
         return trk_eng(TSEL) == ENGI_DRUM;
     if (PAGES[i].graph == GR_FOCUS)                     /* (0.8.5) FOCUS: a synth's (FM6: OPERATOR, DRUM: SOUND) */
         return trk_eng(TSEL) != ENGI_DRUM && trk_eng(TSEL) != ENGI_FM6 &&
@@ -618,10 +619,10 @@ static int lens_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam =
 static int save_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_SAVE; }
 static void page_entered(void);
 static void page_flash(void);
-#define FX_NMOD 6u
-static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH"};
-static const char *const FX_MHEAD[FX_NMOD] = {"DLY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH"};   /* its first page */
-static const uint8_t FX_MN[FX_NMOD] = {3, 2, 1, 4, 1, 1};   /* its pages, one after another in PAGES */
+#define FX_NMOD 7u                                      /* (YELL 1.6.0: DLY2 the seventh, its index after the others') */
+static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH", "DLY2"};
+static const char *const FX_MHEAD[FX_NMOD] = {"DLY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH", "DLY2"};   /* its first page */
+static const uint8_t FX_MN[FX_NMOD] = {3, 2, 1, 4, 1, 1, 2};   /* its pages, one after another in PAGES */
 static int page_visible(uint32_t i);
 static int fx_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_FX; }
 static uint32_t fx_page(const char *title)
@@ -770,6 +771,8 @@ static uint32_t lock_id(uint32_t k)
 {
     uint32_t id = ui.plk_src && lock_page_ok(ui.plk_src - 1u) ? PAGES[ui.plk_src - 1u].id[k & 3u]
                                                                : trk_engp(TSEL)->knob[k & 3u];
+    if (id == P_DLY2 && ui.plk_src && PAGES[ui.plk_src - 1u].fam != FAM_EDIT && dly2_none(TSEL))
+        return 0xFFu;                                   /* (YELL 1.6.0) a kit's DLY2 knob is empty: not its BELL level */
     return id < P_COUNT && motion_param(id) ? id : 0xFFu;
 }
 /* (0.9.12) the pages a step held walks with SELECT (ui_input.c lock_select): the track's EDIT chain (ui_lens.c, as SELECT

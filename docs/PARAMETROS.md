@@ -15,8 +15,8 @@ Cómo leer la tabla:
 
 **Libres hoy en el FM-1:** ninguno. Los dos últimos que quedaban (72 y 80) son ahora el compresor (1.4.0).
 **Candidatos si hace falta otro** (con cuidado, cada uno tiene su trampa):
-- **83–90** (niveles de DRUM-X): libres en las pistas que **no** son DRUM-X, pero solo para cosas que no tengan sentido en
-  la batería.
+- **83–89** (niveles de DRUM-X): libres en las pistas que **no** son DRUM-X, pero solo para cosas que no tengan sentido en
+  la batería. El **90** ya es el envío al DLY2 (1.6.0).
 - **8** (ENV LOOP) y **45–48** (AUTO PAN): ya se reusaron una vez; no están libres.
 - Ampliar `P_COUNT` (cambio de formato de proyecto): la única forma de sumar algo para todas las pistas.
 
@@ -112,7 +112,7 @@ Cómo leer la tabla:
 | 87 | `P_LN4` | DRUM-X: nivel HAT O | EDIT > LEVELS 2; EDIT > REC; EDIT > SOURCE | P_GXWIN (eng_grain.c), P_SXREC (eng_sample.c) |
 | 88 | `P_LN5` | DRUM-X: nivel TOM | EDIT > LEVELS 2; EDIT > REC; EDIT > SOURCE | P_GXWIDTH (eng_grain.c), P_SXWOW (eng_sample.c) |
 | 89 | `P_LN6` | DRUM-X: nivel RIM | EDIT > LEVELS 2; EDIT > REC; EDIT > SOURCE | P_GXSRC (eng_grain.c), P_SXSTOP (eng_sample.c) |
-| 90 | `P_LN7` | DRUM-X: nivel BELL | EDIT > LEVELS 2; EDIT > REC; EDIT > SOURCE | P_GXREC (eng_grain.c), P_SXDEC (eng_sample.c) |
+| 90 | `P_LN7` | DRUM-X: nivel BELL. **Las demás pistas (1.6.0): envío al DLY2**, guardado al revés (127 = sin envío) | EDIT > LEVELS 2; FX > SENDS y GLO > SENDS (KNOB 1); EDIT > REC; EDIT > SOURCE | P_DLY2 (core.h), P_GXREC (eng_grain.c), P_SXDEC (eng_sample.c) |
 | 91 | `P_DTYPE` | DIST: tipo | FX > DIST |  |
 | 92 | `P_DTONE` | DIST: tono | FX > DIST |  |
 | 93 | `P_MSLEN` | MSEQ: largo | LFO > MSEQ |  |

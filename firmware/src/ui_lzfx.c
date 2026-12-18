@@ -188,8 +188,8 @@ static void fxg_punch(int32_t x, int32_t y, int32_t w, int32_t h)
         else
             cv_rect(x + i * cw, y + h - 7, cw > 2 ? cw - 1 : 1, 1, T_LINE);
     }
-    str_cpy(b, "LANE ", sizeof b);
-    fmt_int(b + 5, song.g[G_PFXLEN]);
+    str_cpy(b, w < 60 ? "" : "LANE ", sizeof b);         /* (YELL 1.6.0: BUSES' tiles narrower, seven) */
+    fmt_int(b + str_len(b), song.g[G_PFXLEN]);
     str_cpy(b + str_len(b), " ST", 4);
     if (w > 120) {
         str_cpy(b + str_len(b), " \xB7 ", 4);
@@ -211,10 +211,10 @@ static void fxg_slpitch(int32_t x, int32_t y, int32_t w, int32_t h)
 }
 static void fxg_sends(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    static const char *const N[4] = {"DIST", "CHOR", "DLY", "REV"};
+    static const char *const N[4] = {"DLY2", "CHOR", "DLY", "REV"};   /* (YELL 1.6.0: DLY2 for DIST) */
     int32_t i, bw = w / 4 - 6;
     for (i = 0; i < 4; i++) {
-        int32_t v = t->p[P_DIST + i], bx = x + i * (w / 4), fh = (h - 20) * v / 127;
+        int32_t v = fx_send_v(t, (uint32_t)i), bx = x + i * (w / 4), fh = (h - 20) * v / 127;
         cv_rect(bx, y + 10, bw, h - 20, T_RAISE);
         if (fh > 0)
             cv_rect(bx, y + h - 10 - fh, bw, fh, FXG_H(51 + v * 205 / 127));
@@ -336,6 +336,34 @@ static void fxg_comp(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t 
         cv_rect(mx + 1, y + 3, 6, gh, FXG_H(205));
     fxg_label(mx + 4 - 6, y + s - 12, "GR", T_DIM, 0);
 }
+/* (YELL 1.6.0) DLY2: its repeats, TIME apart, each FEEDBK lower, bent by MOVE and roughened by GRIT */
+static void fxg_dly2(int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    char b[24];
+    const char *u;
+    int32_t i, a = 1000, fb = song.g[G_D2FB], mv = song.g[G_D2MOVE], g = song.g[G_D2GRIT], lv = song.g[G_D2LVL];
+    int32_t step = 4 + song.g[G_D2TIME] * (w / 9 - 4) / 91;
+    cv_rect(x, y + h - 1, w, 1, T_LINE);
+    for (i = 0; i < 12 && a > 8; i++) {
+        int32_t px = x + 6 + i * step + (i ? (int32_t)((i * 37u + 11u) % 7u) * mv / 64 - mv / 32 : 0);
+        int32_t bh = (h - 14) * 9 / 10 * a / 1000 * (lv * 7 / 10 + 38) / 127, k;
+        if (px + 4 > x + w)
+            break;
+        if (bh > 0) {
+            cv_rect(px, y + h - 1 - bh, 4, bh, FXG_H(64 + a * 179 / 1000));
+            for (k = 0; g > 20 && k < g / 24 && bh > 6; k++)   /* (GRIT: notches in the bar) */
+                cv_rect(px, y + h - 1 - bh + (int32_t)((k * 53u + (uint32_t)i * 17u) % (uint32_t)bh), 4, 1, T_SURF);
+        }
+        a = a * (fb > 120 ? 120 : fb) / 127;
+    }
+    param_format(&GP[G_D2TIME], song.g[G_D2TIME], b, &u);
+    str_cpy(b + str_len(b), u, 4);
+    if (w > 120) {
+        str_cpy(b + str_len(b), " \xB7 DLY2", 8);
+        fxg_label(x + w, y, fb > 112 ? "SELF-OSC" : g > 80 ? "DIRTY" : mv > 70 ? "BENT" : "", T_DIM, 1);
+    }
+    fxg_label(x, y, b, T_MID, 0);
+}
 /* module m's picture */
 static void fxg_mod(uint32_t m, int32_t x, int32_t y, int32_t w, int32_t h)
 {
@@ -345,6 +373,7 @@ static void fxg_mod(uint32_t m, int32_t x, int32_t y, int32_t w, int32_t h)
     case 2: fxg_chorus(x, y, w, h); break;
     case 3: if (cur_page()->graph == GR_SLPIT && w > 120) fxg_slpitch(x, y, w, h); else fxg_slicer(x, y, w, h); break;
     case 4: fxg_master(x, y, w, h); break;
+    case 6: fxg_dly2(x, y, w, h); break;               /* (YELL 1.6.0) */
     default: fxg_punch(x, y, w, h); break;
     }
 }
@@ -376,18 +405,18 @@ static void graph_fx_lz(const track_t *t, const page_t *pg)
     } else if (lv == FXL_BUSES) {
         uint32_t m;
         for (m = 0; m < FX_NMOD; m++) {
-            int32_t x = 4 + (int32_t)(m % 3u) * 78, y = (int32_t)(m / 3u) * 72;
+            int32_t x = 4 + (int32_t)(m % 4u) * 58, y = (int32_t)(m / 4u) * 72;   /* (YELL 1.6.0: seven, four a row) */
             int sel = m == ui.fxmod, ok = fx_mod_ok(m);
             uint16_t bg = lz_tile_bg();                 /* (0.8.9, the skins: COLORS a rounded card, the one picked framed
                                                          * THEME; BOTTOM, HUD bare, its name underlined) */
-            lz_tile(x, y, 76, 68, sel, T_THEME);
+            lz_tile(x, y, 56, 68, sel, T_THEME);
             cv_bg = bg;
             GFX_HOOK_ALIGN(0, y + 3, 0, y + 12, AL_V | AL_PASS, "FX module name");
             cv_text_on(x + 4, y + 3, &AF_X, FX_MOD[m], sel ? T_THEME : ux.skin ? T_MID : T_TEXT, bg);
             if (sel)
                 lz_uline(x + 4, y + 12, &AF_X, FX_MOD[m], T_THEME);
             if (ok)
-                fxg_mod(m, x + 4, y + 14, 68, 50);
+                fxg_mod(m, x + 4, y + 14, 48, 50);
             else
                 cv_text_on(x + 4, y + 33, &AF_X, "ECO", T_DIM, bg);
             cv_bg = T_SURF;

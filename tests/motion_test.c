@@ -679,7 +679,8 @@ static int lock_ui(void)
     open_family(FAM_FX);                                 /* the lock's knobs: the sound page shown last */
     open_family(FAM_SEQ);
     frame();
-    bad += check("from FX: the knobs lock DIST CHO DLY REV", lock_id(0) == P_DIST && lock_id(3) == P_REV);
+    bad += check("from FX: the knobs lock DLY2 CHO DLY REV (YELL 1.6.0: a kit's DLY2 none, not its BELL level)",
+                 lock_id(0) == 0xFFu && lock_id(1) == P_CHOR && lock_id(3) == P_REV);
     lk_down(k4); turn(EN_K4, 5); lk_up(k4);
     bad += check("  step 5 gets a REV lock", motion_lock_get(t, 4, P_REV, &v) && v == t->p[P_REV] + 5);
     go_page(GR_MOTION);
