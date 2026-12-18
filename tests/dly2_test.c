@@ -7,7 +7,7 @@
  * 4. everything up (FEEDBK, GRIT, MOVE, SWEEP, TONE both ways): bounded, no runaway past the clip;
  * 5. the send let go, FEEDBK 0: the line stops once quiet for its length (out of the chain again);
  * 6. the eight globals and a part's send saved with the project and loaded; the defaults without the block;
- * 7. the pages: FX's KNOB 1 is DLY2 on a synth, empty on a kit (LEVELS 2 still the BELL level).
+ * 7. the pages: FX's KNOB 4 is DLY2 on a synth, empty on a kit (LEVELS 2 still the BELL level).
  *   cc -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/dly2_test tests/dly2_test.c -lm */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
@@ -146,13 +146,13 @@ int main(void)
         uint32_t fx = fx_page("FX");
         ui_power_on();
         song.sel = 1;
-        ok = str_eq(PAGES[fx].title, "FX") && PAGES[fx].id[0] == P_DLY2;
-        ok &= page_desc(&PAGES[fx], 0, &vp) == &DLY2_DESC && vp == &trk[1].p[P_DLY2] && page_visible(fx);
+        ok = str_eq(PAGES[fx].title, "FX") && PAGES[fx].id[3] == P_DLY2 && PAGES[fx].id[0] == P_CHOR;
+        ok &= page_desc(&PAGES[fx], 3, &vp) == &DLY2_DESC && vp == &trk[1].p[P_DLY2] && page_visible(fx);
         set_engine_of(&trk[0], ENGI_DRUM); trk[0].engine = trk[0].eng_req;
         song.sel = 0;                                   /* (T1: the kit) */
-        ok &= page_desc(&PAGES[fx], 0, &vp) == 0 && vp == 0 && page_visible(fx);
+        ok &= page_desc(&PAGES[fx], 3, &vp) == 0 && vp == 0 && page_visible(fx);
         ok &= str_eq(track_desc(&trk[0], P_DLY2)->label, TP[P_LN7].label);
-        dcheck("FX's KNOB 1: DLY2 on a synth, empty on a kit (its LEVELS 2 the BELL level still); DIST on its own page", ok &&
+        dcheck("FX's KNOB 4: DLY2 on a synth (CHORUS DLY REV DLY2), empty on a kit (its LEVELS 2 the BELL level still); DIST on its own page", ok &&
                PAGES[fx_page("DIST")].id[0] == P_DIST);
     }
     printf(bad ? "dly2: %d FAILED\n" : "dly2: all ok\n", bad);

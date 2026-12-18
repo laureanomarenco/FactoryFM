@@ -341,7 +341,7 @@ static void act(const char *c, int cue)
         }
         if (cue == 2) { home(T_LEAD); hold_layer(B_LFO); }
     } else if (is(c, "fx")) {
-        if (cue == 0) page(T_LEAD, "DLY");
+        if (cue == 0) page(T_LEAD, "DLY 1/3");
         if (cue == 1) page(T_LEAD, "SLICER");
         if (cue == 2) { home(T_DRUM); hold_layer(B_FX); }
         if (cue == 3) page(T_DRUM, "PUNCH");

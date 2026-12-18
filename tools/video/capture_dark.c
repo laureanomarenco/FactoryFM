@@ -243,7 +243,7 @@ static void feat_beat(uint32_t q)
     /* the effects */
     if (q == B(38, 0)) { song.g[G_RTYPE] = 3; trk[T_LEAD].p[P_REV] = 100; page(T_LEAD, "REVERB"); caption(q, "EFFECTS", "FIVE REVERBS", "ROOM · SPRING · SHIMMER|RESO tuned to the scale · CLOUD", 0); }
     if (q == B(39, 0)) song.g[G_RTYPE] = 4;
-    if (q == B(40, 0)) { song.g[G_RTYPE] = 0; song.g[G_DPIT] = 7; page(T_LEAD, "DLY 2"); caption(q, "EFFECTS", "GRAIN DELAY", "repeats pitched ±12 semitones|a spray of grains", 0); }
+    if (q == B(40, 0)) { song.g[G_RTYPE] = 0; song.g[G_DPIT] = 7; page(T_LEAD, "DLY 2/3"); caption(q, "EFFECTS", "GRAIN DELAY", "repeats pitched ±12 semitones|a spray of grains", 0); }
     if (q == B(42, 0)) { song.g[G_DPIT] = 0; trk[T_BASS].p[P_DIST] = 40; page(T_BASS, "DIST"); caption(q, "EFFECTS", "FIVE DISTORTIONS", "SOFT · HARD · FOLD · CRUSH · RECT|on every track", 0); }
     if (q >= B(42, 0) && q < B(44, 0) && q % 2u == 0u) trk[T_BASS].p[P_DTYPE] = (int16_t)((q - B(42, 0)) / 2u % 5u);
     if (q == B(44, 0)) { trk[T_BASS].p[P_DIST] = 0; song.g[G_CSTER] = 60; page(T_ARP, "CHORUS"); caption(q, "EFFECTS", "STEREO CHORUS", "from mono to twice as wide|and AUTOPAN on every track", 0); }

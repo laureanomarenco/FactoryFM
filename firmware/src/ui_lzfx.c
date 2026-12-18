@@ -211,7 +211,7 @@ static void fxg_slpitch(int32_t x, int32_t y, int32_t w, int32_t h)
 }
 static void fxg_sends(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    static const char *const N[4] = {"DLY2", "CHOR", "DLY", "REV"};   /* (YELL 1.6.0: DLY2 for DIST) */
+    static const char *const N[4] = {"CHOR", "DLY", "REV", "DLY2"};   /* (YELL 1.6.0: DLY2 for DIST, last) */
     int32_t i, bw = w / 4 - 6;
     for (i = 0; i < 4; i++) {
         int32_t v = fx_send_v(t, (uint32_t)i), bx = x + i * (w / 4), fh = (h - 20) * v / 127;

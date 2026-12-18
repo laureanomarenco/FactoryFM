@@ -278,8 +278,8 @@ static int dly2_none(const track_t *t)
 /* (YELL 1.6.0) the FX page's sends in their order (DLY2 CHOR DLY REV), 0..127: what the bars show */
 static int32_t fx_send_v(const track_t *t, uint32_t k)
 {
-    if (k)
-        return t->p[P_DIST + (k & 3u)];               /* (P_CHOR P_DLY P_REV: in a row after P_DIST) */
+    if (k < 3u)                                         /* (SENDS: CHORUS DLY REV DLY2, owner's order) */
+        return t->p[P_CHOR + k];                        /* (P_CHOR P_DLY P_REV: in a row) */
     return dly2_none(t) ? 0 : 127 - clamp(t->p[P_DLY2], 0, 127);
 }
 static const param_desc_t COMP_DESC[2] = {               /* (YELL) FX > COMP: P_COMP (127 = 0 %, off), P_CSPD */
@@ -615,15 +615,16 @@ static const page_t PAGES[] = {
     {"MOD", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the slot (mod_ui_slot) */
     {"MSEQ", FAM_LFO, SC_TRACK, GR_MSEQ, {0xFF, P_MS0, P_MSLEN, P_MSSLW}},   /* JIANT: KNOB 1 the step (ms_ui_step) */
     {"MSEQ 2", FAM_LFO, SC_TRACK, GR_NONE, {P_MSDIV, 0xFF, 0xFF, 0xFF}},
-    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DLY2, P_CHOR, P_DLY, P_REV}},   /* (YELL 1.6.0: DLY2 for DIST, on FX > DIST) */
+    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_CHOR, P_DLY, P_REV, P_DLY2}},   /* (YELL 1.6.0: DLY2 for DIST, on FX > DIST) */
     {"MASTER", FAM_FX, SC_GLOBAL, GR_NONE, {G_CLIP, G_PUNCH, G_DUCK, G_DREL}},   /* JIANT: clipper, drum bus, ducking;
                                                          * (0.7.6) FX's second page, at hand (was after SL PITCH) */
     {"DIST", FAM_FX, SC_TRACK, GR_NONE, {P_DIST, P_DTYPE, P_DTONE, 0xFF}},   /* JIANT: the drive's type and tone */
     {"AUTO PAN", FAM_FX, SC_TRACK, GR_NONE, {P_APDEP, P_APRATE, P_APSYNC, P_APWAVE}},   /* (JIANT 0.6.9) the track's pan swung */
     {"BUSES", FAM_FX, SC_GLOBAL, GR_BUSES, {G_DMIX, G_RSIZE, G_CDEPTH, G_SLDEP}},   /* (0.8.5) FX's lens: the buses' main values */
-    {"DLY", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX}},
-    {"DLY 2", FAM_FX, SC_GLOBAL, GR_NONE, {G_WIDTH, G_DPIT, G_DSPRY, G_DMOD}},
-    {"DLY 3", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTYPE, G_DPING, 0xFF, 0xFF}},
+    /* (YELL 1.6.0) the delay's pages DLY 1/3 .. 3/3 (were DLY, DLY 2, DLY 3): not mistaken for the second delay, DLY2 */
+    {"DLY 1/3", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX}},
+    {"DLY 2/3", FAM_FX, SC_GLOBAL, GR_NONE, {G_WIDTH, G_DPIT, G_DSPRY, G_DMOD}},
+    {"DLY 3/3", FAM_FX, SC_GLOBAL, GR_NONE, {G_DTYPE, G_DPING, 0xFF, 0xFF}},
     {"DLY2", FAM_FX, SC_GLOBAL, GR_NONE, {G_D2TIME, G_D2FB, G_D2TONE, G_D2LVL}},   /* (YELL 1.6.0) the second delay */
     {"DLY2 FX", FAM_FX, SC_GLOBAL, GR_NONE, {G_D2GRIT, G_D2MOVE, G_D2RATE, G_D2SWP}},   /* .. what its loop does */   /* (0.6.90) ANALOG / DIGITAL, PING-PONG */   /* JIANT: width, the grains (0.4: the low cut
                                                                                  * in DLY's TONE; G_DHPF stored, unused) */
@@ -717,7 +718,7 @@ static const page_t PAGES[] = {
                                                          * VALUE, the MOD slot aimed at it: SRC AMT (ui_input.c focus_knob) */
     {"STAGE", FAM_ENV, SC_TRACK, GR_STAGE, {0xFF, 0xFF, P_ELOOP, 0xFF}},   /* ENV's detail: STAGE (ATK DEC SUS REL), its
                                                          * value, LOOP (ui_input.c stage_knob) */
-    {"SENDS", FAM_TRK, SC_TRACK, GR_TRK, {P_DLY2, P_CHOR, P_DLY, P_REV}},   /* GLO > MIX: the track's sends (as FX > SENDS),
+    {"SENDS", FAM_TRK, SC_TRACK, GR_TRK, {P_CHOR, P_DLY, P_REV, P_DLY2}},   /* GLO > MIX: the track's sends (as FX > SENDS),
                                                          * the six tracks' as bars (ui_graph.c track_col6) */
     /* (0.9.18) SEQ > BAR gone (0.9.2 .. 0.9.17: KNOB 1 the bar, KNOB 2 LEN): the bar is the roll's cursor / strip and
      * STEP's KNOB 1 walks all 64 steps, LEN is PATTERN's */

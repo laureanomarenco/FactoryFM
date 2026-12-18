@@ -7859,10 +7859,10 @@ static int test_scl_alltr(void)
  * the page left. (Was 0.8.5's lens: SELECT TRACK <-> BUSES <-> EFFECT, PRESETS the module, the FX tap the level's next) */
 static int test_fx_sections(void)
 {
-    static const char *const CH[19] = {"SENDS", "DIST", "AUTO PAN", "COMPRESS", "BUSES", "DLY", "DLY 2", "DLY 3", "DLY2", "DLY2 FX",
+    static const char *const CH[19] = {"SENDS", "DIST", "AUTO PAN", "COMPRESS", "BUSES", "DLY 1/3", "DLY 2/3", "DLY 3/3", "DLY2", "DLY2 FX",
                                        "REVERB", "REVERB 2",
                                        "CHORUS", "SLICER", "SL BUS", "SL BUS 2", "SL PITCH", "MASTER", "PUNCH"};
-    static const char *const TP[7] = {"BUSES", "DLY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH"};
+    static const char *const TP[7] = {"BUSES", "DLY 1/3", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH"};
     int bad = 0, ok;
     uint32_t pr;
     ui_power_on();
@@ -7877,8 +7877,8 @@ static int test_fx_sections(void)
     song.g[G_RSIZE] = 50; turn(EN_K2, 3); frame();
     ok &= song.g[G_RSIZE] > 50;
     turn(EN_SELECT, 2); frame();
-    ok &= fx_level() == FXL_EFFECT && str_eq(cur_page()->title, "DLY 2") && lz_tab_lit(2) &&
-          lz_crumb_is("FX \xB7 DELAY \xB7 DLY 2") && lz_count_is("7/19") && ui.fxmod == 0u;
+    ok &= fx_level() == FXL_EFFECT && str_eq(cur_page()->title, "DLY 2/3") && lz_tab_lit(2) &&
+          lz_crumb_is("FX \xB7 DELAY \xB7 DLY 2/3") && lz_count_is("7/19") && ui.fxmod == 0u;
     {   /* the eight tabs: their short names (the full ones do not fit) */
         const char *nm[8], *tab[8];
         uint8_t cnt[8];
@@ -7887,10 +7887,10 @@ static int test_fx_sections(void)
     }
     pr = TSEL->preset;
     turn(EN_PRESET, 1); frame();
-    ok &= str_eq(cur_page()->title, "DLY 2") && (TSEL->preset != pr || TSEL->eng_req != trk_def_engine(0));
+    ok &= str_eq(cur_page()->title, "DLY 2/3") && (TSEL->preset != pr || TSEL->eng_req != trk_def_engine(0));
     frames(320); press(B_FX); frame();
     ok &= str_eq(cur_page()->title, "REVERB") && ui.fxmod == 1u;
-    bad += check("0.9.2 FX: tabs (eight, short names, dots), crumb FX . DELAY . DLY 2 7/19; BUSES' knobs; PRESETS a sound (was the module)", ok);
+    bad += check("0.9.2 FX: tabs (eight, short names, dots), crumb FX . DELAY . DLY 2/3 7/19; BUSES' knobs; PRESETS a sound (was the module)", ok);
     go_home(); frame();
     press(B_FX); frame();
     ok = str_eq(cur_page()->title, "REVERB") && fx_level() == FXL_EFFECT;
@@ -11246,7 +11246,7 @@ static int test_lz_glo(void)
     turn(EN_SELECT, 1); frame();
     ok &= str_eq(cur_page()->title, "SENDS") && lz_crumb_is("GLO \xB7 MIX \xB7 SENDS");
     v = TSEL->p[P_DLY];
-    turn(EN_K3, 4); frame();
+    turn(EN_K2, 4); frame();                            /* (YELL 1.6.0: CHORUS DLY REV DLY2) */
     ok &= TSEL->p[P_DLY] > v;
     frames(320); press(B_GLO); frame();
     ok &= pd_level() == 1u && str_eq(cur_page()->title, "GLOBAL") && lz_tab_lit(2);
@@ -11504,7 +11504,7 @@ static int fx_panel_moves(const char *title)
 static int test_fx_live(void)
 {
     int bad = 0, ok = 1;
-    static const char *const LIVE[] = {"DLY", "REVERB", "CHORUS", "AUTO PAN"};
+    static const char *const LIVE[] = {"DLY 1/3", "REVERB", "CHORUS", "AUTO PAN"};
     uint32_t i;
     ui_power_on();
     TSEL->p[P_APDEP] = 100; song.g[G_CDEPTH] = 90;
@@ -11517,7 +11517,7 @@ static int test_fx_live(void)
     song.playing = 0;
     for (i = 0; i < NTRK; i++) trk[i].peak = 0;
     memset(scope_buf, 0, sizeof scope_buf);
-    ok &= !fx_panel_moves("DLY");
+    ok &= !fx_panel_moves("DLY 1/3");
     bad += check("0.8.5 FX live: DLY, REVERB, CHORUS, AUTO PAN move while it plays; stopped and silent they hold still", ok);
     ui_power_on();
     return bad;
@@ -11805,7 +11805,7 @@ static const old_lv_t OLD_LV[] = {
     {FAM_SEQ, LV_BAR, 9, {"STEP", "NOTE", "AUTOMATION", "AUTO LIST"}},
     {FAM_SEQ, LV_STEP, 9, {"COMP", "COMP 2"}},   /* (NOTE's STEP view: merged into BAR's, the mock-up's "páginas repetidas") */
     {FAM_FX, FXL_TRACK, 9, {"FX", "DIST", "AUTO PAN"}}, {FAM_FX, FXL_BUSES, 9, {"BUSES"}},
-    {FAM_FX, FXL_EFFECT, 9, {"DLY", "DLY 2", "DLY 3", "REVERB", "REVERB 2", "CHORUS", "SLICER", "SL BUS", "SL BUS 2",
+    {FAM_FX, FXL_EFFECT, 9, {"DLY 1/3", "DLY 2/3", "DLY 3/3", "REVERB", "REVERB 2", "CHORUS", "SLICER", "SL BUS", "SL BUS 2",
                              "SL PITCH", "MASTER", "PUNCH"}},
 };
 static int test_lz_reach(void)
@@ -11952,7 +11952,7 @@ static int test_nav_tasks(void)
         case 2:                                         /* DLY 2's MOD */
             tk_start(0); tk_btn(B_FX); tk_btn(B_FX); tk_go(EN_SELECT, 2);
             v = song.g[G_DMOD]; tk_val(EN_K4, 6);
-            ok = str_eq(cur_page()->title, "DLY 2") && song.g[G_DMOD] != v;
+            ok = str_eq(cur_page()->title, "DLY 2/3") && song.g[G_DMOD] != v;
             break;
         case 3:                                         /* step 5's note: TIME 2 ST */
             tk_start(0); tk_btn(B_SEQ); tk_go(EN_K1, 4); tk_val(EN_K3, 1);
@@ -11988,7 +11988,7 @@ static int test_nav_tasks(void)
         case 9: {                                       /* the next preset, on FX > DLY */
             uint32_t pr, e;
             tk_start(2); pr = TSEL->preset; e = TSEL->eng_req; tk_go(EN_PRESET, 1);
-            ok = (TSEL->preset != pr || TSEL->eng_req != e) && str_eq(cur_page()->title, "DLY");
+            ok = (TSEL->preset != pr || TSEL->eng_req != e) && str_eq(cur_page()->title, "DLY 1/3");
             break;
         }
         case 10:                                        /* REC Q 0 % */

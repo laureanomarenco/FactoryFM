@@ -43,7 +43,7 @@ PAGE_SHOT = {
             'MUTATE': 'mutate', 'STEP': 'lente_bar', 'NOTE': 'lente_step_note',
             'COMP': 'lente_step_comp', 'COMP 2': 'lente_step_comp2', 'AUTOMATION': 'motion', 'AUTO LIST': 'auto_list'},
     'FX': {'SENDS': 'fx_track_sends', 'DIST': 'fx_track_dist', 'AUTO PAN': 'fx_track_pan', 'COMPRESS': 'fxl_comp', 'BUSES': 'fx_buses', 'DLY2': 'fx_dly2', 'DLY2 FX': 'fx_dly2fx',
-           'DLY': 'fx_effect_delay', 'DLY 2': 'fx_effect_delay2', 'REVERB': 'fx_effect_reverb', 'REVERB 2': 'reverb2',
+           'DLY 1/3': 'fx_effect_delay', 'DLY 2/3': 'fx_effect_delay2', 'REVERB': 'fx_effect_reverb', 'REVERB 2': 'reverb2',
            'CHORUS': 'chorus', 'SLICER': 'fx_effect_slicer', 'SL BUS 2': 'slbus', 'SL PITCH': 'slpitch',
            'MASTER': 'fx_effect_master', 'PUNCH': 'toast_punch'},
     'GLO': {'MANO': 'live_mano', 'RIELES': 'live_rieles', 'MIXER': 'mixer', 'SENDS': 'glo_sends',

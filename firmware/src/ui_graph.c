@@ -1527,8 +1527,8 @@ static void track_col6(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uin
             sn[--n] = 0;
         cv_text_on(4, 22, &AF_S, sn, mute ? T_ACCENT : sel ? T_TEXT : T_MID, T_SURF);
     }
-    if (cur_page()->id[0] == P_DLY2) {               /* (0.8.5) GLO > MIX > SENDS: (YELL 1.6.0) DLY2 CHORUS DLY REV as bars */
-        static const char *const SN[4] = {"2", "C", "D", "R"};
+    if (cur_page()->id[3] == P_DLY2) {               /* (0.8.5) GLO > MIX > SENDS: (YELL 1.6.0) CHORUS DLY REV DLY2 as bars */
+        static const char *const SN[4] = {"C", "D", "R", "2"};
         for (k = 0; k < 4; k++) {
             int32_t v = fx_send_v(&trk[c], (uint32_t)k) * 60 / 127;
             cv_rect(4 + k * 8, 38, 6, 62, T_RAISE);
@@ -1599,7 +1599,7 @@ static void draw_tracks(void)
         ts.meter[c] = (uint8_t)(m < 0 ? 0 : m);
         sig = str_hash(1u + sel + st * 2u + (mute && arm) * 16u + hot * 32u, b) + lvl * 7919u +
               ts.meter[c] * 131u + (uint32_t)(pan + 128) * 104729u + (uint32_t)rv * 1299709u + mute * 3u + sk * 0x9E37u + c * 0x51u +
-              six * 0x3C6Fu + (cur_page()->id[0] == P_DLY2 ? 0x7F4Au + (uint32_t)fx_send_v(t, 0u) * 3u + (uint32_t)t->p[P_CHOR] * 389u +
+              six * 0x3C6Fu + (cur_page()->id[3] == P_DLY2 ? 0x7F4Au + (uint32_t)fx_send_v(t, 3u) * 3u + (uint32_t)t->p[P_CHOR] * 389u +
                                 (uint32_t)t->p[P_DLY] * 6151u + (uint32_t)t->p[P_REV] * 98317u : 0u);   /* (SENDS) */
         if (!ui.force && sig == ts.col[c - b4])
             continue;

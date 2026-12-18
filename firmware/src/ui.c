@@ -621,7 +621,7 @@ static void page_entered(void);
 static void page_flash(void);
 #define FX_NMOD 7u                                      /* (YELL 1.6.0: DLY2 the seventh, its index after the others') */
 static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH", "DLY2"};
-static const char *const FX_MHEAD[FX_NMOD] = {"DLY", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH", "DLY2"};   /* its first page */
+static const char *const FX_MHEAD[FX_NMOD] = {"DLY 1/3", "REVERB", "CHORUS", "SLICER", "MASTER", "PUNCH", "DLY2"};   /* its first page */
 static const uint8_t FX_MN[FX_NMOD] = {3, 2, 1, 4, 1, 1, 2};   /* its pages, one after another in PAGES */
 static int page_visible(uint32_t i);
 static int fx_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_FX; }

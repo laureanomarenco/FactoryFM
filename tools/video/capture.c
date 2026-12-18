@@ -267,7 +267,7 @@ static void at_beat(uint32_t q)
     if (q == B(31, 0)) song.g[G_RTYPE] = 2;
     if (q == B(31, 2)) song.g[G_RTYPE] = 4;
     if (q == B(32, 0)) {
-        song.g[G_RTYPE] = 3; song.g[G_DPIT] = 7; song.g[G_DFDBK] = 70; page(T_LEAD, "DLY 2");
+        song.g[G_RTYPE] = 3; song.g[G_DPIT] = 7; song.g[G_DFDBK] = 70; page(T_LEAD, "DLY 2/3");
         caption(q, "EFFECTS", "GRAIN DELAY", "repeats pitched ±12 semitones|a spray of grains", 0);
     }
     if (q == B(33, 0)) song.g[G_DPIT] = 12;
