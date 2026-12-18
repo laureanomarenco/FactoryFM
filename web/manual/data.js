@@ -604,6 +604,8 @@ recipes: [
 
 // ------------------------------------------------------------------------------------------- what's new: (YELL) YELL's versions, then JIANT FM's (README's changelog, digested)
 news: [
+  {v: "YELL 1.5.3", items: [
+    ["SCL > CHORD en cualquier pista: los acordes solo suenan en POLY (en MONO, LEGATO o UNISON se tocaba solo la nota de la tecla, por eso en el bajo o en PUNK LEAD no aparecían). Ahora, al encender CHORD en una pista que no es POLY, la pista pasa sola a POLY y avisa CHORD: VOICE POLY.", "SCL > CHORD on any track: chords only sound in POLY (MONO, LEGATO and UNISON played the key's note alone, so the bass or PUNK LEAD showed none). Now turning CHORD on on a track that is not POLY turns it POLY and says CHORD: VOICE POLY."]]},
   {v: "YELL 1.5.2", items: [
     ["LEN sin cruces: si cambiás el largo de una pista (LEN, alargar o acortar) mientras suena, esa pista se calla y vuelve a arrancar desde el paso 1 cuando arranca la pista que suena con el ciclo más largo. Si ninguna otra pista tiene notas, arranca enseguida. Vale también para los dados, STRETCH, REPEAT y el SIDE de una pista; no para los LOOP y CORTE de LIVE, que llevan su propia fase.", "LEN without crossings: change a track's length (LEN, longer or shorter) while it plays and that track falls silent and starts again from step 1 when the playing track with the longest loop starts. With no other track holding notes, it starts at once. The dice, STRETCH, REPEAT and a track's SIDE do the same; LIVE's LOOP and CUT keep their own phase."]]},
   {v: "YELL 1.5.1", items: [

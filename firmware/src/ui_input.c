@@ -1370,6 +1370,14 @@ static void edit_param(uint32_t slot, int32_t steps)
     }
     if (pg->scope != SC_GLOBAL && vp >= TSEL->p && vp < TSEL->p + P_COUNT)   /* (0.7.6: SCL's ALL TR is a global) */
         knob_cap(TSEL, (uint32_t)(vp - TSEL->p));
+    if (vp == &TSEL->p[P_CHRD] && v && TSEL->p[P_VOICE] != V_POLY) {   /* (YELL 1.5.3) a chord needs POLY (seq.c */
+        const engine_t *e = ENGINES[eng_idx(TSEL->eng_req)];           /* chord_build): MONO / LEGATO / UNISON */
+        if (!e->oneshot && !(e->keys && e->keys(TSEL, 0) >= 0)) {       /* played the root alone; now the track */
+            TSEL->p[P_VOICE] = V_POLY;                                  /* turns POLY as CHORD comes on */
+            knob_cap(TSEL, P_VOICE);
+            ui_message("CHORD: VOICE POLY");
+        }
+    }
 }
 
 /* OCT+ on an action page: the picked action. A load stays picked (browse and load again); the others

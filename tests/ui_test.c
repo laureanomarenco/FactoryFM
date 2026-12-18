@@ -8835,6 +8835,25 @@ static int test_chord(void)
     t->p[P_CSTR] = 0; t->p[P_VOICE] = V_MONO;
     key_down(k); events_block(CTL); n = chord_sounding(t, nn); key_up(k); events_block(CTL);
     bad += check("CHORD on a MONO track: the root alone", n == 1u);
+    ui_power_on();                                      /* (YELL 1.5.3) SCL > CHORD turned on a MONO track: it turns POLY */
+    song.sel = 1;                                       /* (T2 HOOK BASS, played LEGATO as the owner's song has it) */
+    trk[1].p[P_VOICE] = V_LEGATO;
+    frame();
+    go_title("CHORD"); frame();
+    ok = trk[1].p[P_VOICE] != V_POLY && !trk[1].p[P_CHRD];   /* (HOOK BASS: LEGATO) */
+    turn(EN_K1, 1); frame();
+    ok &= trk[1].p[P_CHRD] != 0 && trk[1].p[P_VOICE] == V_POLY;
+    key_down(k); events_block(CTL); n = chord_sounding(&trk[1], nn); key_up(k); events_block(CTL);
+    ok &= n >= 3u;
+    bad += check("(YELL) CHORD turned on on a LEGATO track (T2 HOOK BASS): it turns POLY and a key plays the chord", ok);
+    song.sel = 3;                                       /* (T4 FACTORY PAD: POLY, nothing else changes) */
+    frame();
+    go_title("CHORD"); frame();
+    {
+        int16_t was = trk[3].p[P_VOICE];
+        turn(EN_K1, 1); frame();
+        bad += check("(YELL) CHORD on a POLY track: VOICE stays", trk[3].p[P_CHRD] != 0 && trk[3].p[P_VOICE] == was);
+    }
     ui_power_on();
     return bad;
 }
