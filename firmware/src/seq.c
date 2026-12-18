@@ -47,6 +47,8 @@ static volatile uint8_t panic_req;       /* bit per track: release every soundin
 static volatile uint8_t midi_hint;       /* MIDI IN played track n - 1, which is not the selected one (the UI says so) */
 
 static uint32_t trk_index(const track_t *t) { return (uint32_t)(t - trk); }
+static uint8_t len_was[NTRK], len_wait, len_go;   /* (YELL 1.5.2) LEN SYNC (seq_tick, len_sync) */
+static uint32_t len_res;
 
 static uint32_t trk_midi_ch(uint32_t i) { return i % NTRK; }   /* MIDI channel 0..15 of track i (keys -> MIDI out) */
 
@@ -1263,6 +1265,7 @@ static void seq_start(void)
         fl_reset(i), fl_pass[i] = 0;               /* (0.6.62) TIMES from the first pass */
     }
     fg_reset();                                    /* (0.6.52) FUGUE's heads from their first step */
+    len_wait = len_go = 0;                         /* (YELL 1.5.2) LEN SYNC: none waits; every track from step 1 */
     lv.act = 0;                                    /* (0.9.11) LIVE: the ghosts from step 0 too (live_q) */
     song.tick = 0;
     beat_pos = 0; beat_n = 0;                      /* the ARP LED's beat from the top too */
@@ -2121,6 +2124,67 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
 
 #include "fugue.c"                                 /* (JIANT 0.6.52) SEQ > FUGUE: three more playheads a track */
 
+/* (YELL 1.5.2) LEN SYNC: a track whose LEN changes while it plays (longer or shorter: the knob, the dice, STRETCH,
+ * REPEAT, a track's SIDE of another LEN; not LIVE's LOOP / CUT, which keeps its own phase: ui_live.c)
+ * falls silent and starts again from step 1 when the others start: with the track of the longest loop (LEN x DIV, in
+ * samples) among the others that play (TRACKS, some step with notes in their LEN, not waiting themselves) back on its
+ * step 1. No such track: at once. A start (PLAY, a section coming in) ends the wait. len_was: the LEN each track last
+ * played with; len_go: the one to follow wrapped in this block, len_res how far into its step 1 by the block's end */
+static int32_t len_ref(void)
+{
+    uint32_t i, k, best = 0;
+    int32_t r = -1;
+    for (i = 0; i < trk_live && i < NTRK; i++) {
+        const track_t *o = &trk[i];
+        uint32_t l = (uint32_t)o->p[P_SLEN], c;
+        if ((len_wait >> i) & 1u)
+            continue;
+        for (k = 0; k < l && k < NSTEP; k++)
+            if (seq_steps(o)[k].n || seq_steps(o)[k].hit)
+                break;
+        if (k >= l || k >= NSTEP)
+            continue;                                   /* (nothing to hear: no start to follow) */
+        c = l * div_samples((uint32_t)o->p[P_SDIV]);
+        if (c > best)
+            best = c, r = (int32_t)i;
+    }
+    return r;
+}
+static void len_hush(track_t *t)                        /* what it plays stops: its notes, a RATCH's, FUGUE's heads */
+{
+    uint32_t k, ti = trk_index(t) % NTRK;
+    seq_release(t);
+    spill_stop(t);
+    t->rh_n = 0;
+    for (k = 0; k < FG_HEADS; k++) {
+        fg_release(t, &fg_head[ti][k]);
+        fg_head[ti][k].pos = 0x7FFFFFFFu;
+        fg_head[ti][k].idx = 0xFFFFu;
+        fg_head[ti][k].way = 1;
+    }
+}
+static void seq_tick(track_t *t, uint32_t n);
+/* (seq's block, after every track's tick) the tracks waiting start, on step 1, as far into it as the one followed */
+static void len_sync(void)
+{
+    uint32_t i;
+    if (!len_go && len_ref() >= 0)
+        return;
+    for (i = 0; i < NTRK; i++)
+        if ((len_wait >> i) & 1u) {
+            track_t *t = &trk[i];
+            len_wait &= (uint8_t)~(1u << i);
+            t->seq_idx = (uint16_t)(t->p[P_SLEN] - 1);
+            t->seq_pos = 0x7FFFFFFFu;                   /* (a start: step 1 now, as PLAY's) */
+            t->ext = 0;
+            t->jump_to = t->rev = 0;
+            seq_tick(t, 0);
+            if (len_go)
+                t->seq_pos += len_res;
+        }
+    len_go = 0;
+}
+
 static void seq_tick(track_t *t, uint32_t n)
 {
     uint32_t period, len, lon;
@@ -2153,6 +2217,21 @@ static void seq_tick(track_t *t, uint32_t n)
         return;
     period = div_samples((uint32_t)t->p[P_SDIV]);
     len = (uint32_t)t->p[P_SLEN];
+    {   /* (YELL 1.5.2) LEN SYNC */
+        uint32_t ti = trk_index(t) % NTRK, bit = 1u << ti;
+        if (len != len_was[ti]) {
+            if (len_was[ti] && t->seq_pos < 0x7FFFFFFFu && !(len_wait & bit)) {
+                len_wait |= (uint8_t)bit;               /* playing, its LEN changed: silent until the others start */
+                len_hush(t);
+            }
+            len_was[ti] = (uint8_t)len;
+        }
+        if (len_wait & bit) {
+            if (t->seq_pos < 0x7FFFFFFFu)
+                return;
+            len_wait &= (uint8_t)~bit;                  /* a start (PLAY, a section in): it starts with it */
+        }
+    }
     if ((lon = LV_ON(trk_index(t))) != 0u)
         n = live_adv(t, n, period, len);            /* (0.9.11) LIVE: the ghost on, the playhead at its RATE, its next
                                                      * step (the window, the direction) as a JUMP's */
@@ -2178,6 +2257,8 @@ static void seq_tick(track_t *t, uint32_t n)
             if (!t->seq_idx && !start) {                /* (0.6.62) the pattern wrapped by itself: a new pass */
                 fl_reset((uint32_t)(t - trk));
                 fl_pass[(t - trk) % NTRK]++;
+                if (len_wait && (int32_t)trk_index(t) == len_ref())   /* (YELL) LEN SYNC: the one followed starts */
+                    len_go = 1, len_res = t->seq_pos;
             }
         }
         t->jump_to = 0;
@@ -2439,6 +2520,8 @@ static void events_block(uint32_t n)
     live_q(seq_n);                                  /* (0.9.11) LIVE: what goes in now (seq_live.c; idle: a test) */
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
+    if (len_wait && song.playing)
+        len_sync();                                 /* (YELL 1.5.2) LEN SYNC: the waiting tracks start with it */
     for (i = 0; i < NPART; i++)                       /* (0.8.5) the kit's octaves held: their ratchets */
         if (dxo_n[i])
             dxo_tick(&trk[i], clock_mode ? seq_n : n);

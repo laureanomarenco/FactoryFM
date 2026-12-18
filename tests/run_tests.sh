@@ -230,6 +230,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     # (YELL) the voice budget with a kit (tests/drum_steal_test.c): a fresh kick or snare is not given up
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/drum_steal_test" tests/drum_steal_test.c -lm
     run "voice budget: a snare struck with the kick is not given up for another note" "$OUT/drum_steal_test"
+    # (YELL 1.5.2) LEN SYNC: a track whose LEN changes while it plays waits and starts with the others (tests/len_sync_test.c)
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/len_sync_test" tests/len_sync_test.c -lm
+    run "LEN SYNC: a LEN changed while playing waits silent and starts on step 1 with the longest loop" "$OUT/len_sync_test"
     # (YELL) FX > COMP, a part's compressor (tests/comp_test.c)
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/comp_test" tests/comp_test.c -lm
     run "FX > COMP: off bit for bit (presets, old projects), the curve, SPEED, saved" "$OUT/comp_test"

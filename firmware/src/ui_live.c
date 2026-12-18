@@ -179,6 +179,7 @@ static __attribute__((noinline)) void live_commit(uint32_t m)
             for (k = 0; k < w.cut; k++)                 /* (the LOOP's steps to the start) */
                 t->step[k] = t->step[k + ws];
             t->p[P_SLEN] = (int16_t)w.cut;
+            len_was[i % NTRK] = (uint8_t)w.cut;         /* (YELL 1.5.2) LIVE keeps its own phase: no LEN SYNC wait */
         }
         if (w.rate) {                                   /* DIV, else STRETCH, else it stays live */
             uint32_t to = DL[t->p[P_SDIV] % 10] * rd;
